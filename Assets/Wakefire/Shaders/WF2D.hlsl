@@ -31,6 +31,13 @@ float WF_Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 
 // ---- the sky: x = rain, y = snow and the cold, z = day (each 0..1), w = 1 where there is sky over the picture
 float4 _WF_Sky;
+// ---- the storm: x = lightning flash (0..1 this frame), y = wind (−1..1, sideways), z = how long it has rained (0..1, puddles), w = unused
+float4 _WF_Storm;
+// which way standing things throw their shadow (the moon's, or the lightning's for a frame)
+float4 _WF_Cast;
+// the bolt: segments (x0,y0,x1,y1) in picture fractions, and _WF_Strike = (blaze 0..1, side across the picture, distance, segment count)
+float4 _WF_Bolt[48];
+float4 _WF_Strike;
 
 float WF_Hash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }
 float WF_Hash2(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
@@ -59,6 +66,32 @@ float WF_Flakes(float2 px, float t, float cell, float speed, float size, float s
     float2 f = floor(float2(WF_Hash2(c + seed), WF_Hash2(c * 1.7 + seed + 9.0)) * (cell - size));
     float2 d = l - f;
     return step(0.0, d.x) * step(d.x, size - 0.5) * step(0.0, d.y) * step(d.y, size - 0.5) * step(WF_Hash2(c * 2.3 + seed), 0.72);
+}
+
+// A splash where a drop has just landed: a short-lived crown of 3 pixels, a few to a cell, in whole pixels
+float WF_Splash(float2 px, float t)
+{
+    float2 c = floor(px / 9.0);
+    float h = WF_Hash2(c);
+    float beat = t * (2.5 + h * 2.0) + h * 11.0;
+    float ph = frac(beat);
+    float n = floor(beat);
+    float2 at = c * 9.0 + floor(float2(WF_Hash2(c + n + 1.0), WF_Hash2(c + n + 5.0)) * 7.0) + 1.0;
+    float2 d = px - at;
+    // frame 1: a dot; frame 2: three pixels up; frame 3: two pixels out either side
+    float f = floor(ph * 10.0);
+    float dot0 = step(abs(d.x) + abs(d.y), 0.5);
+    float up = step(abs(d.x), 0.5) * step(d.y, 1.5) * step(-0.5, d.y);
+    float out2 = step(abs(d.y), 0.5) * step(abs(d.x), 1.5) * step(0.5, abs(d.x)) + step(abs(d.x), 0.5) * step(abs(d.y - 2.0), 0.5);
+    return (f == 0.0) * dot0 + (f == 1.0) * up + (f == 2.0) * out2;
+}
+
+// Where puddles lie once it has rained a while: a soft noise, thresholded by how long it has rained
+float WF_Puddle(float2 world, float filled)
+{
+    float a = sin(world.x * 1.9 + sin(world.y * 1.1) * 2.0) * sin(world.y * 2.3 + sin(world.x * 0.8 + 2.0) * 2.0);
+    float b = sin(world.x * 4.1 + world.y * 3.3) * 0.25;
+    return smoothstep(0.55, 0.75, (a + b) * 0.5 + 0.5 - (1.0 - filled) * 0.5);
 }
 
 // Rain on a flat surface: a ring to a cell, opening and fading, seen aslant like the ground it is on.

@@ -80,6 +80,19 @@ namespace Wakefire
                   dancer && dancer.anim.anim == "pour" && Sky.Raining && Sky.I.rain > 0.9f && Global.x > 0.9f && Global.w > 0.5f);
             Check($"the light of the street is the rain's ({PixelView.I.ambient})", PixelView.I.ambient.r < 0.6f);
             yield return t.Shot("k1-it-rains", 0.2f);
+            // the storm, forced for the camera: puddles full, a gust leaning the rain, a bolt overhead
+            Sky.I.rained = 1f; Sky.I.windNow = -0.9f;
+            yield return new WaitForSeconds(0.6f);
+            yield return t.Shot("k1b-puddles-and-wind", 0.1f);
+            Sky.I.Strike(0.1f, 0.3f);
+            yield return t.Shot("k1c-lightning-leader", 0.0f);
+            yield return t.Shot("k1d-lightning-blaze", 0.0f);
+            yield return t.Shot("k1e-lightning-restrike", 0.1f);
+            yield return new WaitForSeconds(1.2f);
+            Check($"a strike dies out again ({Sky.I.flash:0.00})", Sky.I.flash < 0.1f);
+            Sky.I.Strike(0.9f, 0.85f);
+            yield return t.Shot("k1f-lightning-far-right", 0.09f);
+            yield return new WaitForSeconds(0.9f);
             // a bowl under this sky will not take
             var bowl = Map.Current.props.FirstOrDefault(q => q && q.Kind == "brazier" && !q.lit);
             if (bowl)

@@ -323,7 +323,7 @@ namespace Wakefire
                 anim.Play("run", facing);
                 anim.SetFacing(facing);
                 idleClock = 0;
-                if (anim.Frame == 2 || anim.Frame == 6) { if (stepPuff) { Fx.Dust(pos, 1); Sfx.Play(StepSound(anim.Frame == 2 ? 0 : 1), 0.32f, 0.08f); stepPuff = false; } }
+                if (anim.Frame == 2 || anim.Frame == 6) { if (stepPuff) { if (Sky.WetAt(pos)) Splash(); else Fx.Dust(pos, 1); Sfx.Play(StepSound(anim.Frame == 2 ? 0 : 1), 0.32f, 0.08f); stepPuff = false; } }
                 else stepPuff = true;
             }
             else if (vel.sqrMagnitude > 1.2f && anim.anim == "run")
@@ -719,12 +719,23 @@ namespace Wakefire
             }
         }
 
+        /// <summary>A footfall in a street that is all puddle: water goes up either side of the sandal.</summary>
+        void Splash()
+        {
+            for (int i = 0; i < 5; i++)
+                Fx.Spawn(pos + new Vector2(UnityEngine.Random.Range(-0.15f, 0.15f), 0), new Vector2(UnityEngine.Random.Range(-1.2f, 1.2f), UnityEngine.Random.Range(-0.3f, 0.3f)), 0.05f, UnityEngine.Random.Range(1.2f, 2.6f),
+                    0.3f, new Color(0.62f, 0.70f, 0.86f, 0.9f), new Color(0.40f, 0.46f, 0.60f, 0f), 18f, 1);
+        }
+
         /// <summary>Sandals on grass, sand, planks, stone; in the dream, over water, on moonlight.</summary>
         string StepSound(int i)
         {
             var m = Map.Current;
             char c = m ? m.Surface(pos) : 'c';
             if (c == 'a') c = Dream.I && Dream.I.IsDreamAt(pos) ? 'm' : 'c';
+            // in the rain the street is a puddle; in the cold it is snow underfoot
+            if (c != 'm' && c != 'w' && Sky.ColdAt(pos)) return "step_snow" + i;
+            if (c != 'm' && c != 'w' && Sky.WetAt(pos)) return "step_wet" + i;
             return c switch { 'g' => "step_grass" + i, 's' => "step_sand" + i, 'w' => "step_wood" + i, 'm' => "step_moon" + i, _ => "step" + i };
         }
 

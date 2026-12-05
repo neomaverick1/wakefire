@@ -164,7 +164,7 @@ Shader "Wakefire/Sprite"
                 float3 ws = TransformObjectToWorld(i.positionOS.xyz);
                 // leaves move in the night wind: the top of a tree leans a pixel or so, its foot stays put
                 float3 foot = TransformObjectToWorld(float3(0, 0, 0));
-                ws.x += _Sway * max(i.positionOS.y, 0.0) * sin(_Time.y * 1.1 + foot.x * 0.35 + foot.y * 0.2);
+                ws.x += _Sway * max(i.positionOS.y, 0.0) * (sin(_Time.y * 1.1 + foot.x * 0.35 + foot.y * 0.2) + _WF_Storm.y * 2.5 * (1.0 + 0.3 * sin(_Time.y * 6.0 + foot.x)));
                 o.positionCS = TransformWorldToHClip(ws);
                 o.uv = i.uv;
                 o.color = i.color * _Color;
@@ -250,14 +250,48 @@ Shader "Wakefire/Sprite"
                         {
                             float2 q = floor(i.world * 16.0);
                             // wet stone is darker, and the rain makes rings on the flat of it
-                            col *= 1.0 - 0.16 * _WF_Sky.x * up;
-                            col += WF_Rings(i.world, _Time.y) * up * step(h, 0.2) * float3(0.10, 0.13, 0.18) * _WF_Sky.x;
-                            // snow lies on it: thin at the edge of anything, and it keeps the shape of what is under it
-                            // (it drifts: deep in one place and worn thin in the next; and none lies beside a fire)
-                            float drift = 0.5 + 0.5 * sin(i.world.x * 1.7 + sin(i.world.y * 1.3) * 1.5) * sin(i.world.y * 2.1 + sin(i.world.x * 0.9) * 1.5);
-                            float lie = step(WF_Hash2(q), (_WF_Sky.y * 1.25 - 0.12) * up * (0.74 + 0.36 * drift) * (1.0 - smoothstep(0.0, 0.5, WF_Warm(i.world) * step(0.01, _WF_Sky.y))));
+                            col *= 1.0 - 0.18 * _WF_Sky.x * up;
+                            float flat = up * step(h, 0.2);
+                            // puddles gather in the hollows as the rain goes on: a sheet of sky with the fires in it
+                            float pud = WF_Puddle(i.world, _WF_Storm.z) * flat * _WF_Sky.x;
+                            if (pud > 0.0)
+                            {
+                                float3 sky = lerp(float3(0.16, 0.19, 0.27), float3(0.55, 0.60, 0.72), _WF_Sky.z);
+                                float3 refl = sky;
+                                for (int k = 0; k < 12; k++)
+                                {
+                                    if (k >= _WF_LightCount) break;
+                                    float4 L = _WF_Lights[k];
+                                    // the fire's reflection hangs below it in the puddle, stretched, shimmering
+                                    float2 d = i.world - float2(L.x, L.y - L.w * 0.9);
+                                    d.x *= 2.6;
+                                    float f = saturate(1.0 - length(d) / (L.z * 0.6));
+                                    f *= 0.7 + 0.3 * sin(_Time.y * 7.0 + i.world.y * 9.0);
+                                    refl += _WF_LightColors[k].rgb * f * f * 0.8;
+                                }
+                                refl += _WF_Storm.x * 0.8;
+                                col = lerp(col, refl, pud * 0.85);
+                            }
+                            col += WF_Rings(i.world, _Time.y) * flat * float3(0.10, 0.13, 0.18) * _WF_Sky.x * (1.0 - pud);
+                            // drops landing: little crowns, everywhere, every moment
+                            col += WF_Splash(q, _Time.y) * flat * _WF_Sky.x * float3(0.30, 0.34, 0.42);
+                            // snow lies on it: a blanket, not a speckle. Deep where it drifted and worn through in
+                            // patches, with a blue shadow in the hollows and a few pixels that catch the light.
+                            float2 w = i.world;
+                            float drift = 0.5 + 0.5 * sin(w.x * 1.1 + sin(w.y * 0.8 + 1.3) * 1.4) * sin(w.y * 1.4 + sin(w.x * 0.7) * 1.4);
+                            float grain = WF_Hash2(floor(q / 2.0));
+                            // (snow sits on the tops of walls and roofs too: anything that faces up at all takes some)
+                            float depth = saturate(_WF_Sky.y * 1.6 - 0.5) * max(up, smoothstep(0.45, 0.8, nn.z) * open * 0.7);
+                            // worn through only where it is thin and the drift is low
+                            float lie = step(grain * 0.35 + (1.0 - drift) * 0.45, depth);
+                            float hollow = smoothstep(0.35, 0.75, drift);
+                            float3 snow = lerp(float3(0.74, 0.80, 0.94), float3(0.96, 0.97, 1.0), hollow);
+                            // the shape under it still shows a little
                             float l = dot(col, float3(0.30, 0.59, 0.11));
-                            col = lerp(col, lerp(float3(0.66, 0.74, 0.90), float3(0.94, 0.97, 1.0), saturate(l * 1.6 + 0.25)), lie);
+                            snow *= 0.86 + 0.14 * saturate(l * 1.4 + 0.3);
+                            float glint = step(0.985, WF_Hash2(q + 7.0)) * hollow;
+                            snow = min(snow + glint * 0.12, 1.0);
+                            col = lerp(col, snow, lie);
                         }
                     }
                 }

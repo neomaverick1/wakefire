@@ -34,8 +34,86 @@ namespace Wakefire
         static readonly Color Moonlit = new Color(0.80f, 0.82f, 0.97f);
         Color lastSet = Moonlit;
         bool mine;
-        AudioSource wet, roof, wind;
+        AudioSource wet, roof, wind, stone, puddle, leaves, sea;
         float thunderIn = 20f, drip;
+        // ---- the storm
+        /// <summary>The lightning this frame (0..1), the wind (−1..1), and how long it has rained (0..1: puddles).</summary>
+        public float flash, windNow, rained;
+        public float boltSeed = 37f;
+        // ---- the bolt itself: grown fresh each strike as a tree of line segments in picture fractions (0..1)
+        public const int Segs = 48;
+        readonly Vector4[] bolt = new Vector4[Segs];
+        int segCount;
+        float boltAge = 99f, boltDist, boltSide;      // age in seconds; how far off (0 overhead, 1 far); where across the picture it came down
+        Vector2 boltWorld; bool boltGrounded;
+
+        /// <summary>A strike, now: `dist` 0 is overhead, 1 the far side of the sky. For the tests.</summary>
+        public void Strike(float dist, float side = -1f)
+        {
+            boltDist = dist;
+            boltSide = side < 0 ? Random.Range(0.1f, 0.9f) : side;
+            boltAge = 0f;
+            segCount = 0;
+            boltGrounded = dist < 0.3f;
+            // the main channel: from the top, down to its reach, crooked at every step, leaning a little one way
+            float reach = Mathf.Lerp(0.95f, 0.35f, dist) * Random.Range(0.8f, 1f);
+            float lean = Random.Range(-0.25f, 0.25f);
+            Grow(new Vector2(boltSide, 1f), reach, lean, 0.0f, 0, Random.Range(1, 5));
+            // where it came down in the world, for the sparks
+            var rt = Shader.GetGlobalVector("_WF_RTWorld");
+            boltWorld = new Vector2(rt.x + boltSide * rt.z, rt.y + (1f - reach) * rt.w);
+            Sfx.Play("lightning_snap", Mathf.Lerp(0.7f, 0.1f, dist), 0.1f);
+            thunder.Add((Time.unscaledTime + Mathf.Lerp(0.2f, 3.5f, dist), Mathf.Lerp(1f, 0.4f, dist), dist < 0.35f ? 0 : dist < 0.7f ? 1 : 2));
+            if (dist < 0.35f && PixelView.I) PixelView.I.Shake(Mathf.Lerp(3f, 1f, dist / 0.35f), 0.35f);
+            if (boltGrounded)
+            {
+                Fx.Sparks(boltWorld, new Color(0.85f, 0.9f, 1f), 14);
+                Fx.Embers(boltWorld, 6);
+                for (int i = 0; i < 6; i++)
+                    Fx.Spawn(boltWorld + new Vector2(Random.Range(-0.3f, 0.3f), 0), new Vector2(Random.Range(-0.5f, 0.5f), 0.1f), 0.2f, Random.Range(0.8f, 2f), Random.Range(0.8f, 1.6f),
+                        new Color(0.5f, 0.5f, 0.55f, 0.8f), new Color(0.25f, 0.25f, 0.3f, 0f), -0.5f, 2);
+            }
+        }
+
+        /// <summary>Grows one channel of the bolt downward from `from`, with `forks` forks off it that grow their own.</summary>
+        void Grow(Vector2 from, float reach, float lean, float thin, int depth, int forks)
+        {
+            float y = from.y, x = from.x;
+            float stepY = Random.Range(0.045f, 0.075f);
+            int steps = 0;
+            while (y > 1f - reach && segCount < Segs && steps++ < 40)
+            {
+                float ny = y - stepY * Random.Range(0.7f, 1.3f);
+                float nx = x + lean * stepY + Random.Range(-0.035f, 0.035f) * (1f + depth * 0.5f);
+                bolt[segCount++] = new Vector4(x, y, nx, ny);
+                if (forks > 0 && Random.value < 0.22f && depth < 2 && segCount < Segs - 6)
+                {
+                    forks--;
+                    float side = Random.value < 0.5f ? -1f : 1f;
+                    Grow(new Vector2(nx, ny), (ny - (1f - reach)) * Random.Range(0.25f, 0.6f) + (1f - ny), lean + side * Random.Range(0.25f, 0.6f), thin + 0.5f, depth + 1, depth == 0 ? 1 : 0);
+                }
+                x = nx; y = ny;
+            }
+        }
+
+        /// <summary>How bright the bolt is at this age: a thin leader, then the blaze, then two or three re-strikes, then out.</summary>
+        static float Blaze(float age, float seed)
+        {
+            if (age < 0.1f) return 0.35f;                                    // the leader feeling its way down
+            float a = age - 0.1f;
+            float b = Mathf.Exp(-a * 5f);                                    // the main stroke dying
+            // re-strikes: the channel lights again, a little weaker, twice or three times
+            float r1 = Mathf.Exp(-Mathf.Abs(a - 0.22f) * 40f) * 0.85f;
+            float r2 = Mathf.Exp(-Mathf.Abs(a - 0.38f) * 40f) * 0.65f;
+            float r3 = seed > 0.5f ? Mathf.Exp(-Mathf.Abs(a - 0.55f) * 40f) * 0.5f : 0f;
+            return Mathf.Max(b, r1, r2, r3) * (a < 0.65f ? 1f : Mathf.Max(0f, 1f - (a - 0.65f) * 6f));
+        }
+        float windTo, gustIn = 6f, boltIn = 14f;
+        float castFlip;
+        /// <summary>Thunder on its way: when it arrives, and how loud.</summary>
+        readonly System.Collections.Generic.List<(float at, float loud, int kind)> thunder = new System.Collections.Generic.List<(float, float, int)>();
+        public static readonly Vector2 MoonCast = new Vector2(0.66f, 0.40f);
+        public static float Flash => I ? I.flash : 0f;
         string wasMap;
 
         public static void Ensure()
@@ -47,6 +125,11 @@ namespace Wakefire
             I.wet = I.Loop("rain_loop");
             I.roof = I.Loop("rain_roof_loop");
             I.wind = I.Loop("wind_loop");
+            I.stone = I.Loop("rain_stone");
+            I.puddle = I.Loop("rain_puddle");
+            I.leaves = I.Loop("rain_leaves");
+            I.sea = I.Loop("rain_sea");
+            Shader.SetGlobalVector("_WF_Cast", new Vector4(MoonCast.x, MoonCast.y, 0, 0));
         }
 
         AudioSource Loop(string name)
@@ -80,7 +163,7 @@ namespace Wakefire
             // rain: lower, and greyer
             c = Color.Lerp(c, new Color(c.r * 0.60f, c.g * 0.64f, c.b * 0.74f), rain);
             // snow on the ground gives the night back some of its light, and takes the warmth out of the day
-            c = Color.Lerp(c, Color.Lerp(new Color(0.84f, 0.90f, 1.04f), new Color(1.08f, 1.10f, 1.14f), day), snow * 0.8f);
+            c = Color.Lerp(c, Color.Lerp(new Color(1.00f, 1.04f, 1.16f), new Color(1.10f, 1.12f, 1.16f), day), snow * 0.9f);
             return c;
         }
 
@@ -96,6 +179,7 @@ namespace Wakefire
             snow = Mathf.MoveTowards(snow, Cold ? 1 : 0, step);
             day = Mathf.MoveTowards(day, Day ? 1 : 0, step);
             Shader.SetGlobalVector("_WF_Sky", new Vector4(open ? rain : 0, open ? snow : 0, day, open ? 1 : 0));
+            Storm(dt, open);
 
             // the light of a street is the sky's to give; a room gives its own. Anything that borrows the light for a
             // moment (a Snuffer coming down, the dawn) hands it back as it found it, and then it is the sky's again.
@@ -118,11 +202,64 @@ namespace Wakefire
             Fade(wet, open && !dreaming ? rain * 0.55f * loud : 0f, dt);
             Fade(roof, !open && map != null && Raining && !dreaming && Sheltered(map) ? 0.34f * loud : 0f, dt);
             Fade(wind, open && !dreaming ? snow * 0.5f * loud : 0f, dt);
-            if (open && rain > 0.9f && !dreaming && !(Story.I && Story.I.Running) && (thunderIn -= dt) <= 0)
+            // the rain by place: stone in the streets, leaves on the terraces, the sea at the cliffs, puddles once it has gone on
+            float r = open && !dreaming ? rain * loud : 0f;
+            bool terr = map == "terraces" || map == "necropolis", shore = map == "cliffs";
+            Fade(stone, r * (terr ? 0.25f : shore ? 0.3f : 0.6f), dt);
+            Fade(leaves, r * (terr ? 0.6f : 0.15f), dt);
+            Fade(sea, r * (shore ? 0.7f : 0f), dt);
+            Fade(puddle, r * rained * 0.5f, dt);
+        }
+
+        /// <summary>Gusts, puddles filling, lightning and its thunder. A bolt lights the whole world white for two frames
+        /// and throws every shadow the other way; the thunder arrives as late as the bolt was far.</summary>
+        void Storm(float dt, bool open)
+        {
+            bool dreaming = Dream.I && Dream.I.Dreaming;
+            bool storm = open && rain > 0.9f && !dreaming;
+            // puddles: they take a minute to gather and an age to go
+            rained = Mathf.MoveTowards(rained, Raining ? 1f : 0f, dt * (Raining ? 1f / 50f : 1f / 120f));
+            // wind: gusts come and go, lean the rain, the trees and the shadows of the trees
+            if ((gustIn -= dt) <= 0)
             {
-                thunderIn = Random.Range(26f, 60f);
-                Sfx.Play("thunder_far", Random.Range(0.35f, 0.6f), 0.12f);
+                gustIn = Random.Range(4f, 11f);
+                if (open && (rain > 0.5f || snow > 0.5f) && !dreaming)
+                {
+                    windTo = Random.Range(0.4f, 1f) * (Random.value < 0.6f ? -1f : 1f);
+                    Sfx.Play("gust" + Random.Range(0, 3), (0.3f + 0.4f * Mathf.Abs(windTo)) * (snow > 0.5f ? 1.2f : 0.8f), 0.1f);
+                }
+                else windTo = 0f;
             }
+            if (Mathf.Abs(windNow - windTo) < 0.05f && Mathf.Abs(windTo) > 0.1f && gustIn < 3f) windTo = 0f;      // the gust dies before the next
+            windNow = Mathf.MoveTowards(windNow, windTo, dt * 0.9f);
+            // lightning
+            flash = Mathf.MoveTowards(flash, 0f, dt * 8f);
+            if (storm && !(Story.I && Story.I.Running) && (boltIn -= dt) <= 0)
+            {
+                boltIn = Random.Range(8f, 22f);
+                boltSeed = Random.Range(1f, 999f);
+                Strike(Random.value);
+            }
+            // the bolt's life: the flash the world sees follows it, weaker for a far one
+            boltAge += dt;
+            float bl = boltAge < 0.9f ? Blaze(boltAge, boltSeed % 1f) : 0f;
+            flash = Mathf.Max(flash, bl * Mathf.Lerp(1f, 0.4f, boltDist));
+            castFlip = bl > 0.3f ? 0.05f : 0f;
+            Shader.SetGlobalVectorArray("_WF_Bolt", bolt);
+            Shader.SetGlobalVector("_WF_Strike", new Vector4(bl, boltSide, boltDist, segCount));
+            for (int i = thunder.Count - 1; i >= 0; i--)
+                if (Time.unscaledTime >= thunder[i].at)
+                {
+                    var th = thunder[i]; thunder.RemoveAt(i);
+                    string clip = th.kind == 0 ? "thunder_near" + Random.Range(0, 3) : th.kind == 1 ? "thunder_mid" + Random.Range(0, 3) : (Random.value < 0.5f ? "thunder_far" : "thunder_far2");
+                    Sfx.Play(clip, th.loud, 0.06f);
+                    if (th.kind == 0 && PixelView.I) PixelView.I.Shake(3f, 0.6f);
+                }
+            // the shadows: thrown the other way while the bolt lights the world, back to the moon's the frame after
+            // (they swing away from where it struck: a bolt on the left throws them right)
+            if (castFlip > 0) { castFlip -= dt; float sw = (boltSide - 0.5f) * -1.6f; Shader.SetGlobalVector("_WF_Cast", new Vector4(sw, -0.3f, 0, 0)); }
+            else Shader.SetGlobalVector("_WF_Cast", new Vector4(MoonCast.x, MoonCast.y, 0, 0));
+            Shader.SetGlobalVector("_WF_Storm", new Vector4(open ? flash : 0f, windNow, rained, boltSeed));
         }
 
         /// <summary>Houses have roofs for the rain to be heard on. A tomb is under a hill: nothing is heard there.</summary>

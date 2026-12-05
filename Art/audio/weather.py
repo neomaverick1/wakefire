@@ -104,5 +104,63 @@ if __name__ == '__main__':
     if len(sys.argv) > 1:
         S.OUT = os.path.join(sys.argv[1], 'Audio')
     os.makedirs(S.OUT, exist_ok=True)
-    build_sfx()
-    print('weather sounds ->', S.OUT)
+    if 'storm' not in sys.argv[1:]:
+        build_sfx()
+        print('weather sounds ->', S.OUT)
+
+
+def build_storm():
+    """The storm pass: rain in layers (the sheet, stone, puddles, leaves, the sea), thunder near and far with
+    a crack, three wind gusts, splashing and crunching footsteps, and a lightning flash close at hand."""
+    r = np.random.default_rng(2101)
+    # ---- rain layers, each its own loop, the game mixes them by place
+    d = 8.0
+    t = S.t_(d)
+    sheet = S.bp(r.normal(0, 1, len(t)), 900, 9000) * (0.85 + 0.15 * np.sin(2 * np.pi * t / 4.1 + 0.4))
+    save_loop('rain_sheet', sheet, 0.6)
+    stone = ticks(d, 1400, 1500, 7000, 0.0035, r, (0.2, 1.0))
+    save_loop('rain_stone', stone, 0.7)
+    # puddles: a tiny tuned plink per drop, pitch spread
+    pud = np.zeros(len(t))
+    for _ in range(170):
+        f = r.uniform(900, 2600); dd = 0.05
+        b = S.sweep(f * 1.3, f, dd) * S.env(dd, 0.001, 0.015)
+        i = int(r.uniform(0, d - 0.1) * S.SR); pud[i:i + len(b)] += b * r.uniform(0.2, 0.7)
+    save_loop('rain_puddle', S.room(pud, 0.25, 0.5), 0.55)
+    leaves = S.bp(r.normal(0, 1, len(t)), 2500, 9000) * (0.4 + 0.6 * np.abs(S.lp(r.normal(0, 1, len(t)), 9)) * 25) + ticks(d, 600, 3000, 9000, 0.002, r) * 0.8
+    save_loop('rain_leaves', leaves, 0.6)
+    sea = S.lp(r.normal(0, 1, len(t)), 700, 3) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 8.0)) + ticks(d, 400, 400, 2500, 0.012, r) * 0.6
+    save_loop('rain_sea', sea, 0.6)
+    # ---- wind: three gusts of different length
+    for k, dd in enumerate((2.2, 3.4, 4.6)):
+        tt = S.t_(dd)
+        shape = np.sin(np.pi * tt / dd) ** 1.6
+        src = r.normal(0, 1, len(tt))
+        g = S.bp(src, 250, 900) * shape * 1.6 + S.bp(src, 900, 2200) * shape ** 2 * 0.8 + S.bp(src, 1800, 2400, 3) * shape ** 4 * 0.5
+        S.save(f'gust{k}', g, 0.75)
+    # ---- thunder: near (crack + roll), mid, far
+    for k in range(3):
+        th = S.thunder(seed=60 + k)
+        S.save(f'thunder_near{k}', th, 0.95)
+    for k in range(3):
+        rr = np.random.default_rng(80 + k)
+        dd = 4.5; tt = S.t_(dd); src = rr.normal(0, 1, len(tt))
+        bumps = sum(a * np.exp(-((tt - c) / w) ** 2) for c, w, a in ((0.3, 0.25, 0.7), (1.0, 0.4, 1.0), (1.9, 0.5, 0.6), (2.9, 0.7, 0.35), (3.8, 0.6, 0.15)))
+        mid = S.lp(src, 220, 4) * bumps * 3 + S.lp(src, 500, 2) * bumps * 0.25
+        S.save(f'thunder_mid{k}', S.room(mid, 0.4, 2.0), 0.85)
+    # ---- the flash itself, close: a snap of air before the crack
+    S.save('lightning_snap', S.mix(S.hp(S.noise(0.08), 4000) * S.env(0.08, 0.0005, 0.02) * 1.5, S.tone(3200, 0.05, ((1, 1),), 0.01) * 0.3), 0.8)
+    # ---- footsteps: a splash and a crunch, two of each
+    for i in range(2):
+        rr = np.random.default_rng(300 + i)
+        dd = 0.22; tt = S.t_(dd)
+        sp = S.mix(S.bp(rr.normal(0, 1, len(tt)), 700, 5000) * S.env(dd, 0.003, 0.05), S.sweep(900 + 200 * i, 400, 0.1) * S.env(0.1, 0.002, 0.03) * 0.35)
+        S.save(f'step_wet{i}', S.mix(sp, S.lp(rr.normal(0, 1, int(0.05 * S.SR)), 400) * S.env(0.05, 0.001, 0.015) * 1.2), 0.55)
+        dd = 0.16; tt = S.t_(dd)
+        cr = S.mix(ticks(dd, 40, 1500, 6000, 0.002, rr, (0.4, 1)) * S.env(dd, 0.002, 0.06) * 3, S.lp(rr.normal(0, 1, len(tt)), 500) * S.env(dd, 0.001, 0.03))
+        S.save(f'step_snow{i}', cr, 0.5)
+
+
+if __name__ == '__main__' and 'storm' in sys.argv[1:]:
+    build_storm()
+    print('storm sounds ->', S.OUT)

@@ -52,7 +52,7 @@ Shader "Wakefire/Shade"
             CBUFFER_END
 
             // how far a shadow runs for each unit of height: along the ground to the right, and down the screen
-            static const float2 Cast = float2(0.66, 0.40);
+            #define Cast (_WF_Cast.xy)
 
             struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; };
@@ -65,7 +65,7 @@ Shader "Wakefire/Shade"
                 {
                     float h = max(p.y, 0.0);
                     float3 base = TransformObjectToWorld(float3(0, 0, 0));
-                    p.x += _Sway * h * sin(_Time.y * 1.1 + base.x * 0.35 + base.y * 0.2);
+                    p.x += _Sway * h * (sin(_Time.y * 1.1 + base.x * 0.35 + base.y * 0.2) + _WF_Storm.y * 2.5 * (1.0 + 0.3 * sin(_Time.y * 6.0 + base.x)));
                     p.x += Cast.x * h;
                     p.y -= (1.0 + Cast.y) * h;
                 }
