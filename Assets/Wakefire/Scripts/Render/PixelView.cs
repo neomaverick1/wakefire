@@ -38,6 +38,9 @@ namespace Wakefire
         public Vector2 focus;
         public float followSharpness = 10f;
         public Vector2 lookAhead;
+        /// <summary>Somewhere the picture leans towards while he stands where he is (something tall he ought to be able to see
+        /// the top of): the story's to set, and to put back.</summary>
+        public Vector2 bias;
         public Rect? bounds;
         float shakeTime, shakeAmp;
         Vector2 shakePx;
@@ -222,7 +225,7 @@ namespace Wakefire
             float halfW = width / (2f * PPU), halfH = Height / (2f * PPU);
             foreach (var l in LightBlob.All)
             {
-                if (!l || l.radius < 0.5f) continue;
+                if (!l || l.radius < 0.5f || !l.Burning(c)) continue;
                 Vector2 p = l.transform.position;
                 float dx = Mathf.Max(0, Mathf.Abs(p.x - c.x) - halfW), dy = Mathf.Max(0, Mathf.Abs(p.y - c.y) - halfH);
                 if (dx > l.radius || dy > l.radius) continue;                       // can't reach the picture
@@ -275,7 +278,7 @@ namespace Wakefire
             Fires();
             if (target)
             {
-                var goal = (Vector2)target.position + lookAhead;
+                var goal = (Vector2)target.position + lookAhead + bias;
                 focus = Vector2.Lerp(focus, goal, 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime));
             }
             if (bounds.HasValue)

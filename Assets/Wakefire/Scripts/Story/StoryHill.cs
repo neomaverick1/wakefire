@@ -100,7 +100,8 @@ namespace Wakefire
             yield return Wait(0.4f);
             if (Map.Current && Game.I.CurrentMap == "zig_3")
             {
-                if (Has("item_horn") && !Has("chapter2_done")) Run(Dawn());
+                if (Has("chapter2_done")) { if (!Has("ch3")) Run(ChapterThreeOpens()); }
+                else if (Has("item_horn")) Run(Dawn());
                 else if (!Has("ch2")) Run(ChapterTwoOpens());
             }
         }
@@ -930,12 +931,9 @@ namespace Wakefire
             yield return Fade.Out(1.0f);
             yield return Card("END OF CHAPTER TWO",
                 "The dead are asleep.\nThe living are thinking about it.",
-                "Ninhal has asked for ten more minutes.\nAzar has a horn, and all night.",
-                "WAKEFIRE\nmade by Randy Kundinger",
-                "Thank you for staying awake.");
-            if (goatEnd) Destroy(goatEnd.gameObject);
-            Title.Show();
-            yield return Fade.In(0.8f);
+                "Ninhal has asked for ten more minutes.\nAzar has a horn, and all night.");
+            // and straight on: a horn that gets one eye open on a god has been heard somewhere else as well
+            yield return ChapterThreeOpens(goatEnd);
         }
     }
 }

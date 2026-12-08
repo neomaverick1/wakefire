@@ -316,10 +316,17 @@ namespace Wakefire
             yield return Enter("tomb_1", "south");
             Away();
             yield return Stand("well", 136, 128, Facing.Right);
+            Away();          // (the room fills as he is set down in it: whatever lives by the well is not what is being tried here)
             yield return t.Shot("t0-the-well", 0.1f);
             hp = p.health.hp;
+            // (what takes a flame on the way down, if anything does: said where and when, so it is not guessed at)
+            System.Action fell = () => t.Note($"     fell: at {Where(Rooms.I.current.id)} in {Rooms.I.current.id}, state {p.state}, safe {p.lastSafe}");
+            System.Action<HitInfo> hit = h => t.Note($"     hit for {h.damage} in {Rooms.I.current.id} at {Where(Rooms.I.current.id)}, state {p.state}");
+            p.Fell += fell; p.health.Damaged += hit;
             yield return Walk(Vector2.right, 3f, () => Rooms.I.current.id == "cistern");
+            Away();          // (two scarabs live down there, and what they do to him while he gets up is not the well's doing)
             yield return Scene(1.2f);
+            p.Fell -= fell; p.health.Damaged -= hit;
             Check($"down the well ({Rooms.I.current.id}: {Rooms.I.current.name}), on his feet ({p.state}), none the worse (life {hp} -> {p.health.hp})",
                 Rooms.I.current.id == "cistern" && p.state == Player.State.Free && p.health.hp == hp);
             Away();

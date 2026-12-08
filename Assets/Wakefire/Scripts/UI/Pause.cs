@@ -80,7 +80,6 @@ namespace Wakefire
             floorShown = HereFloor();
             row = Save.Slot;
             cell = Mathf.Max(0, System.Array.IndexOf(Items.Usable, Items.Current));
-            if (cell > 3) cell = 1;                 // (the horn sits in the fork's box)
             Layout();
             CentreMap();
             Draw();
@@ -342,7 +341,8 @@ namespace Wakefire
                     var cs = Cells(0);
                     if (cell < 0 || cell >= cs.Count) return "";
                     var c = cs[cell];
-                    if (c.def == null || !c.def.have() || !c.use) return "";
+                    if (c.def == null || !c.def.have()) return "";
+                    if (!c.use) return "Carried. It needs no button.";
                     return Items.Current == c.def ? "It is on the item button." : "Choose it to put it on the item button.";
                 }
                 case SavePage:
@@ -363,22 +363,66 @@ namespace Wakefire
         // ------------------------------------------------------------------------------ the item page
         struct Cell { public RectInt r; public Items.Def def; public bool use; }
 
-        /// <summary>The boxes of the item page: the four that can go on the button, then what is simply carried.</summary>
+        const int Box = 22, Pitch = 23;
+
+        /// <summary>The boxes of the item page, every thing in its own: a row of what can go on the item button, then
+        /// what is simply carried. Under them, whatever the cursor is on is held up large and put into words.</summary>
         List<Cell> Cells(int ox)
         {
             var l = new List<Cell>();
-            for (int i = 0; i < 4; i++)
-            {
-                var def = i < Items.Usable.Length ? Items.Usable[i] : null;
-                // (a tuning fork is only in the pack inside its own house, and the Dawn Horn is no use under a roof: they share a box)
-                if (i == 1 && def != null && !def.have() && Items.Usable.Length > 4 && Items.Usable[4].have()) def = Items.Usable[4];
-                l.Add(new Cell { r = new RectInt(ix + ox + 6 + i * 40, iy + 15, 36, 36), def = def, use = true });
-            }
-            int kx = ix + ox + IW - 6 - 5 * 23 + 2;
-            for (int j = 0; j < 10; j++)
-                l.Add(new Cell { r = new RectInt(kx + (j % 5) * 23, iy + 15 + (j / 5) * 23, 21, 21), def = j < Items.Kept.Length ? Items.Kept[j] : null });
+            int cols = Mathf.Max(6, (IW - 6) / Pitch), gx = ix + ox + (IW - (cols * Pitch - 1)) / 2, y = iy + 1;
+            for (int i = 0; i < Items.Usable.Length; i++)
+                l.Add(new Cell { r = new RectInt(gx + (i % cols) * Pitch, y + (i / cols) * Pitch, Box, Box), def = Items.Usable[i], use = true });
+            y += ((Items.Usable.Length + cols - 1) / cols) * Pitch;
+            for (int j = 0; j < Items.Kept.Length; j++)
+                l.Add(new Cell { r = new RectInt(gx + (j % cols) * Pitch, y + (j / cols) * Pitch, Box, Box), def = Items.Kept[j] });
             return l;
         }
+
+        /// <summary>Where the words go: under the last row of boxes, down to the foot of the page.</summary>
+        RectInt Words(List<Cell> cs, int ox)
+        {
+            int by = cs[cs.Count - 1].r.yMax + 3;
+            return new RectInt(ix + ox + 4, by, IW - 8, iy + IH - 2 - by);
+        }
+
+        // (a line of the text face is nine pixels and its shadow; the first sits under the name)
+        const int Portrait = 36, LineTall = 11, FirstLine = 17;
+        static int TextLeft(RectInt w) => w.x + 6 + Portrait + 8;
+        static int TextWide(RectInt w) => w.xMax - 8 - TextLeft(w);
+        static int LinesThatFit(RectInt w) => Mathf.Max(1, (w.height - FirstLine - 13) / LineTall + 1);
+
+        static List<string> Lines(string about, int width)
+        {
+            var l = new List<string>();
+            foreach (var part in about.Split('|')) l.AddRange(Wrap(part, width));
+            return l;
+        }
+
+        /// <summary>For the check before a build: everything the item page can be asked to say, and whether the
+        /// page as it is laid out now has room for all of it. Returns what does not fit.</summary>
+        public static List<string> TooLong()
+        {
+            var bad = new List<string>();
+            if (!I || I.cv == null) { bad.Add("the pack is not open"); return bad; }
+            I.Layout();
+            var cs = I.Cells(0);
+            var w = I.Words(cs, 0);
+            int wide = TextWide(w), fit = LinesThatFit(w);
+            void Try(string what, string about)
+            {
+                if (string.IsNullOrEmpty(about)) return;
+                int n = Lines(about, wide).Count;
+                if (n > fit) bad.Add($"{what}: {n} lines, room for {fit}");
+            }
+            foreach (var d in Items.Usable) { Try(d.id, d.about); Try(d.id + " (now)", d.About); if (PixelFont.Main.Measure(d.name) > wide) bad.Add(d.id + ": name too wide"); }
+            foreach (var d in Items.Kept) { Try(d.id, d.about); Try(d.id + " (now)", d.About); if (PixelFont.Main.Measure(d.name) > wide) bad.Add(d.id + ": name too wide"); }
+            foreach (var t in Pocket.Things) Try("pocket " + t.id, "In it: " + t.name + ".|" + t.about.Replace("|", " "));
+            return bad;
+        }
+
+        /// <summary>How many boxes the page has, and how many of them hold something that exists (for the check).</summary>
+        public static int BoxCount => I && I.cv != null ? I.Cells(0).Count : 0;
 
         static int Next(List<Cell> cs, int from, Vector2Int dir)
         {
@@ -423,9 +467,7 @@ namespace Wakefire
         void DrawItems(int ox)
         {
             var f = PixelFont.Main;
-            f.DrawString(cv, ix + ox + 6, iy + 3, "ON THE ITEM BUTTON", Dim, Sh);
             var cs = Cells(ox);
-            f.DrawString(cv, cs[4].r.x, iy + 3, "CARRIED", Dim, Sh);
             bool blink = ((int)(clock * 3f)) % 2 == 0;
             for (int i = 0; i < cs.Count; i++)
             {
@@ -433,13 +475,13 @@ namespace Wakefire
                 bool on = i == cell && page == ItemPage, have = c.def != null && c.def.have();
                 bool chosen = have && c.use && Items.Current == c.def;
                 cv.Rect(c.r.x, c.r.y, c.r.width, c.r.height, Frame);
-                cv.Rect(c.r.x + 1, c.r.y + 1, c.r.width - 2, c.r.height - 2, on ? (blink ? Gold : BronzeL) : chosen ? Bronze : BronzeD);
+                // (what goes on the button is framed in bright bronze, what is only carried in dark)
+                cv.Rect(c.r.x + 1, c.r.y + 1, c.r.width - 2, c.r.height - 2, on ? (blink ? Gold : BronzeL) : chosen ? Gold : c.use && have ? Bronze : BronzeD);
                 cv.Rect(c.r.x + 2, c.r.y + 2, c.r.width - 4, c.r.height - 4, on ? WellOn : Well);
                 if (have)
                 {
                     var pic = Pic.Get(c.def.Art);
-                    int sc = c.use ? 2 : 1;
-                    if (pic != null) cv.Blit(pic, c.r.x + (c.r.width - pic.w * sc) / 2, c.r.y + (c.r.height - pic.h * sc) / 2, sc);
+                    if (pic != null) cv.Blit(pic, c.r.x + (c.r.width - pic.w) / 2, c.r.y + (c.r.height - pic.h) / 2);
                     if (c.def.id == "vessel" || c.def.id == "scrolls")
                     {
                         string n = (c.def.id == "vessel" ? Story.Count("vessels") : Items.Scrolls).ToString();
@@ -451,43 +493,48 @@ namespace Wakefire
                     int mx = c.r.x + c.r.width / 2, my = c.r.y + c.r.height / 2;
                     cv.Rect(mx - 1, my - 1, 2, 2, Faint);
                 }
-                if (chosen)
+            }
+            // what the cursor is on: held up at twice the size, named, and put into words
+            var w = Words(cs, ox);
+            cv.Rect(w.x, w.y, w.width, w.height, Frame);
+            cv.Rect(w.x + 1, w.y + 1, w.width - 2, w.height - 2, BronzeD);
+            cv.Rect(w.x + 2, w.y + 2, w.width - 4, w.height - 4, Well);
+            var cur = cell >= 0 && cell < cs.Count ? cs[cell] : default;
+            bool has = cur.def != null && cur.def.have();
+            int wx = w.x + 6, wy = w.y + 6, tx = TextLeft(w), tw = TextWide(w);
+            bool mine = has && cur.use && Items.Current == cur.def;
+            cv.Rect(wx, wy, Portrait, Portrait, Frame);
+            cv.Rect(wx + 1, wy + 1, Portrait - 2, Portrait - 2, mine ? Gold : has ? Bronze : BronzeD);
+            cv.Rect(wx + 2, wy + 2, Portrait - 4, Portrait - 4, has ? WellOn : Well);
+            if (has)
+            {
+                var pic = Pic.Get(cur.def.Art);
+                if (pic != null) cv.Blit(pic, wx + (Portrait - pic.w * 2) / 2, wy + (Portrait - pic.h * 2) / 2, 2);
+                f.DrawString(cv, tx, w.y + 5, cur.def.name, Gold, Sh);
+                // which kind of thing it is, at the far end of its name's line when there is room
+                string kind = !cur.use ? "CARRIED" : mine ? "ON THE ITEM BUTTON" : "FOR THE ITEM BUTTON";
+                int kw = f.Measure(kind);
+                if (tx + f.Measure(cur.def.name) + 10 + kw <= w.xMax - 8) f.DrawString(cv, w.xMax - 8 - kw, w.y + 5, kind, mine ? Bronze : Faint, Sh);
+                int ly = w.y + FirstLine, fit = LinesThatFit(w), n = 0;
+                foreach (var line in Lines(cur.def.About, tw))
                 {
-                    // gold corners: this is the one on the button
-                    int x0 = c.r.x + 3, y0 = c.r.y + 3, x1 = c.r.xMax - 4, y1 = c.r.yMax - 4;
-                    for (int k = 0; k < 5; k++)
-                    {
-                        cv.Set(x0 + k, y0, Gold); cv.Set(x0, y0 + k, Gold); cv.Set(x1 - k, y0, Gold); cv.Set(x1, y0 + k, Gold);
-                        cv.Set(x0 + k, y1, Gold); cv.Set(x0, y1 - k, Gold); cv.Set(x1 - k, y1, Gold); cv.Set(x1, y1 - k, Gold);
-                    }
+                    if (n++ >= fit) break;
+                    f.DrawString(cv, tx, ly, line, Ink, Sh);
+                    ly += LineTall;
                 }
             }
-            // what the cursor is on, in words
-            int bx = ix + ox + 4, by = iy + 66, bw = IW - 8, bh = IH - 68;
-            cv.Rect(bx, by, bw, bh, Frame);
-            cv.Rect(bx + 1, by + 1, bw - 2, bh - 2, BronzeD);
-            cv.Rect(bx + 2, by + 2, bw - 4, bh - 4, Well);
-            var cur = cell >= 0 && cell < cs.Count ? cs[cell] : default;
-            if (cur.def != null && cur.def.have())
+            else
             {
-                f.DrawString(cv, bx + 8, by + 6, cur.def.name, Gold, Sh);
-                int ly = by + 19;
-                foreach (var part in cur.def.About.Split('|'))
-                    foreach (var line in Wrap(part, bw - 16))
-                    {
-                        if (ly > by + bh - 12) break;
-                        f.DrawString(cv, bx + 8, ly, line, Ink, Sh);
-                        ly += 11;
-                    }
+                cv.Rect(wx + Portrait / 2 - 1, wy + Portrait / 2 - 1, 2, 2, Faint);
+                if (Items.Current == null && !Story.Has("item_sword"))
+                {
+                    // the first night: a watchman's pockets
+                    f.DrawString(cv, tx, w.y + 5, "Nothing.", Faint, Sh);
+                    f.DrawString(cv, tx, w.y + FirstLine, "The night watch is issued a rattle.", Faint, Sh);
+                    f.DrawString(cv, tx, w.y + FirstLine + LineTall, "You left yours with Captain Dur.", Faint, Sh);
+                }
+                else f.DrawString(cv, tx, w.y + 5, cur.use ? "Nothing here yet." : "Not found yet.", Faint, Sh);
             }
-            else if (Items.Current == null && !Story.Has("item_sword"))
-            {
-                // the first night: a watchman's pockets
-                f.DrawString(cv, bx + 8, by + 6, "Nothing.", Faint, Sh);
-                f.DrawString(cv, bx + 8, by + 19, "The night watch is issued a rattle.", Faint, Sh);
-                f.DrawString(cv, bx + 8, by + 30, "You left yours with Captain Dur.", Faint, Sh);
-            }
-            else f.DrawString(cv, bx + 8, by + 6, cur.use ? "Nothing here yet." : "Not found yet.", Faint, Sh);
         }
 
         static List<string> Wrap(string s, int width)

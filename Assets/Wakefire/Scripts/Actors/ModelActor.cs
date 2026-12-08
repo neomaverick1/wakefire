@@ -352,7 +352,7 @@ namespace Wakefire
             Color colour = fireColour;
             foreach (var l in LightBlob.All)
             {
-                if (!l || l.radius <= 0.1f || l == ownLight) continue;
+                if (!l || l.radius <= 0.1f || l == ownLight || !l.Burning(here)) continue;
                 Vector2 d = (Vector2)l.transform.position - here;
                 float k = l.intensity * Mathf.Clamp01(1f - d.magnitude / (l.radius * 0.95f));
                 if (k > best) { best = k; towards = d; colour = l.color; }
@@ -382,6 +382,7 @@ namespace Wakefire
             if (poser == null && graph.IsValid()) graph.Destroy();
             if (ModelStage.I) ModelStage.I.Give(this);
             if (anchor) Destroy(anchor.gameObject);
+            Tidy.Discarded();                    // (the meshes and materials it was made of are let go of at the next sweep)
         }
     }
 }

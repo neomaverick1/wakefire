@@ -258,7 +258,7 @@ namespace Wakefire
             yield return Walk(Vector2.up, 2.5f, () => !Town());
             yield return Scene(0.5f);
             Check($"down the cellar door in the alley: {Room}", In("beer_cellar"));
-            Check($"something got here first ({Enemy.All.Count(e => e)})", Enemy.All.Count(e => e) == 2);
+            Check($"something got here first: the net the tide brought in ({Enemy.All.Count(e => e)})", Enemy.All.Count(e => e is Dragnet) == 1);
             yield return t.Shot("e1-under-the-seven-jars", 0.4f);
             Away();
             yield return Stand("beer_cellar", 208, 110, Facing.Up);

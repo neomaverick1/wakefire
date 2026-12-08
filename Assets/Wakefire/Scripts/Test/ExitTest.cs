@@ -19,9 +19,11 @@ namespace Wakefire
                                       "door_t1_door", "door_t2_seal", "door_t3_kingdoor", "door_t3_lock", "ghostkey", "item_wheel", "king_seen", "king_done", "item_horn", "chapter2_done",
                                       "on_lt_tax_gong", "on_lt_goat_latch", "open_beer_hatch",
                                       "on_ak_merchant_latch", "on_ak_lamps_sign", "on_wt_keys", "on_tb_bolt",
-                                      "on_nr_couple_latch", "on_np_five_latch", "on_np_knocker_gong", "on_np_pillow_sign" })
+                                      "on_nr_couple_latch", "on_np_five_latch", "on_np_knocker_gong", "on_np_pillow_sign",
+                                      "ch3", "sea_awake", "sky_fog", "on_sea_gate", "on_hb_customs_latch", "on_hb_store_bolt", "on_hf_bar" })
                 Story.Set(f);
-            string[] maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road", "necro_road_in", "necropolis", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3" };
+            string[] maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road", "necro_road_in", "necropolis", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3",
+                              "harbour", "harbour_in" };
             int bad = 0, n = 0;
             foreach (var map in maps)
             {
@@ -43,15 +45,20 @@ namespace Wakefire
                     float min = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(du, dd));
                     Vector2 dir = min == dl ? Vector2.left : min == dr ? Vector2.right : min == du ? Vector2.up : Vector2.down;
                     if (ex.id == "barrow") dir = Vector2.up;            // a door in a mound in the middle of the hill, not at an edge of the map
+                    if (map == "cliffs" && ex.id == "lowtown_in") dir = Vector2.up;     // ...and the cave at the foot of the sea cliffs is a hole in a rock face
                     // the doors of houses are anywhere on a map: walked in at going north (a door, a hatch, a stair), and
                     // out of going south (the street door of a room, at the foot of its cell)
                     bool rooms = Game.Houses(map);
-                    if (rooms || map == "lowtown" || map == "ashkel" || map == "necro_road" || map == "necropolis")
+                    if (rooms || map == "lowtown" || map == "ashkel" || map == "necro_road" || map == "necropolis" || map == "harbour")
                     {
                         bool edge = !rooms && min <= 24f;
                         if (!edge) dir = rooms && (ex.y + ex.h) % 224 == 0 ? Vector2.down : Vector2.up;
                     }
                     var inside = new Vector2(cx, cy) - new Vector2(dir.x, -dir.y) * 22f;
+                    // a way along the bottom of the sea, or down a drain to it, is a dreamer's: he walks it asleep
+                    bool asleep = ex.who == "@dream" || (Map.Current.HasBed && Player.OverPit(Map.ToWorld(inside.x, inside.y)));
+                    Dream.I.Drowsiness = 1;
+                    Dream.I.SetInstant(asleep);
                     p.pos = Map.ToWorld(inside.x, inside.y);
                     p.SetState(Player.State.Free, "idle");
                     // on a floor of rooms the picture slides to the room he has turned up in, and walks him a
@@ -59,6 +66,7 @@ namespace Wakefire
                     yield return null; yield return null;
                     for (float s = 0; s < 3f && (Rooms.Sliding || Game.Busy); s += Time.deltaTime) yield return null;
                     for (float s = 0; s < 15f && Story.I && Story.I.Running; s += Time.deltaTime) yield return null;
+                    if (asleep && !Dream.I.Dreaming) { Dream.I.Drowsiness = 1; Dream.I.SetInstant(true); }
                     p.pos = Map.ToWorld(inside.x, inside.y);
                     p.SetState(Player.State.Free, "idle");
                     yield return new WaitForSeconds(0.2f);      // let the exit arm
@@ -74,6 +82,7 @@ namespace Wakefire
                     }
                     Controls.Fake = Vector2.zero;
                     yield return new WaitForSeconds(0.6f);
+                    Dream.I.SetInstant(false);
                     string arrived = Game.I.CurrentMap, spawn = Game.I.CurrentSpawn;
                     var want = Map.Current.Marker("spawn", ex.text);
                     bool ok = arrived == ex.id && want != null && spawn == ex.text;

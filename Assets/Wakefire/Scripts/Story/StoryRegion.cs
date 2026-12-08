@@ -51,6 +51,7 @@ namespace Wakefire
         {
             if (SpawnHouse(who, at)) return;
             if (SpawnSky(who, at)) return;
+            if (SpawnHarbour(who, at)) return;
             switch (who)
             {
                 case "hesha":
@@ -310,7 +311,7 @@ namespace Wakefire
             if (Has("bull_dead"))
             {
                 // the bull is broken: whatever comes next in the story starts from here
-                if (!Has("chapter2_done")) StartCoroutine(AfterTheBull());
+                if (!Has("chapter2_done") || !Has("ch3")) StartCoroutine(AfterTheBull());
                 yield break;
             }
             // wait for Azar to step into the room

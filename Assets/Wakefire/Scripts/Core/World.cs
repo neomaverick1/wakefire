@@ -36,7 +36,8 @@ namespace Wakefire
             // (going indoors: where the door was, for the world map)
             if (p && Houses(map) && !Houses(was)) { Story.SetCount("outer_x", Mathf.RoundToInt(p.pos.x * 16f)); Story.SetCount("outer_y", Mathf.RoundToInt(-p.pos.y * 16f)); }
             EnterMap(map, spawn);
-            Save.Write(map, spawn);
+            if (Dream.I && Dream.I.Sweeping) Dream.I.SetInstant(Dream.I.Dreaming);      // (the ring belongs to the place he left)
+            Save.Write(map, CurrentSpawn ?? spawn);
             // into a house, or from one room of it to another: the room says what it is; out of one, the town does not need to
             if (Houses(map)) { if (Rooms.I && Rooms.I.current != null && !string.IsNullOrEmpty(Rooms.I.current.name)) Notices.Room(Rooms.I.current.name); }
             else if (newPlace && !Houses(was)) Notices.Place(map);
@@ -79,7 +80,7 @@ namespace Wakefire
                 if (!r.Contains(p.pos) && !Swept(r, was, p.pos)) continue;
                 inside = true;
                 if (!exitArmed) continue;
-                if (!string.IsNullOrEmpty(mk.who) && !Story.Has(mk.who)) continue;
+                if (!string.IsNullOrEmpty(mk.who) && !ExitOpen(mk.who, p.pos)) continue;
                 if (warp) StartCoroutine(WarpRoutine(mk));
                 else Go(mk.id, mk.text);
                 return;
@@ -88,6 +89,10 @@ namespace Wakefire
         }
 
         Vector2 seenAt;
+
+        /// <summary>What a way out waits for: a flag of the story; or "@dream", a way that is only there for a man with his
+        /// eyes shut (down a drain to the bottom of a sea that a dreamer does not have).</summary>
+        public static bool ExitOpen(string need, Vector2 at) => need == "@dream" ? Dream.I && Dream.I.IsDreamAt(at) : Story.Has(need);
 
         /// <summary>Did he pass through this on his way from there to here? (One frame's walk: anything longer was
         /// not a walk, and counts for nothing.)</summary>
@@ -222,6 +227,7 @@ namespace Wakefire
         public static Enemy SpawnEnemy(MarkerJson mk)
         {
             if ((mk.who == "unremembered" || mk.who == "bearer") && Story.Has("chapter2_done")) return null;      // they are asleep now, like everyone else up there
+            if (!Map.Wanted(mk.need)) return null;                                           // not in the story yet (or no longer)
             if (Story.FirstNight && Game.I.CurrentMap != "crypt") return null;             // the first night: nothing has come down out of the hills yet
             // the sky has a say: under the sun the night's own do not walk, and with no moon nothing's shadow stays up
             if (Sky.Open(Game.I.CurrentMap) && ((Sky.Day && Story.NightOnly(mk.who)) || (Sky.Raining && mk.who == "stayup"))) return null;
@@ -250,6 +256,7 @@ namespace Wakefire
                 "snuffer" => Snuffer.Spawn(at),
                 "wick" => Wick.Spawn(at),
                 "dragnet" => Dragnet.Spawn(at),
+                "lead" => Lead.Spawn(at),
                 "stayup" => StayUp.Spawn(at),
                 "yawn" => Yawn.Spawn(at),
                 "watch" => SleepWatch.Spawn(at),

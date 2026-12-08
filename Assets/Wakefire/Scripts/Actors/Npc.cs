@@ -194,7 +194,7 @@ namespace Wakefire
         {
             if (!Present || yawning >= 0) return;
             float tall = anim.model ? anim.model.def.scale * 1.62f : 2.1f;
-            var at = anim.anim == "lie" ? pos + new Vector2(0.95f, 0.75f) : pos + new Vector2(0.3f, tall);
+            var at = anim.anim == "lie" ? pos + new Vector2(0.95f, 0.75f) : pos + new Vector2(0.3f, tall + lift);
             for (int i = 0; i < 3; i++) Zed.Spawn(at + new Vector2(0.22f * i, 0.16f * i), layer);
             zedClock = 2.4f;
             if (anim.model && anim.anim != "lie") { yawning = 0; anim.model.Posed += YawnPose; }
@@ -207,6 +207,16 @@ namespace Wakefire
             if (yawning >= 1.6f) { yawning = -1f; m.Posed -= YawnPose; }
         }
 
+        /// <summary>Asleep in the middle of doing something, and still doing it (the harbour's people).</summary>
+        static bool Stopped(string a) => a == "stamp" || a == "mallet" || a == "hang" || a == "carry" || a == "sound" || a == "handon";
+
+        /// <summary>For somebody who is not standing on the ground (a man asleep in the rigging): no shadow at his feet.</summary>
+        public void NoShadow()
+        {
+            if (shadow) Destroy(shadow.gameObject);
+            shadow = null;
+        }
+
         float zedClock = UnityEngine.Random.Range(0.3f, 1.6f);
 
         /// <summary>Sleepers breathe out little letter Zs. Even the ones sleepwalking.</summary>
@@ -216,11 +226,11 @@ namespace Wakefire
             if (zedClock > 0) return;
             zedClock = UnityEngine.Random.Range(1.25f, 1.9f);
             string a = anim.anim;
-            if (!Present || !(a == "sleep" || a == "lie" || a == "lean" || a == "knead" || a == "sleepwalk" || a == "cower")) return;
+            if (!Present || !(a == "sleep" || a == "lie" || a == "lean" || a == "knead" || a == "sleepwalk" || a == "cower" || Stopped(a))) return;
             var v = PixelView.I;
             if (!v || Mathf.Abs(pos.x - v.focus.x) > 14f || Mathf.Abs(pos.y - v.focus.y) > 9f) return;
             float tall = anim.model ? anim.model.def.scale * 1.62f : 2.1f;
-            var at = a == "lie" ? pos + new Vector2(0.95f, 0.75f) : a == "cower" ? pos + new Vector2(0.25f, tall * 0.55f) : pos + new Vector2(0.3f, tall);
+            var at = a == "lie" ? pos + new Vector2(0.95f, 0.75f) : a == "cower" ? pos + new Vector2(0.25f, tall * 0.55f) : pos + new Vector2(0.3f, tall + lift);
             Zed.Spawn(at, layer);
         }
 

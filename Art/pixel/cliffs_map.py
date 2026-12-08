@@ -9,6 +9,7 @@ import region_art as G
 import town
 import kit
 import hkit
+import shore
 from mapkit import MapBuilder
 
 TW, TH = 56, 36
@@ -67,14 +68,18 @@ def build():
     sea = big(water)
     # the clifftop
     hkit.green(T, T.all(), seed=1)
-    hkit.track(T, T.stroke([(0, 320), (120, 318), (200, 350), (258, 372), (262, 400)], 20) | T.stroke([(120, 318), (300, 250), (440, 150), (470, 120)], 14), seed=3)
+    hkit.track(T, T.stroke([(0, 320), (120, 318), (200, 350), (258, 372), (262, 400)], 20) | T.stroke([(120, 318), (300, 250), (440, 150), (470, 120)], 14)
+               | T.stroke([(300, 250), (282, 170), (266, 92)], 8) | T.stroke([(270, 366), (350, 356), (424, 364)], 8), seed=3)
+    # the beekeeper's two beds of thyme, by the hives
+    hkit.bed(T, 300, 44, 60, 22, seed=3); hkit.bed(T, 300, 74, 60, 22, seed=4)
     # the rocky rim where the clifftop ends above the sea
     T.rock(T.ragged(T.rect(508, 96, 56, 322), 4, 8, seed=4) | T.rect(520, 96, 40, 318), seed=5)
     # the beach, the cove across the water
     T.sand(T.rect(0, 380, 560, 150) | T.rect(800, 96, 96, 236), seed=6)
     T.water(T.ragged(sea, 3, 11, seed=9), seed=7, deep=46.0)
     # flowers on the clifftop, where somebody planted them; and on the sand, what the sea leaves, in threes
-    for (x, y) in ((30, 290), (30, 350), (150, 290), (232, 340), (330, 226), (420, 130), (60, 60), (300, 60), (480, 300), (200, 200)):
+    for (x, y) in ((30, 290), (30, 350), (150, 290), (232, 340), (330, 226), (420, 130), (60, 60), (480, 300), (200, 200),
+                   (222, 50), (236, 84), (214, 104), (372, 52), (378, 86), (250, 120), (400, 342), (470, 340), (404, 372), (160, 180), (100, 180), (350, 290), (40, 150)):
         hkit.flowers(T, x, y, 'wyr'[(x + y) % 3])
     for (x, y) in ((60, 500), (150, 440), (300, 506), (420, 450), (500, 506), (830, 240), (850, 300)):
         hkit.flowers(T, x, y, 'w', leaf='sand')
@@ -88,6 +93,7 @@ def build():
     m.set_into_ground(town.cliff(15.0, h=1.85, seed=27), 0, 414, seed=27)
     m.set_into_ground(town.cliff(238 / 16.0, h=1.85, seed=28), 282, 414, seed=28)
     m.set_into_ground(town.steps(38 / 16.0, n=5, rise=1.0, run=1.1), 242, 414)
+    m.set_into_ground(shore.rollers(3, 1.4), 530, 524)          # the logs the boats go down the beach on
     # (a hole at the foot of the low cliff: the way the tide gets under the town, and so can a man on his knees)
     m.solid(0, 380, 112, 414); m.solid(128, 380, 240, 414); m.solid(112, 380, 128, 404); m.solid(282, 380, 520, 414)
     m.model("cave_mouth", hkit.cave_mouth(3), 120, 415, box=None, shadow=False, lights=False)
@@ -121,8 +127,15 @@ def build():
         for dx in (0, 16):
             for dy in (0, 12):
                 kit.bush(m, x0 + dx, y0 + dy, 1)
+    hkit.fence_ew(m, 10, 236, 379, seed=1); hkit.fence_ew(m, 286, 506, 379, seed=2)
+    for (x, y) in ((250, 190), (150, 60)):
+        hkit.tree(m, x, y)
+    for (x0, y0) in ((60, 300), (392, 172)):
+        for dx in (0, 16):
+            for dy in (0, 12):
+                kit.bush(m, x0 + dx, y0 + dy, 1)
     hkit.name_post(m, 226, 362, "cl_name", "{g}THE SEA CLIFFS.{/}^{t}NO BATHING. NO FISHING AFTER DARK. TAKE YOUR NETS IN.{/}| Somebody did not take a net in. It has been dark for forty nights.")
-    for (x, y, sd) in ((60, 470, 1), (380, 440, 2), (180, 520, 0), (840, 190, 3), (820, 320, 1), (340, 70, 4)):
+    for (x, y, sd) in ((60, 470, 1), (540, 430, 2), (180, 520, 0), (840, 190, 3), (820, 320, 1), (430, 56, 4)):
         kit.rock(m, x, y, sd)
     # ---------------------------------------------------------------- where the clifftop and the beaches stop
     # north: the land climbs on as bare rock. West: a cypress windbreak either side of the road to town.
@@ -134,6 +147,47 @@ def build():
     kit.boulders(m, ((10, 436), (16, 462), (8, 488), (16, 514)), seed=1)
     kit.boulders(m, ((884, 126), (889, 166), (883, 206), (889, 246), (884, 286), (888, 322)), seed=2)
 
+    # ---------------------------------------------------------------- a fishing beach, as it was left
+    # Along the foot of the cliff, out of the way of the tide and of anything that throws itself: the hut,
+    # and what a boat needs. The open sand below stays open.
+    say = kit.say
+    say(m, "reed_hut", shore.reed_hut(), 384, 462, (-24, -38, 24, 0),
+        "Abu-Nur's hut. Arches of bundled reed, mats laced over them, and a stone on a rope each side to keep the roof on in a blow.^"
+        "The door mat is rolled up. He was only going out to bring the nets in.~~In the dream the hut is full to the roof with fish.^It is the best night's catch of his life. He is asleep in the boat and missing it.")
+    say(m, "net_rack_0", shore.net_rack(0), 168, 450, (-26, -5, 26, 0),
+        "Nets, hung up to dry forty nights ago.^They are dry.| These are only nets. You checked. Twice.")
+    say(m, "net_rack_1", shore.net_rack(1, 2.4, 1.35), 60, 518, (-21, -5, 21, 0),
+        "A net on a rack, with its floats along the top and its stones along the bottom.^It is the right way up. Out here that is worth saying.")
+    say(m, "skiff_up", shore.skiff_up(), 306, 454, (-26, -14, 26, 0),
+        "A skiff, keel up on two logs, tarred as far as the middle.^The brush is still in the pot, and the pot has set.| He was going to finish it in the morning.")
+    say(m, "shore_traps", shore.traps(), 346, 474, (-8, -7, 10, 0),
+        "Fish traps. The way in is wide and the way out is narrow.^The fish think it is a tavern.")
+    say(m, "shore_oars", shore.oars(), 430, 438, (-14, -6, 14, 0),
+        "Two oars and a boathook.^The hook is for things that have gone over the side: hats, nets, brothers-in-law.")
+    say(m, "fish_line", shore.fish_line(), 472, 446, (-21, -5, 21, 0),
+        "The catch, split and hung by the tail to dry.^It has had forty nights. It is now more of a roof tile.| The goat has been to look at it, and gone away again.")
+    say(m, "shore_anchors", shore.anchors(), 506, 490, (-9, -8, 16, 0),
+        "Anchor stones. A slab, a hole, a rope.^It is the simplest machine in Ashkel: you throw it in, and it does not want to move.| The tax collector works on the same principle.")
+    say(m, "shore_coil", shore.coil(), 548, 464, None,
+        "Rope, coiled down flat, the way a man coils it who expects to need it in a hurry.^He has not needed it in forty nights.")
+    m.model("shore_coil", shore.coil(), 408, 474, box=None)
+    for (x, y, k) in ((252, 514, 0), (130, 524, 1), (838, 304, 1)):
+        say(m, f"driftwood_{k}", shore.driftwood(k), x, y, None, "A branch the sea had for a year and gave back.^It gives most things back. It kept Abu-Nur's hat.")
+    for (x, y, k) in ((486, 522, 0), (22, 526, 1), (812, 106, 2)):
+        m.model(f"reeds_{k}", shore.reeds(k), x, y, box=None)
+    # ---------------------------------------------------------------- the clifftop: a beacon, a bench, and bees
+    say(m, "beacon", shore.beacon(), 488, 104, (-11, -20, 11, -2),
+        "The coast watch's beacon: a drum of stone and an iron basket, laid ready.^It is lit on the written order of the captain of the watch.| "
+        "The captain of the watch is asleep on his feet at the Temple Gate, halfway through a word.^You are the watch. You could write the order yourself. You have nothing to write it on.")
+    say(m, "sea_bench", shore.bench(), 440, 366, (-14, -8, 14, 0),
+        "A bench, where the view is.^Somebody has scratched two names in the seat, a long time ago: {t}ILTA{/} and {t}BELU{/}, and under them a fig.~~"
+        "In the dream the seat is warm, in two places.")
+    say(m, "hives", shore.hives(), 262, 64, (-19, -13, 19, 0),
+        "Beehives: jars on their sides, stopped with clay, with a hole the size of a bee.^The bees are asleep. Forty thousand of them. It is the quietest honey in Ashkel.| "
+        "Put your ear to one. That is not humming. That is snoring.")
+    # what the net in the cove has caught and kept
+    say(m, "cove_jars", town.amphorae(2), 850, 196, (-9, -6, 9, 0),
+        "What the net has caught in forty nights and kept: three wine jars, one sandal, and somebody's lunch.^It let the lunch go.")
     # the stolen oil, in the cove
     kit.chest(m, 860, 140, "cove_oil", "oil")
     # people, and nets: most of them are nets. The ones with money in them are not.

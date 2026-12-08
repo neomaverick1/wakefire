@@ -81,7 +81,7 @@ namespace Wakefire
             var p = Player.I;
             foreach (var l in LightBlob.All)
             {
-                if (!l || !l.isActiveAndEnabled || l.intensity < 0.3f || l.radius < 1.4f) continue;
+                if (!l || !l.isActiveAndEnabled || l.intensity < 0.3f || l.radius < 1.4f || l.world == WorldLayer.Dream) continue;
                 if (p && l == p.lantern && p.flare <= 0) continue;
                 Vector2 c = (Vector2)l.transform.position - new Vector2(0, l.height);
                 float reach = p && l == p.lantern ? 2.4f : l.radius * 0.5f;
@@ -156,7 +156,7 @@ namespace Wakefire
                     // it has his shadow. He can do anything he likes except go anywhere.
                     if (!has || p.state == Player.State.Dead || Vector2.Distance(want, pos) > 1.2f) { Leave(0.6f); break; }
                     pos = Vector2.MoveTowards(pos, want, 6f * dt);
-                    p.rooted = 0.12f;
+                    p.rooted = Mathf.Max(0.12f, Time.deltaTime * 2.5f);      // (held until the next time it says so, however long a frame takes)
                     if (!tugged && stateClock > 1.15f)
                     {
                         tugged = true;

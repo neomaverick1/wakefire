@@ -426,6 +426,28 @@ namespace Wakefire
             { "shade", new Folk { skin = new Color(0.50f, 0.58f, 0.62f), hair = new Color(0.20f, 0.24f, 0.30f), tunic = new Color(0.26f, 0.32f, 0.40f), fold = new Color(0.18f, 0.22f, 0.30f), top = "veil", hat = new Color(0.22f, 0.27f, 0.36f), sash = new Color(0.14f, 0.17f, 0.24f), longHair = true, hem = 1.0f, build = 0.9f } },
             { "king", new Folk { skin = Tan, hair = new Color(0.10f, 0.08f, 0.10f), tunic = new Color(0.50f, 0.12f, 0.20f), fold = new Color(0.86f, 0.66f, 0.24f), top = "bald", beard = true, longBeard = true, beardColour = new Color(0.10f, 0.08f, 0.10f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.97f, longHair = true, build = 1.22f, headScale = 1.06f } },
             { "god", new Folk { skin = new Color(0.86f, 0.72f, 0.44f), hair = new Color(0.93f, 0.92f, 0.98f), tunic = new Color(0.93f, 0.91f, 0.98f), fold = new Color(0.74f, 0.74f, 0.90f), top = "crown", hat = new Color(0.98f, 0.82f, 0.34f), beard = true, longBeard = true, beardColour = new Color(0.95f, 0.94f, 1.0f), sash = new Color(0.98f, 0.82f, 0.34f), gold = true, hem = 0.95f, longHair = true, build = 1.15f } },
+            // ---- the harbour
+            { "nabu", new Folk { skin = Warm, hair = new Color(0.62f, 0.60f, 0.62f), tunic = new Color(0.16f, 0.26f, 0.52f), fold = new Color(0.11f, 0.19f, 0.40f), top = "tallcap", hat = new Color(0.90f, 0.86f, 0.74f), beard = true, longBeard = true, beardColour = new Color(0.70f, 0.68f, 0.70f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f, build = 1.24f } },
+            { "ziru", new Folk { skin = Deep, hair = new Color(0.90f, 0.89f, 0.90f), tunic = new Color(0.40f, 0.50f, 0.46f), fold = new Color(0.29f, 0.38f, 0.35f), top = "headband", hat = new Color(0.70f, 0.20f, 0.16f), beard = true, beardColour = new Color(0.92f, 0.91f, 0.92f), hem = 0.05f, sleeves = false, build = 0.92f } },
+            { "dudu", new Folk { skin = Tan, hair = new Color(0.10f, 0.08f, 0.08f), tunic = new Color(0.52f, 0.20f, 0.16f), fold = new Color(0.38f, 0.13f, 0.11f), top = "bald", beard = true, beardColour = new Color(0.10f, 0.08f, 0.08f), sash = new Color(0.80f, 0.54f, 0.20f), hem = -0.2f, sleeves = false, build = 1.3f } },
+            { "urkesh", new Folk { skin = Tan, hair = new Color(0.66f, 0.64f, 0.62f), tunic = new Color(0.72f, 0.56f, 0.26f), fold = new Color(0.56f, 0.42f, 0.18f), top = "curls", beard = true, beardColour = new Color(0.70f, 0.68f, 0.66f), apron = true, hem = 0.3f, build = 1.1f } },
+            { "docker_a", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.30f, 0.42f, 0.56f), fold = new Color(0.21f, 0.31f, 0.44f), top = "headband", hat = new Color(0.88f, 0.84f, 0.70f), hem = -0.3f, sleeves = false, build = 1.22f } },
+            { "docker_b", new Folk { skin = Warm, hair = new Color(0.30f, 0.20f, 0.12f), tunic = new Color(0.58f, 0.52f, 0.30f), fold = new Color(0.44f, 0.39f, 0.21f), top = "bald", beard = true, beardColour = new Color(0.30f, 0.20f, 0.12f), hem = -0.3f, sleeves = false, build = 1.2f } },
+            { "customs", new Folk { skin = Warm, hair = new Color(0.16f, 0.12f, 0.10f), tunic = new Color(0.86f, 0.83f, 0.72f), fold = new Color(0.70f, 0.67f, 0.56f), top = "tallcap", hat = new Color(0.20f, 0.42f, 0.34f), beard = true, beardColour = new Color(0.16f, 0.12f, 0.10f), sash = new Color(0.20f, 0.42f, 0.34f), hem = 0.8f, build = 0.9f } },
+            { "ropewalker", new Folk { skin = Tan, hair = new Color(0.50f, 0.46f, 0.42f), tunic = new Color(0.62f, 0.58f, 0.50f), fold = new Color(0.48f, 0.44f, 0.37f), top = "strawhat", hat = new Color(0.84f, 0.72f, 0.40f), beard = true, beardColour = new Color(0.56f, 0.52f, 0.48f), hem = 0.2f, build = 0.96f } },
+            { "sailor", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.86f, 0.84f, 0.78f), fold = new Color(0.24f, 0.34f, 0.60f), top = "headband", hat = new Color(0.74f, 0.18f, 0.14f), hem = -0.35f, sleeves = false, build = 1.0f } },
+            { "keeper", new Folk { skin = Warm, hair = new Color(0.92f, 0.91f, 0.93f), tunic = new Color(0.34f, 0.24f, 0.20f), fold = new Color(0.24f, 0.16f, 0.14f), top = "scarf", hat = new Color(0.40f, 0.30f, 0.26f), beard = true, longBeard = true, beardColour = new Color(0.94f, 0.93f, 0.95f), hem = 0.85f, build = 0.92f } },
+            { "fishwife", new Folk { skin = Warm, hair = new Color(0.26f, 0.17f, 0.12f), tunic = new Color(0.30f, 0.52f, 0.54f), fold = new Color(0.21f, 0.40f, 0.42f), top = "scarf", hat = new Color(0.90f, 0.62f, 0.26f), apron = true, longHair = true, hem = 0.75f, build = 1.16f } },
+            // ---- indoors at the harbour
+            { "master", new Folk { skin = Tan, hair = new Color(0.24f, 0.22f, 0.22f), tunic = new Color(0.50f, 0.22f, 0.30f), fold = new Color(0.38f, 0.15f, 0.22f), top = "curls", beard = true, beardColour = new Color(0.24f, 0.22f, 0.22f), sash = new Color(0.86f, 0.66f, 0.24f), hem = 0.3f, build = 1.12f } },
+            { "weigher", new Folk { skin = Warm, hair = new Color(0.52f, 0.50f, 0.50f), tunic = new Color(0.86f, 0.83f, 0.72f), fold = new Color(0.70f, 0.67f, 0.56f), top = "bald", sash = new Color(0.20f, 0.42f, 0.34f), hem = 0.5f, build = 0.95f } },
+            { "merchant", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.62f, 0.34f, 0.56f), fold = new Color(0.48f, 0.24f, 0.44f), top = "tallcap", hat = new Color(0.92f, 0.78f, 0.36f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.08f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.9f, build = 1.3f } },
+            { "landlady", new Folk { skin = Tan, hair = new Color(0.58f, 0.22f, 0.14f), tunic = new Color(0.24f, 0.38f, 0.60f), fold = new Color(0.17f, 0.28f, 0.48f), top = "scarf", hat = new Color(0.86f, 0.30f, 0.22f), apron = true, longHair = true, hem = 0.75f, build = 1.24f } },
+            { "wrestler_a", new Folk { skin = Deep, hair = new Color(0.08f, 0.06f, 0.06f), tunic = new Color(0.52f, 0.20f, 0.16f), fold = new Color(0.38f, 0.13f, 0.11f), top = "bald", beard = true, beardColour = new Color(0.08f, 0.06f, 0.06f), hem = -0.3f, sleeves = false, build = 1.4f } },
+            { "wrestler_b", new Folk { skin = Warm, hair = new Color(0.70f, 0.50f, 0.22f), tunic = new Color(0.36f, 0.50f, 0.34f), fold = new Color(0.26f, 0.39f, 0.25f), top = "headband", hat = new Color(0.20f, 0.20f, 0.24f), hem = -0.3f, sleeves = false, build = 1.38f } },
+            { "teller", new Folk { skin = Tan, hair = new Color(0.92f, 0.91f, 0.92f), tunic = new Color(0.44f, 0.34f, 0.52f), fold = new Color(0.33f, 0.25f, 0.41f), top = "bald", beard = true, longBeard = true, beardColour = new Color(0.93f, 0.92f, 0.93f), hem = 0.9f, build = 0.9f } },
+            { "shipboy", new Folk { skin = Tan, hair = new Color(0.16f, 0.11f, 0.08f), tunic = new Color(0.72f, 0.56f, 0.26f), fold = new Color(0.56f, 0.42f, 0.18f), top = "curls", apron = true, hem = -0.4f, sleeves = false, headScale = 1.3f } },
+            { "sailmaker", new Folk { skin = Tan, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.72f, 0.56f, 0.26f), fold = new Color(0.56f, 0.42f, 0.18f), top = "scarf", hat = new Color(0.88f, 0.86f, 0.80f), apron = true, longHair = true, hem = 0.6f } },
         };
 
         public static Action<ModelActor> Person(string who) => m => Citizen(m, People[who]);
@@ -922,6 +944,81 @@ namespace Wakefire
         };
 
         public static Action<ModelActor, float> Point => (m, n) => { m.Bend("upperarm_r", -82f * Ease(n * 3f), -8f); };
+
+        // ---- the harbour's sleepers: each stopped in the middle of what he was doing, and still doing it
+        /// <summary>The stamp up, about to come down on something: it has been about to for forty nights.</summary>
+        public static Action<ModelActor, float> StampUp => (m, n) =>
+        {
+            Droop(m, 0.95f + Mathf.Sin(m.life * 1.5f) * 0.06f);
+            m.Bend("upperarm_r", -112f + Mathf.Sin(m.life * 0.9f) * 3f, -6f);
+            m.Bend("lowerarm_r", -58f);
+        };
+
+        /// <summary>A mallet over a drum: the arm right up, the other hand flat on the skin.</summary>
+        public static Action<ModelActor, float> MalletUp => (m, n) =>
+        {
+            Droop(m, 0.8f + Mathf.Sin(m.life * 1.5f) * 0.06f);
+            m.Bend("upperarm_r", -148f + Mathf.Sin(m.life * 0.8f) * 4f, 0, 8f);
+            m.Bend("upperarm_l", -48f, 0, -6f);
+            m.Bend("lowerarm_l", -30f);
+        };
+
+        /// <summary>Asleep halfway up the rigging: one arm straight up to what he is holding, the rest of him hanging off it.</summary>
+        public static Action<ModelActor, float> HangOn => (m, n) =>
+        {
+            Droop(m, 1.0f);
+            m.Bend("upperarm_l", -172f, 0, -4f);
+            m.Bend("spine_01", 0, 0, 4f + Mathf.Sin(m.life * 0.7f) * 2.5f);
+            m.Bend("thigh_r", 0, 0, 5f);
+        };
+
+        /// <summary>Both arms out in front and a little down, round something heavy: he has not put it down.</summary>
+        public static Action<ModelActor, float> Lugging => (m, n) =>
+        {
+            Droop(m, 0.85f + Mathf.Sin(m.life * 1.5f) * 0.05f);
+            Arms(m, -58f, -10f, -34f);
+            m.Bend("spine_01", 5f);
+        };
+
+        /// <summary>The sounding line in one fist, held out over the edge; the other hand ready to haul.</summary>
+        public static Action<ModelActor, float> Sounding => (m, n) =>
+        {
+            Droop(m, 0.7f + Mathf.Sin(m.life * 1.5f) * 0.06f);
+            m.Bend("upperarm_r", -70f, 0, 10f);
+            m.Bend("upperarm_l", -34f, 0, -8f);
+            m.Bend("lowerarm_l", -46f);
+        };
+
+        /// <summary>One hand flat on a plank at the height of his hip, the other hanging: he is asking it.</summary>
+        public static Action<ModelActor, float> HandOn => (m, n) =>
+        {
+            Droop(m, 1.0f + Mathf.Sin(m.life * 1.5f) * 0.05f);
+            m.Bend("upperarm_r", -40f, 0, 16f);
+            m.Bend("lowerarm_r", -20f);
+        };
+
+        /// <summary>An arm on the table, locked with another man's: it has not moved in forty nights.</summary>
+        public static Action<ModelActor, float> ArmLock => (m, n) =>
+        {
+            Droop(m, 0.7f + Mathf.Sin(m.life * 1.5f) * 0.05f);
+            m.Bend("spine_01", 13f);
+            m.Bend("upperarm_r", -64f, 0, 14f);
+            m.Bend("lowerarm_r", -98f + Mathf.Sin(m.life * 0.9f) * 3f);
+            m.Bend("upperarm_l", -30f, 0, -10f);
+            m.Bend("lowerarm_l", -48f);
+        };
+
+        /// <summary>Bent over a sail with the needle through and the thread not pulled.</summary>
+        public static Action<ModelActor, float> Stitching => (m, n) =>
+        {
+            Droop(m, 0.9f + Mathf.Sin(m.life * 1.5f) * 0.05f);
+            m.Bend("spine_01", 20f);
+            m.Bend("spine_02", 10f);
+            m.Bend("upperarm_r", -54f, 0, 8f);
+            m.Bend("lowerarm_r", -42f);
+            m.Bend("upperarm_l", -32f, 0, -8f);
+            m.Bend("lowerarm_l", -26f);
+        };
 
         /// <summary>A censer going round overhead: the right arm up, the wrist doing the work.</summary>
         public static Action<ModelActor, float> Swing => (m, n) =>

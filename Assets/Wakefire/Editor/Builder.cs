@@ -25,11 +25,13 @@ namespace Wakefire.EditorTools
         {
             PlayerSettings.bundleVersion = Version();
             var parts = Version().Split('.');
-            // 1.3.0 -> 1300, 2.0.0 -> 2000: every release's number is higher than the last, so a phone will install it over the old one
+            // 1.3.0 -> 1300, 2.0.0 -> 2000: every release's number is higher than the last, so a phone will install it over the old one.
+            // (2.10.2 came out as 3002, which is past where 3.0.0 would have landed: from 3.0.0 on the first number counts ten thousand, 3.0.0 -> 30000)
             if (parts.Length == 3 && int.TryParse(parts[2], out int patch) && int.TryParse(parts[1], out int minor) && int.TryParse(parts[0], out int major))
             {
-                PlayerSettings.Android.bundleVersionCode = major * 1000 + minor * 100 + patch;
-                PlayerSettings.iOS.buildNumber = (major * 1000 + minor * 100 + patch).ToString();
+                int code = major >= 3 ? major * 10000 + minor * 100 + patch : major * 1000 + minor * 100 + patch;
+                PlayerSettings.Android.bundleVersionCode = code;
+                PlayerSettings.iOS.buildNumber = code.ToString();
             }
             ApplyIconAndSplash();
             Models.Build();

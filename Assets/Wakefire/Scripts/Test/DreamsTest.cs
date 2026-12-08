@@ -197,18 +197,23 @@ namespace Wakefire
             Controls.FakePress = Controls.Item;
             yield return Stand(grille.basePos + new Vector2(0, 0.55f), Facing.Down, 0.9f);
             Check("from outside the grille he cannot light the bowl himself", !bowl.lit);
-            // a Wick, up the path from the grille
-            var wick = Wick.Spawn(grille.basePos + new Vector2(0, 3.8f));
+            // a Wick, up the path from the grille: below the terrace wall (a flame set down inside a wall goes nowhere), and square to
+            // the bars, so that what is blown straight at them goes through them and not into a gatepost
+            // (he steps up the path first: a Wick comes to whoever is near, and a man standing at the grille is all the leading it needs)
+            p.pos = grille.basePos + new Vector2(0, 3.0f); p.Face(Facing.Down);
+            var wick = Wick.Spawn(grille.basePos + new Vector2(0, 2.0f));
             wick.home = wick.pos;
-            yield return t.Shot("b0-a-wick", 0.6f);
             Vector2 was = wick.pos;
             int hp0 = wick.health.hp;
-            p.pos = wick.pos + new Vector2(0, 1.0f); p.Face(Facing.Down);
             yield return null;
+            p.pos = wick.pos + new Vector2(0, 1.0f); p.Face(Facing.Down);
             Controls.FakePress = Controls.Attack;
             for (float w = 0; w < 0.5f; w += Time.deltaTime) yield return null;
             Check($"a blade goes through a Wick and does it no harm ({hp0} -> {(wick ? wick.health.hp : -1)})", wick && wick.health.hp == hp0);
             Check($"...but the wind of it moves the flame ({(wick ? Vector2.Distance(was, wick.pos) : 0):0.0} tiles)", wick && Vector2.Distance(was, wick.pos) > 0.5f);
+            if (wick && Vector2.Distance(was, wick.pos) <= 0.5f)
+                t.Note($"  (he is {p.state} at {p.pos}, facing {p.facing}; the Wick is at {wick.pos}, low {wick.Low}; in a wall: {Solids.Overlaps(new Rect(wick.pos - new Vector2(0.2f, 0.2f), new Vector2(0.4f, 0.4f)), wick.pos, wick)}; story running {Story.I.Running})");
+            yield return t.Shot("b0-a-wick", 0.0f);
             // drive it down towards the grille: once it is near enough to the bowl, it knows the rest of the way
             for (int i = 0; i < 6 && wick && !bowl.lit; i++)
             {
@@ -354,12 +359,12 @@ namespace Wakefire
                 t.Note($"  (stay-up {st.Doing} at {st.pos}, he is at {p.pos}, it wants {want}; lit: his shadow {StayUp.Lit(p.pos + StayUp.Cast * 0.9f)}, its body there {StayUp.Lit(want + StayUp.Own * 0.6f)}, its hands there {StayUp.Lit(want + StayUp.Own * 2.0f)}, where it is {StayUp.Lit(st.pos + StayUp.Own * 0.6f)}/{StayUp.Lit(st.Grasp)})");
             }
             Check("a Stay-Up takes hold of his shadow: his feet stop answering", p.Rooted && st.Gripping);
-            yield return t.Shot("d1-it-has-his-shadow", 0.15f);
             Vector2 was = p.pos;
             Controls.Fake = Vector2.left;
             for (float w = 0; w < 0.5f; w += Time.deltaTime) yield return null;
             Controls.Fake = null;
             Check($"he cannot walk ({Vector2.Distance(was, p.pos):0.00} tiles)", Vector2.Distance(was, p.pos) < 0.15f);
+            yield return t.Shot("d1-it-has-his-shadow", 0.0f);
             int hp = p.health.hp, shp = st.health.hp;
             Controls.FakePress = Controls.Attack;
             for (float w = 0; w < 0.4f; w += Time.deltaTime) yield return null;

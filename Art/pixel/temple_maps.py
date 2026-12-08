@@ -11,6 +11,7 @@ import town
 import kit
 import hkit
 from mapkit import MapBuilder
+import grove
 
 CHEST = '/srv/Wakefire/Assets/Wakefire/Resources/Objects/chest.png'
 C = 8
@@ -119,6 +120,30 @@ def temple_yard():
     for (x, y, sd) in ((180, 520, 1), (470, 540, 2), (176, 122, 3), (464, 122, 4)):
         m.model(f"planter_{sd}", town.planter(sd), x, y, box=(-14, -10, 14, 0))
     m.light(320, 260, 7.0, (0.55, 0.62, 1.0), 0.45, flicker=False, h=0.4)
+    # ---------------------------------------------------------------- the temple's own furniture
+    say = kit.say
+    # under the temple wall, either side: the little statues people leave to do their praying for them
+    say(m, "votives_0", grove.votives(5, 0), 130, 80, (-20, -10, 20, 0),
+        "The little statues people leave to do their praying for them: hands clasped, eyes wide, every one a different size, because every one was a different price.^"
+        "They have prayed for forty nights without a break. Nobody has answered.| They do not look surprised.")
+    say(m, "votives_1", grove.votives(5, 3), 510, 80, (-20, -10, 20, 0),
+        "More of them. The big one in the middle was left by Ilu-Bani, who sold the temple its cedar.^It has his chin. It is praying about a bill.")
+    # by the door, where a priest would light them going in
+    for x in (290, 350):
+        say(m, "incense_stand", grove.incense(), x, 82, (-4, -6, 4, 0),
+            "An incense stand, cold.^It burned day and night for a thousand years. Then the priest who fed it lay down for a moment.")
+    # the bridge head: the god's standard either side
+    for x in (284, 356):
+        m.model("temple_standard", lambda fi: grove.standard(fi), x, 356, box=(-3, -4, 3, 0), frames=4, kind="look",
+                data={"id": "say", "text": "The god's standard: the disc of the sky, on a pole.^The tassels move when the wind does. It is the only thing in the yard still doing its job."})
+    # on the lawns of the outer court: the basin the priests wash at, and a table that was laid
+    say(m, "laver", grove.laver(), 162, 478, (-14, -26, 14, -2),
+        "The bronze sea: the basin the priests wash in before they go up.^Forty nights of standing water, and not a ripple.| "
+        "The goat drinks from it when nobody is looking. Nobody has been looking for forty nights.")
+    say(m, "yard_table", town.offering_table(1, True), 478, 462, (-12, -8, 12, 0),
+        "An offering table, laid forty nights ago: bread, dates, a jar of beer.^The bread is a brick now, and the beer has gone.| The goat was seen near the dates.")
+    kit.stele(m, 232, 362, 1, "{g}THE RULE OF THE YARD.{/}^{t}NO RUNNING. NO SELLING. NO ASKING WHEN THE GOD WILL BE UP.{/}| Somebody has asked anyway, in chalk. Nobody has answered, in forty nights.")
+    kit.stele(m, 408, 362, 2, "{g}OFFERINGS.{/}^{t}WHAT IS GIVEN TO THE GOD IS NOT GIVEN BACK. THIS INCLUDES GOATS.{/}| The last line was cut later, and deeper.")
     m.marker("npc", 140, 500, who="goat_yard")
     # the temple's own seal, the size of a barrel, rolling the way between the gate and the bridge and sealing the ground
     m.marker("enemy", 320, 384, who="seal", id="ty_seal", text="once beat:320,384;320,500")

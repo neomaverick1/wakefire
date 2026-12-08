@@ -51,6 +51,11 @@ namespace Wakefire
             return img;
         }
 
+        /// <summary>A scene that wants the whole picture (a long look at something far off) asks it to step aside; it comes
+        /// back by itself when no scene is running.</summary>
+        public static bool Aside;
+        CanvasGroup group;
+
         public static Hud Create()
         {
             var go = new GameObject("Hud", typeof(RectTransform));
@@ -58,6 +63,8 @@ namespace Wakefire
             go.transform.SetParent(PixelView.I.pixelRoot, false);
             PixelView.Stretch((RectTransform)go.transform);
             I = go.AddComponent<Hud>();
+            I.group = go.AddComponent<CanvasGroup>();
+            I.group.interactable = false; I.group.blocksRaycasts = false;
             I.Build();
             return I;
         }
@@ -103,6 +110,9 @@ namespace Wakefire
             keyDigits = new[] { Pixel(root, digits[0], 74, 14), Pixel(root, digits[0], 80, 14) };
         }
 
+        /// <summary>How many rows of flames his life takes up (what is shown under them moves down to make room).</summary>
+        public static int Rows { get; private set; } = 1;
+
         void Layout(int max)
         {
             foreach (var f in flames) if (f) Destroy(f.gameObject);
@@ -110,14 +120,21 @@ namespace Wakefire
             var label = transform.Find("life_label");
             if (label) Destroy(label.gameObject);
             int n = max / 2;
+            // (ten to a row: a man with every vessel in two chapters has seventeen, and a row of seventeen runs into the purse)
+            const int PerRow = 10;
+            int wide = Mathf.Min(n, PerRow);
+            Rows = Mathf.Max(1, (n + PerRow - 1) / PerRow);
             float W = PixelView.I.width - PixelView.I.safe.x - PixelView.I.safe.width;
-            float x0 = W - 10 - 12 * n;
-            Pixel(root, UISprite("life_label"), x0 - 6, 3, "life_label");
-            for (int i = 0; i < n; i++) flames.Add(Pixel(root, flameFull, x0 + i * 12, 13, "flame"));
+            float x0 = W - 10 - 12 * wide;
+            var word = UISprite("life_label");
+            Pixel(root, word, wide <= 5 ? x0 - 6 : Mathf.Round(x0 + (12 * wide - word.rect.width) * 0.5f), 3, "life_label");
+            for (int i = 0; i < n; i++) flames.Add(Pixel(root, flameFull, x0 + (i % PerRow) * 12, 13 + (i / PerRow) * 12, "flame"));
         }
 
         void Update()
         {
+            if (Aside && !(Story.I && Story.I.Running)) Aside = false;
+            if (group) group.alpha = Mathf.MoveTowards(group.alpha, Aside ? 0f : 1f, Time.unscaledDeltaTime * 2.5f);
             var p = Player.I;
             if (!p) return;
             var h = p.health;

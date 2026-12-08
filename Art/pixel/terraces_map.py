@@ -12,6 +12,7 @@ import kit
 import hkit
 import dprops
 import sky_props
+import grove
 from mapkit import MapBuilder
 
 TW, TH = 52, 40
@@ -19,6 +20,7 @@ W, H = TW * 16, TH * 16
 WALLS = [(520, 60, 104), (400, 100, 140), (280, 680, 720), (160, 360, 400)]   # (y, stair x0, stair x1)
 HILL = 700                               # where the gate to the Hill of Sleepers stands in the top cliff
 CRYPT = 420                              # and the door of the crypt, behind the shrine's altar
+SEAGATE = 656                            # the Sea Gate, in the lowest terrace's wall: the way down to the harbour
 CHEST = '/srv/Wakefire/Assets/Wakefire/Resources/Objects/chest.png'
 FLOOR = (650, 344)                       # the middle of the threshing floor on the third terrace
 
@@ -37,6 +39,7 @@ def build():
         cx = (s0 + s1) / 2
         paths |= T.stroke([(cx, y - 44), (cx, y + 64)], 22)
     paths |= T.stroke([(HILL, 96), (HILL, 30)], 20)           # up to the gate of the Hill of Sleepers
+    paths |= T.stroke([(SEAGATE, 572), (SEAGATE, H - 8)], 22)  # and down to the Sea Gate
     hkit.track(T, paths, seed=3)
     # the shrine's paving: old, pale, and kept
     hkit.streets(T, [(T.rect(336, 60, 168, 44) | T.rect(CRYPT - 13, 26, 26, 44), 7, 10, 17)], base=4.0, ramp='pale', kerb=('flag', 2.8))
@@ -55,6 +58,9 @@ def build():
         m.set_into_ground(town.cliff((W - s1) / 16.0, h=1.15, seed=y + 1), s1, y + 20, seed=y + 1)
         m.set_into_ground(town.steps((s1 - s0) / 16.0, n=5, rise=1.0, run=1.1), s0, y + 20)
         m.solid(0, y, s0, y + 18); m.solid(s1, y, W, y + 18)
+    # the harvest cloths, spread under two of the trees and left there (in the ground: they are walked on)
+    m.set_into_ground(grove.cloth(2.4, 1.5, 1), 470, 508, seed=1)
+    m.set_into_ground(grove.cloth(2.2, 1.4, 2), 330, 268, seed=2)
     # olive trees in their rows
     # (one tree, the same in every row)
     for (row_y, xs) in ((120, (60, 180, 520, 640, 760)), (250, (40, 200, 330, 460, 600)), (370, (240, 380, 520, 760)),
@@ -65,10 +71,38 @@ def build():
         for dx in (0, 16):
             for dy in (0, 12):
                 kit.bush(m, x0 + dx, y0 + dy, 1)
+    # ---------------------------------------------------------------- a harvest, stopped in the middle
+    say = kit.say
+    for i, (x, y) in enumerate(((346, 496), (206, 256), (526, 376))):
+        say(m, "harvest_ladder", grove.ladder(), x, y, (-5, -3, 5, 0),
+            "A ladder, left standing in the tree.^Whoever was up it came down the quick way, asleep.| There is a dent in the grass the shape of a picker.")
+    say(m, "baskets_0", grove.baskets(0), 430, 502, (-10, -7, 10, 0),
+        "Olives, picked forty nights ago, and a basket that went over.^The board says the temple counts them. You count them. There are a great many. You stop.")
+    say(m, "baskets_1", grove.baskets(1), 372, 262, (-10, -7, 8, 0),
+        "Two baskets of olives, heaped.^Forty nights in a basket has done them no harm. An olive is not in a hurry.")
+    say(m, "baskets_0", grove.baskets(0), 296, 378, (-10, -7, 10, 0),
+        "A basket on its side. The olives went on down the hill by themselves.^They got further than the pickers.")
+    say(m, "beating_poles", grove.poles(), 566, 488, (-9, -5, 9, 0),
+        "The long poles the fruit is beaten down with, stood together and tied.^The trees have had forty nights off. They look better for it.")
+    say(m, "press_cart", town.cart(1, True), 668, 502, (-16, -14, 30, 0),
+        "A handcart for the press, loaded.^It has two wheels and no opinion about anything. It is the most restful thing on the hill.")
+    # where the oil is made: the mill, the press and the jars, along the lowest terrace from the store
+    say(m, "oil_mill", grove.oil_mill(), 232, 620, (-16, -28, 16, -2),
+        "The mill: a stone on edge that runs round a stone trough on a beam.^The far end of the beam is where the donkey goes. The temple sold the donkey.| "
+        "There is a ring of sandal prints round it instead, worn a hand deep.")
+    say(m, "oil_press", grove.press(), 372, 618, (-25, -14, 27, -2),
+        "The press: mats of crushed olive under a beam, and a boulder slung from the end of it to do the pressing while everybody does something else.^"
+        "It has been pressing for forty nights. The oil stopped coming on the second.| Nobody has told the boulder.")
+    say(m, "oil_jars", grove.oil_jars(4, 0), 506, 614, (-22, -9, 22, 0),
+        "Oil jars as tall as a boy, roped together at the neck.^The rope is so that if one goes over, they all do. It is not a good system. It is the temple's.")
+    # the old shrine keeps two incense stands, cold
+    for x in (392, 486):
+        say(m, "incense_stand", grove.incense(), x, 72, (-4, -6, 4, 0),
+            "An incense stand, cold.^The First Watch burned cedar here every night for four hundred years, and then one night nobody did.| The ash is still in the bowl. It has kept its shape.")
     # what the boards say
     hkit.name_post(m, 790, 290, "tr_name", "{g}THE OLIVE TERRACES.{/}^{t}PICK NOTHING. THE TEMPLE COUNTS THEM.{/}| Under it, in chalk: {t}THE TEMPLE IS ASLEEP.{/}")
     hkit.name_post(m, HILL - 44, 104, "tr_hill", "{g}THE HILL OF SLEEPERS.{/}^{t}DO NOT WAKE THE DEAD.{/}| Somebody has. It was not you. It is a comfort, of a kind.")
-    for (x, y, k) in ((60, 150, 0), (780, 250, 1), (90, 450, 2), (660, 560, 3), (520, 52, 4)):
+    for (x, y, k) in ((60, 150, 0), (780, 250, 1), (90, 450, 2), (612, 556, 3), (520, 52, 4)):
         kit.rock(m, x, y, k)
     # ---------------------------------------------------------------- where the hillside stops
     # north: the hill goes on up as bare rock. West and east: cypress windbreaks, terrace by terrace.
@@ -87,8 +121,19 @@ def build():
         kit.cypress_row(m, 8, ya, yb, seed=i)
         if ya == 316: kit.cypress_row(m, W - 8, 362, yb, seed=i + 2)
         else: kit.cypress_row(m, W - 8, ya, yb, seed=i + 2)
-    hkit.wall_ew(m, 0, W, H - 2, 9, 1)                         # the lowest terrace's own wall: the town's, lime-washed
-    m.solid(0, H - 13, W, H)
+    # the lowest terrace's own wall: the town's, lime-washed. In it, the Sea Gate: the way down to the harbour,
+    # which the harbour master bars at night from his side. It has been night for forty nights.
+    hkit.wall_ew(m, 0, SEAGATE - 20, H - 2, 9, 1); hkit.wall_ew(m, SEAGATE + 20, W, H - 2, 10, 1)
+    m.solid(0, H - 13, SEAGATE - 16, H); m.solid(SEAGATE + 16, H - 13, W, H)
+    for x in (SEAGATE - 20, SEAGATE + 20):
+        hkit.gate_pier(m, x, H - 2, 7, 1, lamp=True)
+    m.model("sea_gate_bars", town.bars(32 / 16.0, 1.3), SEAGATE, H - 5, box=(-16, -6, 16, 0), kind="bars", shadow=False,
+            data={"id": "sea_gate_t", "text": "on:sea_gate",
+                  "who": "door|The Sea Gate, shut. On the other side of it there is a bar as thick as a ship's timber, and on the other side of that, the harbour.^"
+                         "The harbour master bars it at night. Nobody has told him how long the night has been."})
+    hkit.name_post(m, SEAGATE - 34, H - 16, "tr_seagate", "{g}THE SEA GATE.{/}^{t}SHUT AT NIGHT. BY ORDER, THE HARBOUR MASTER.{/}| Under it, in chalk: {t}WHICH NIGHT.{/}")
+    m.spawn("sea_gate", SEAGATE, H - 30, "up")
+    m.exit(SEAGATE - 12, H - 9, SEAGATE + 12, H - 3, "harbour", "north", need="on_sea_gate")
     # the shrine at the top: an altar, and in the dream, what was offered on it
     m.model("altar", town.altar(), 420, 70, box=(-9, -12, 9, 0), kind="look", data={"id": "shrine_altar"})
     kit.lamassu(m, 352, 76, west=False)

@@ -16,13 +16,14 @@ namespace Wakefire
             var pad = InputSystem.AddDevice<Gamepad>();
             DialogueBox.AutoAdvance = 0.4f;
             var rng = new System.Random(3);
-            string[] maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road_in", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi" };
+            string[] maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road_in", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "harbour", "harbour_in" };
             foreach (var m in maps)
             {
                 Game.I.EnterMap(m);
                 Fade.Set(0);
                 Story.Set("item_shield");
                 Story.Set("item_oil");
+                if (m.StartsWith("harbour")) { foreach (var f in new[] { "ch3", "sea_awake", "sky_fog" }) Story.Set(f); }
                 // in the barrow he has Nod's Pocket, with something in it to let out at whatever is about
                 if (m == "barrow") { Story.Set("item_pocket"); Story.Set("pocket_snore"); }
                 // in the king's tomb he has the Pocket (with a thief's goat in it) and the Sun Wheel, and throws it at whatever is about

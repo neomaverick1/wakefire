@@ -506,7 +506,8 @@ namespace Wakefire
                 yield return null;
             }
             yield return Scene();
-            Check($"standing on the sun, thrown at the sunrise: off the east wall and into the gong (banks {banks})", Story.Has("on_t2_gong2") && banks == 1);
+            // (the gong hangs a hand from the wall behind it, and this looks a frame after it rings: by then the wheel may be off that wall too)
+            Check($"standing on the sun, thrown at the sunrise: off the east wall and into the gong (banks {banks})", Story.Has("on_t2_gong2") && (banks == 1 || banks == 2));
             yield return new WaitForSeconds(0.5f);
             yield return Scene();
             Check("the grille in front of the third fire lifts", !Shut("t2_altarbars"));

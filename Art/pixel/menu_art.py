@@ -11,7 +11,10 @@ OUT = f'{RES}/Menu'
 os.makedirs(OUT, exist_ok=True)
 
 
-def compose(name):
+FOUND = {'sea_awake'}                 # what of the story is so in the picture of the land
+
+
+def compose(name, mask=False):
     """A whole place as the waking world shows it: its ground with everything standing on it."""
     m = json.load(open(f'{RES}/Maps/{name}.json'))
     im = Image.open(f"{RES}/{m['ground']}.png").convert('RGBA')
@@ -25,12 +28,21 @@ def compose(name):
     a = np.array(im).astype(float)
     a[shade, :3] = a[shade, :3] * 0.6 + np.array([3, 4, 13]) * 0.4
     im = Image.fromarray(a.astype('uint8'), 'RGBA')
+    over = Image.new('L', im.size, 0)                 # what stands on the place (so the sea can be told from a ship on it)
     for o in sorted(m['objects'], key=lambda o: o['y']):
         if o['x'] < 0 or o.get('layer', 0) == 2: continue
+        # (as chapter three finds it: the sea awake, the Harbour Fire cold)
+        need = o.get('need') or ''
+        if need and (need[1:] in FOUND if need[0] == '!' else need not in FOUND): continue
         p = f"{RES}/Objects/{o['s']}.png"
         if not os.path.exists(p): continue
         s = Image.open(p).convert('RGBA')
-        im.alpha_composite(s, (max(0, o['x'] - o['px']), max(0, o['y'] - o['py'])), (max(0, o['px'] - o['x']), max(0, o['py'] - o['y'])))
+        at, cut = (max(0, o['x'] - o['px']), max(0, o['y'] - o['py'])), (max(0, o['px'] - o['x']), max(0, o['py'] - o['y']))
+        im.alpha_composite(s, at, cut)
+        al = s.getchannel('A').crop((cut[0], cut[1], s.width, s.height))
+        over.paste(255, at, al.point(lambda v: 255 if v > 40 else 0))
+    if mask:
+        return im.convert('RGB'), np.array(over) > 0
     return im.convert('RGB')
 
 
@@ -48,6 +60,8 @@ LAYOUT = {
     'ashkel': (91, 92),
     'lowtown': (91, 140),
     'cliffs': (187, 150),
+    # the harbour: under the terraces (the Sea Gate is in the wall they share), its east end against the Lower Town's fish stairs
+    'harbour': (8, 208),
 }
 # the ways between places that do not touch: (place, edge point in its own map pixels) pairs
 ROADS = [(('terraces', (700, 0)), ('necro_road', (320, 704))), (('necro_road', (320, 0)), ('necropolis', (384, 640)))]
@@ -55,7 +69,7 @@ ROADS = [(('terraces', (700, 0)), ('necro_road', (320, 704))), (('necro_road', (
 INSIDE = {'zig_1': ('temple_yard', 320, 70), 'zig_2': ('temple_yard', 320, 70), 'zig_3': ('temple_yard', 320, 70), 'zig_hi': ('temple_yard', 320, 70),
           'crypt': ('terraces', 420, 30), 'barrow': ('necropolis', 676, 470),
           'tomb_1': ('necropolis', 384, 100), 'tomb_2': ('necropolis', 384, 100), 'tomb_3': ('necropolis', 384, 100)}
-W, H = 292, 228
+W, H = 292, 292
 HILL = ('necropolis', 'necro_road')            # the places that stand on the Hill of Sleepers, with nothing round them but the fall
 
 GREEN = np.array([44, 132, 62], float); GREEN_D = np.array([30, 104, 52], float)
@@ -94,7 +108,7 @@ def land(seed=7):
                 a[ty:ty + 3, tx:tx + 3] = GREEN_D * 0.8; a[ty:ty + 1, tx:tx + 2] = GREEN_D * 1.25; a[ty + 3:ty + 4, tx + 1:tx + 4] = GREEN * 0.7
     # ---- the sea: the coast runs along the foot of the terraces, the quay, the foot of the cliffs
     coast = np.full(W, 206.0)
-    coast[:8] = 204; coast[8:92] = 213; coast[92:188] = 211; coast[188:278] = 207; coast[278:] = 196
+    coast[:8] = 204; coast[8:92] = 213; coast[92:188] = 206; coast[188:278] = 207; coast[278:] = 196
     coast = coast + (noise(rng, 1, W, 3)[0] - 0.5) * 3
     sea = yy >= coast[None, :]
     wave = (((yy * 3 + xx + (fine * 5).astype(int)) % 9) == 0) | (((yy * 3 + xx + (fine * 5).astype(int)) % 9) == 1)
@@ -168,6 +182,22 @@ def land(seed=7):
     return np.clip(a, 0, 255), hill
 
 
+def sea_of(name, w, h, over):
+    """How much of each sheet pixel of a place is open sea with nothing standing on it (0..1): there the one sea of the
+    whole sheet shows, so that a harbour is not a dark box cut out of it."""
+    m = json.load(open(f'{RES}/Maps/{name}.json'))
+    full = np.zeros((m['h'], m['w']), float)
+    for b in m['boxes']:
+        if (b.get('kind') or '') == 'sea' and b.get('layer', 0) == 0:
+            full[max(0, b['y0']):b['y1'], max(0, b['x0']):b['x1']] = 1.0
+    if not full.any():
+        return None
+    # (not hard up against the land: the place keeps its own foam and its own shallows for a few pixels)
+    land = np.array(Image.fromarray(((1 - full) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(25))) > 0
+    full[land | over] = 0.0
+    return np.array(Image.fromarray((full * 255).astype(np.uint8)).resize((w, h), Image.BOX)).astype(float) / 255
+
+
 def void_of(name, w, h):
     """How much of each sheet pixel of a place on the Hill is the fall, not ground (0..1)."""
     m = json.load(open(f'{RES}/Maps/{name}.json'))
@@ -182,9 +212,11 @@ def world():
     sheet, hill = land()
     places = []
     small = {}
+    seas = {}
     for name, (x, y) in LAYOUT.items():
-        im = compose(name)
+        im, over = compose(name, mask=True)
         w, h = round(im.width / SCALE), round(im.height / SCALE)
+        seas[name] = sea_of(name, w, h, over)
         s = im.resize((w * 2, h * 2), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 80, 2)).resize((w, h), Image.LANCZOS)
         a = np.array(s).astype(float)
         # the game is played at night; the map keeps the places' own colours, a little richer so
@@ -217,6 +249,10 @@ def world():
             rim = (v[..., 0] > 0.5) & (np.roll(v[..., 0], 1, 0) <= 0.5)                 # under a lip that faces us: its shadow
             under[rim] = under[rim] * 0.5
             sheet[y:y + h, x:x + w] = a * (1 - v) + under * v
+        elif seas.get(p['map']) is not None:
+            # a place by the sea: where it is open water, the sheet's own sea
+            v = seas[p['map']][..., None]
+            sheet[y:y + h, x:x + w] = a * (1 - v) + sheet[y:y + h, x:x + w] * v
         else:
             sheet[y:y + h, x:x + w] = a
     sheet = np.clip(sheet, 0, 255)

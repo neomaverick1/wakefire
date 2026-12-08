@@ -47,6 +47,7 @@ namespace Wakefire
 
         void OnFell()
         {
+            if (SeaFell()) return;
             if (Game.I.CurrentMap == "temple_yard" && !Has("item_oil") && Bump("yard_falls") == 0)
                 Run(Narrate("Too far for one nap. The dream gave out halfway and the chasm took you.^Somebody in town must know how to dream for longer."));
             else if (Game.I.CurrentMap == "cliffs" && Bump("sea_falls") == 0)
@@ -66,6 +67,7 @@ namespace Wakefire
             // (the heap at the end of the Underbed's run, and whatever of his it has under it)
             if (pr.Kind == "look" && pr.data != null && pr.data.id == "under_hoard") { Run(UnderHoard()); return; }
             if (SkyProp(pr)) return;
+            if (HarbourProp(pr)) return;
             if (pr.Kind == "look" && pr.data != null && pr.data.id == "say" && !string.IsNullOrEmpty(pr.data.text))
             {
                 // "waking~~dream~~after": a third part is what it says once the dead of the hill are asleep

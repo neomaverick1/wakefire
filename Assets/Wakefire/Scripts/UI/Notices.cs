@@ -127,7 +127,7 @@ namespace Wakefire
                 float a = quiet ? 0 : Curve(placeT, PlaceHold);
                 placeImg.enabled = a > 0;
                 placeImg.color = new Color(1, 1, 1, a);
-                placeImg.rectTransform.anchoredPosition = new Vector2(Mathf.Round((W - place.W) / 2f), -(30 + sa.height));
+                placeImg.rectTransform.anchoredPosition = new Vector2(Mathf.Round((W - place.W) / 2f), -(30 + 12 * (Hud.Rows - 1) + sa.height));
             }
             else placeImg.enabled = false;
             if (savedT < SavedHold + 0.6f)
@@ -136,7 +136,7 @@ namespace Wakefire
                 float a = Title.I || Game.Paused ? 0 : Curve(savedT, SavedHold);
                 savedImg.enabled = a > 0;
                 savedImg.color = new Color(1, 1, 1, a);
-                savedImg.rectTransform.anchoredPosition = new Vector2(W - sa.width - saved.W - 6, -(30 + sa.height));
+                savedImg.rectTransform.anchoredPosition = new Vector2(W - sa.width - saved.W - 6, -(30 + 12 * (Hud.Rows - 1) + sa.height));
             }
             else savedImg.enabled = false;
         }

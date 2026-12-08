@@ -16,6 +16,7 @@ Shader "Wakefire/Shade"
         _Deep ("A shadow with nothing throwing it: darker than any real one", Float) = 0
         _Own ("Which way it falls instead (x right, y up the screen, for each unit of height)", Vector) = (0.66, -0.40, 0, 0)
         _Thin ("Thinned by firelight (0 = whole)", Float) = 0
+        _Dark ("Darker by this much: the shadow of something a long way over the ground (a ship with no sea under her)", Float) = 0
         _Ref ("Stencil: shadows of one kind never stack on each other", Float) = 1
     }
     SubShader
@@ -48,6 +49,7 @@ Shader "Wakefire/Shade"
                 float _Deep;
                 float4 _Own;
                 float _Thin;
+                float _Dark;
                 float _Ref;
             CBUFFER_END
 
@@ -107,7 +109,7 @@ Shader "Wakefire/Shade"
                     clip(WF_Bayer(i.positionCS.xy) - _Thin - 0.0001);
                     return half4(0.0, 0.0, 0.012, 0.97);
                 }
-                return half4(lerp(float3(0.012, 0.014, 0.05), float3(0.05, 0.01, 0.10), dream), 0.5);
+                return half4(lerp(float3(0.012, 0.014, 0.05), float3(0.05, 0.01, 0.10), dream), 0.5 + _Dark);
             }
             ENDHLSL
         }

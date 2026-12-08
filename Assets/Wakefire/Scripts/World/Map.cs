@@ -7,11 +7,13 @@ using UnityEngine;
 
 namespace Wakefire
 {
-    [Serializable] public class MapJson { public string name, music; public int w, h; public string ground, normal; public PropJson[] objects; public BoxJson[] boxes; public LightJson[] lights; public MarkerJson[] markers; public string[] surface; public int cell; }
-    [Serializable] public class PropJson { public string s; public int x, y, px, py, w, h, layer; public string[] frames; public bool solid; public int bx0, by0, bx1, by1; public string kind, id, text, who, say; public int n; public string sh; public int shx, shy; }
-    [Serializable] public class BoxJson { public int x0, y0, x1, y1, layer; public string kind; }
-    [Serializable] public class LightJson { public int x, y; public float r; public float[] c; public float i; public bool f; public string tag; public float h; }
-    [Serializable] public class MarkerJson { public string kind; public int x, y, w, h; public string who, id, text; }
+    [Serializable] public class MapJson { public string name, music; public int w, h; public string ground, normal; public PropJson[] objects; public BoxJson[] boxes; public LightJson[] lights; public MarkerJson[] markers; public string[] surface; public int cell;
+        /// <summary>A second ground that is only there in the dream (the bed of a sea that has stopped sleeping), the story flag it waits for, and what it is to walk on.</summary>
+        public string bed, bed_need; public string[] bed_surface; }
+    [Serializable] public class PropJson { public string s; public int x, y, px, py, w, h, layer; public string[] frames; public bool solid; public int bx0, by0, bx1, by1; public string kind, id, text, who, say, need; public int n; public string sh; public int shx, shy; }
+    [Serializable] public class BoxJson { public int x0, y0, x1, y1, layer; public string kind, need; }
+    [Serializable] public class LightJson { public int x, y; public float r; public float[] c; public float i; public bool f; public string tag, need; public float h; public int layer; }
+    [Serializable] public class MarkerJson { public string kind; public int x, y, w, h; public string who, id, text, need; }
 
     public class Map : MonoBehaviour
     {
@@ -32,9 +34,26 @@ namespace Wakefire
             if (data.surface == null || data.surface.Length == 0 || data.cell <= 0) return 'c';
             int cx = Mathf.FloorToInt(world.x * 16f / data.cell), cy = Mathf.FloorToInt(-world.y * 16f / data.cell);
             if (cy < 0 || cy >= data.surface.Length) return 'c';
+            // (asleep, over a sea that is not there: what he walks on is the bottom of it)
+            if (HasBed && data.bed_surface != null && cy < data.bed_surface.Length && cx >= 0 && cx < data.bed_surface[cy].Length
+                && data.bed_surface[cy][cx] != ' ' && Dream.I && Dream.I.IsDreamAt(world)) return data.bed_surface[cy][cx];
             var row = data.surface[cy];
             return cx < 0 || cx >= row.Length ? 'c' : row[cx];
         }
+
+        /// <summary>The dream has its own ground here: a sea bed, with the sea gone from over it.</summary>
+        public bool HasBed { get; private set; }
+
+        /// <summary>Is this thing of the map there yet? "flag": once the story has it. "!flag": until it has.</summary>
+        public static bool Wanted(string need)
+        {
+            if (string.IsNullOrEmpty(need)) return true;
+            return need[0] == '!' ? !Story.Has(need.Substring(1)) : Story.Has(need);
+        }
+
+        /// <summary>The sea has stopped sleeping (it has had a light on under it since the Horn): it is not in anybody's dream.
+        /// Asleep, he walks the bottom of the harbour; waking down there is waking under the sea.</summary>
+        public static bool SeaAwake => Story.Has("sea_awake");
         public static int Order(float worldY) => Mathf.RoundToInt(-worldY * 16f);
 
         public static Material SpriteMat
@@ -97,18 +116,37 @@ namespace Wakefire
             gsr.sharedMaterial = SpriteMat;
             gsr.sortingOrder = -32000;
             Normals(gsr, data.normal);
+            // the bed of the sea: a second ground, laid over the first, that only the dream has
+            HasBed = !string.IsNullOrEmpty(data.bed) && Wanted(data.bed_need);
+            if (HasBed)
+            {
+                var bg = new GameObject("Bed");
+                bg.transform.SetParent(transform, false);
+                var bsr = bg.AddComponent<SpriteRenderer>();
+                bsr.sprite = GetSprite(data.bed, 0, 0);
+                bsr.material = new Material(SpriteMat);
+                bsr.material.SetFloat("_Layer", (float)WorldLayer.Dream);
+                bsr.material.SetFloat("_DreamKeep", 0.4f);        // wet sand keeps some of its own gold, for the light that comes along it
+                bsr.sortingOrder = -31999;
+                Normals(bsr, data.bed + "_lin");
+            }
             // props
             foreach (var pj in data.objects)
             {
-                if (pj.x < 0) continue;
+                if (pj.x < 0 || !Wanted(pj.need)) continue;
                 var p = Prop.Create(pj, transform);
                 props.Add(p);
+                if (pj.kind == "hang") p.gameObject.AddComponent<Hanging>().prop = p;
             }
             foreach (var b in data.boxes)
             {
+                if (!Wanted(b.need)) continue;
                 var a = ToWorld(b.x0, b.y1);
                 var sol = Solids.Add(new Rect(a.x, a.y, (b.x1 - b.x0) / 16f, (b.y1 - b.y0) / 16f), (WorldLayer)b.layer);
                 sol.pit = b.kind == "pit";
+                // the sea: a wall of water to everyone, until it stops sleeping; then it is only there for the waking,
+                // and waking over it is going in
+                if (b.kind == "sea") { sol.pit = HasBed; sol.layer = HasBed ? WorldLayer.Waking : WorldLayer.Both; }
                 if (!string.IsNullOrEmpty(b.kind) && b.kind.StartsWith("ledge_"))
                 {
                     // the edge of a raised floor: "ledge_s:16" drops south, sixteen pixels; "ledge_x" has no way down it
@@ -121,19 +159,29 @@ namespace Wakefire
             }
             foreach (var l in data.lights)
             {
+                if (!Wanted(l.need)) continue;
                 var c = l.c != null && l.c.Length >= 3 ? new Color(l.c[0], l.c[1], l.c[2]) : new Color(1, 0.6f, 0.3f);
                 var blob = LightBlob.Create(transform, ToWorld(l.x, l.y), l.r, c, l.i, l.f);
                 if (l.h > 0) blob.height = l.h;
+                blob.world = (WorldLayer)l.layer;
             }
         }
 
         static MaterialPropertyBlock normalBlock;
+        /// <summary>Every normal map in use is kept hold of here: a picture that only a renderer's own properties point at
+        /// is not "in use" as far as the engine's tidying goes, and would be let go of from under what it lights.</summary>
+        static readonly Dictionary<string, Texture2D> normals = new Dictionary<string, Texture2D>();
 
         /// <summary>Gives a sprite its normal map (same size as its picture), so fires light the faces turned towards them.</summary>
         public static void Normals(SpriteRenderer sr, string name)
         {
             if (!sr) return;
-            var tex = string.IsNullOrEmpty(name) ? null : Resources.Load<Texture2D>(name.Contains("/") ? name : "Objects/" + name);
+            Texture2D tex = null;
+            if (!string.IsNullOrEmpty(name) && !(normals.TryGetValue(name, out tex) && tex))
+            {
+                tex = Resources.Load<Texture2D>(name.Contains("/") ? name : "Objects/" + name);
+                normals[name] = tex;
+            }
             if (normalBlock == null) normalBlock = new MaterialPropertyBlock();
             sr.GetPropertyBlock(normalBlock);
             if (tex)
@@ -281,6 +329,7 @@ namespace Wakefire
                 shade.GetPropertyBlock(swayBlock);
                 swayBlock.SetFloat("_Flat", 1f);
                 swayBlock.SetFloat("_Sway", 0f);
+                swayBlock.SetFloat("_Dark", k == "hang" ? 0.24f : 0f);      // what hangs a long way over the ground is known by its shadow
                 shade.SetPropertyBlock(swayBlock);
                 shadeDrawn = true;
                 return;
@@ -335,7 +384,11 @@ namespace Wakefire
             lit = true;
             var meta = Map.Current;
             PropJson litJson = null;
-            foreach (var o in meta.data.objects) if (o.s == "brazier_lit_0" || (o.frames != null && o.frames.Length > 0 && o.frames[0] == "brazier_lit_0")) litJson = o;
+            // (a fire with burning pictures of its own, "<its picture>_lit_0"...: the Harbour Fire. Otherwise a fire altar's.)
+            string own = data.s + "_lit_0";
+            foreach (var o in meta.data.objects) if (o.s == own || (o.frames != null && o.frames.Length > 0 && o.frames[0] == own)) litJson = o;
+            if (litJson == null)
+                foreach (var o in meta.data.objects) if (o.s == "brazier_lit_0" || (o.frames != null && o.frames.Length > 0 && o.frames[0] == "brazier_lit_0")) litJson = o;
             if (litJson != null)
             {
                 if (coldPx == int.MinValue) { coldPx = data.px; coldPy = data.py; }
@@ -343,8 +396,13 @@ namespace Wakefire
                 SetFrames(litJson.frames);
                 Map.Normals(sr, litJson.frames[0] + "_lin");
             }
-            glow = LightBlob.Create(transform, basePos + new Vector2(0, 1.1f), 5.5f, new Color(1f, 0.72f, 0.36f), 0.85f, true);
-            glow.height = 1.1f;
+            // (its text, if it has one, is how far its light reaches)
+            float reach = 5.5f;
+            if (!string.IsNullOrEmpty(data.text)) float.TryParse(data.text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out reach);
+            if (reach < 1f) reach = 5.5f;
+            float up = reach > 6f ? 1.9f : 1.1f;
+            glow = LightBlob.Create(transform, basePos + new Vector2(0, up), reach, new Color(1f, 0.72f, 0.36f), reach > 6f ? 0.95f : 0.85f, true);
+            glow.height = up;
             return true;
         }
 
@@ -480,6 +538,10 @@ namespace Wakefire
         public float height = 0.9f;
         public bool flicker;
         public Color color;
+        /// <summary>A light of one world only (the sun's glow along the bed of the sea is the dream's) goes out as the ring passes.</summary>
+        public WorldLayer world;
+        /// <summary>Is it alight for someone standing here? (A light of the other world is not.)</summary>
+        public bool Burning(Vector2 at) => world == WorldLayer.Both || !Dream.I || (world == WorldLayer.Dream) == Dream.I.IsDreamAt(at);
         MeshRenderer mr;
         MaterialPropertyBlock mpb;
         float seed;
@@ -512,6 +574,7 @@ namespace Wakefire
             Now = k;
             transform.localScale = new Vector3(radius * 2 * k, radius * 2 * k, 1);
             mpb.SetColor("_Color", color * intensity * (0.85f + 0.15f * k));
+            mpb.SetFloat("_World", (float)world);
             mr.SetPropertyBlock(mpb);
         }
 

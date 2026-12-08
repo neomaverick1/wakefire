@@ -29,7 +29,7 @@ namespace Wakefire
             float best = RailReach;
             foreach (var mk in map.data.markers)
             {
-                if (mk.kind != "rail") continue;
+                if (mk.kind != "rail" || !RailThere(mk)) continue;
                 RailPoints(mk, railPts);
                 float df = Vector2.Distance(pos, railPts[0]), dh = Vector2.Distance(pos, railPts[3]);
                 if (df < best) { best = df; found = mk; foot = true; }
@@ -57,6 +57,15 @@ namespace Wakefire
             ledgeClock = 0;
         }
 
+        /// <summary>Is this one there to be climbed? Some wait for the story; and a rope that hangs down to the bottom of the
+        /// sea ("dream" in its text) is only a way up for a man who is standing on the bottom of the sea.</summary>
+        bool RailThere(MarkerJson mk)
+        {
+            if (!Map.Wanted(mk.need)) return false;
+            if (mk.text == "dream" && !(Dream.I && Dream.I.IsDreamAt(pos))) return false;
+            return true;
+        }
+
         /// <summary>On a stair or a ladder, between the street and a roof.</summary>
         public bool OnRail => rail != null;
 
@@ -77,7 +86,7 @@ namespace Wakefire
             var dir = input.normalized;
             foreach (var mk in map.data.markers)
             {
-                if (mk.kind != "rail") continue;
+                if (mk.kind != "rail" || !RailThere(mk)) continue;
                 RailPoints(mk, railPts);
                 Vector2 up = (railPts[2] - railPts[1]).normalized;
                 bool ladder = mk.who == "ladder";

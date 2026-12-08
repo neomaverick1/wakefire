@@ -48,7 +48,7 @@ namespace Wakefire
             while (Player.I.state != Player.State.ItemGet && w < 12f) { w += Time.deltaTime; yield return null; }
             yield return t.Shot("06-itemget", 1.0f);
             while (Story.I.Running) yield return null;
-            t.Note("keys=" + p.keys + " flags=" + string.Join(",", Story.Flags));
+            t.Note((Story.Has("key") && Story.Has("braziers") ? "ok   " : "FAIL ") + "three braziers lit, and the boy hands over the gate key: keys=" + p.keys + " flags=" + string.Join(",", Story.Flags));
             Dream.I.Flip(p.pos, false);
             yield return new WaitForSeconds(1.0f);
             var goat = Find("goat");
@@ -66,6 +66,7 @@ namespace Wakefire
             yield return t.Shot("08-gate", 3.5f);
             while (Story.I.Running) yield return null;
             yield return t.Shot("09-gate-open", 0.3f);
+            t.Note((Story.Has("gate_open") ? "ok   " : "FAIL ") + "the key opens the Temple Gate: gate_open=" + Story.Has("gate_open"));
         }
     }
 }

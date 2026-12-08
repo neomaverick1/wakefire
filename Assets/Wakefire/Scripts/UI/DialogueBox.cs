@@ -12,6 +12,8 @@ namespace Wakefire
     {
         public static DialogueBox I;
         public bool Busy { get; private set; }
+        /// <summary>The page in the box is all there, and waiting to be turned.</summary>
+        public bool PageShown { get; private set; }
         /// <summary>Test and attract mode: pages turn by themselves after a beat.</summary>
         public static float AutoAdvance = 0;
 
@@ -107,6 +109,7 @@ namespace Wakefire
                 float shown = 0;
                 int last = -1;
                 bool done = false;
+                PageShown = false;
                 while (!done)
                 {
                     float speed = Controls.Held(Controls.Interact) || Controls.Held(Controls.Attack) || Controls.FingerDown ? 90f : 42f;
@@ -134,6 +137,7 @@ namespace Wakefire
                     yield return null;
                 }
                 // wait for the reader, with the bronze arrow bobbing (or a choice on the last box)
+                PageShown = true;
                 float t = 0;
                 bool lastPage = page == pages[pages.Count - 1];
                 if (lastPage && options != null)

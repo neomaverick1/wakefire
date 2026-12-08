@@ -169,6 +169,7 @@ namespace Wakefire
             Add("moth", Built(1.60f, a => MothBeast.Make(a)));
             Hill();
             Dreams();
+            Harbour();
         }
 
         /// <summary>A creature whose skeleton and skin are made by code.</summary>

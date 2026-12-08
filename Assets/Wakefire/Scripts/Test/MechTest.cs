@@ -67,6 +67,9 @@ namespace Wakefire
         {
             DialogueBox.AutoAdvance = 0.3f;
             var g = Game.I;
+            // (every line says whether it is what was wanted: the check reads this log by itself)
+            int bad = 0;
+            string V(bool ok) { if (!ok) bad++; return ok ? "ok   " : "FAIL "; }
             // 1. the sea bridge with ordinary naps
             yield return Enter("cliffs", "west");
             var p = Player.I;
@@ -75,7 +78,7 @@ namespace Wakefire
             yield return NodAndWait(p);
             float t0 = Time.time;
             yield return WalkPath(p, Px(720, 456, 720, 292, 830, 292, 850, 200));
-            t.Note($"sea bridge: reached={Vector2.Distance(p.pos, Map.ToWorld(850, 200)) < 0.5f} hp={p.health.hp} time={Time.time - t0:F1} drowsy={Dream.I.Drowsiness:F2}");
+            t.Note(V(Vector2.Distance(p.pos, Map.ToWorld(850, 200)) < 0.5f && p.health.hp == p.health.max) + $"sea bridge: reached={Vector2.Distance(p.pos, Map.ToWorld(850, 200)) < 0.5f} hp={p.health.hp} time={Time.time - t0:F1} drowsy={Dream.I.Drowsiness:F2}");
             yield return t.Shot("01-cove", 0.2f);
             // open the chest with the oil
             var chest = Map.Current.Find("cove_oil");
@@ -84,7 +87,7 @@ namespace Wakefire
             Game.CommonProp(chest);
             float w = 0;
             while ((Story.I.Running || w < 0.2f) && w < 15f) { w += Time.deltaTime; yield return null; }
-            t.Note("oil=" + Story.Has("item_oil") + " seconds=" + Dream.I.Seconds);
+            t.Note(V(Story.Has("item_oil") && Dream.I.Seconds > 10f) + "oil=" + Story.Has("item_oil") + " seconds=" + Dream.I.Seconds);
             Dream.I.SetInstant(false);
             // 2. the chasm without the oil: run out of dream and fall
             Story.Flags.Remove("item_oil");
@@ -96,7 +99,7 @@ namespace Wakefire
             yield return WalkPath(p, Px(440, 306, 180, 306, 180, 262, 440, 262, 440, 218, 320, 218, 320, 180), 14f);
             float w2 = 0;
             while (p.state != Player.State.Free && w2 < 4f) { w2 += Time.deltaTime; yield return null; }
-            t.Note($"chasm without oil: hp {hp0}->{p.health.hp} at {p.pos} safe={p.lastSafe}");
+            t.Note(V(p.health.hp == hp0 - 1 && !Story.Has("yard_bridge")) + $"chasm without oil: he runs out of dream and falls: hp {hp0}->{p.health.hp} at {p.pos} safe={p.lastSafe}");
             yield return t.Shot("02-fell", 0.3f);
             // 3. with the oil
             Story.Set("item_oil");
@@ -107,33 +110,47 @@ namespace Wakefire
             yield return NodAndWait(p);
             t0 = Time.time;
             yield return WalkPath(p, Px(440, 306, 180, 306, 180, 262, 440, 262, 440, 218, 320, 218, 320, 160), 16f);
-            t.Note($"chasm with oil: at {p.pos} time={Time.time - t0:F1} drowsy={Dream.I.Drowsiness:F2} bridgeflag={Story.Has("yard_bridge")}");
+            t.Note(V(p.pos.y > Map.ToWorld(0, 200).y) + $"chasm with oil: across, at {p.pos} time={Time.time - t0:F1} drowsy={Dream.I.Drowsiness:F2} bridgeflag={Story.Has("yard_bridge")}");
             yield return t.Shot("03-crossed", 0.5f);
             Dream.I.SetInstant(false);
             w = 0;
             while (Story.I.Running && w < 15f) { w += Time.deltaTime; yield return null; }
             yield return new WaitForSeconds(0.6f);
-            t.Note("bridge lowered=" + Story.Has("yard_bridge"));
+            t.Note(V(Story.Has("yard_bridge")) + "bridge lowered=" + Story.Has("yard_bridge"));
             // 4. the block and the plate
             yield return Enter("zig_1", "south");
             foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);
             // (the weighing room, west of the first hall: he leans on the stone from its east side)
             yield return InRoom(p, "west", 258, 150);
-            p.Face(Facing.Left);
-            Controls.Fake = Vector2.left;
-            yield return new WaitForSeconds(2.6f);
-            Controls.Fake = Vector2.zero;
+            foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);      // (the room's own sentinels come with the room)
             var blk = Map.Current.Find("z1_block");
             var plate = Map.Current.Find("z1_plate");
-            t.Note($"block {(blk.basePos - plate.basePos).magnitude:0.0} tiles from the plate, plate pressed={Story.Has("on_z1_plate")}");
+            // the plate is west of the stone and a tile north of it: west as far as the plate, then round to the south side and north
+            p.Face(Facing.Left);
+            Controls.Fake = Vector2.left;
+            for (float w4 = 0; w4 < 7f && blk.basePos.x > plate.basePos.x + 0.1f; w4 += Time.deltaTime) yield return null;
+            Controls.Fake = Vector2.zero;
+            yield return new WaitForSeconds(0.2f);
+            p.pos = blk.basePos + new Vector2(0, -0.95f);
+            p.Face(Facing.Up);
+            yield return new WaitForSeconds(0.1f);
+            Controls.Fake = Vector2.up;
+            for (float w4 = 0; w4 < 4f && !Story.Has("on_z1_plate"); w4 += Time.deltaTime) yield return null;
+            Controls.Fake = Vector2.zero;
+            t.Note(V(Story.Has("on_z1_plate")) + $"the stone, pushed west and then north: {(blk.basePos - plate.basePos).magnitude:0.0} tiles from the plate, plate pressed={Story.Has("on_z1_plate")}");
             yield return t.Shot("04-plate", 1.0f);
             // 5. through the dream wall to the key (the room east of the first hall)
             yield return InRoom(p, "east", 220, 128);
+            float wallFrom = p.pos.x;
             yield return NodAndWait(p);
             Controls.Fake = Vector2.right;
             yield return new WaitForSeconds(0.9f);
             Controls.Fake = Vector2.zero;
-            t.Note($"dream wall: at {p.pos * 16}");
+            {
+                // (awake there is a wall a stride east of where he nodded off; asleep there is nothing to stop him)
+                float went = p.pos.x - wallFrom;
+                t.Note(V(went > 3.2f) + $"dream wall: asleep he walks on through where it stands, {went:0.0} tiles (at {p.pos * 16})");
+            }
             yield return t.Shot("05-dreamwall", 0.3f);
             Dream.I.SetInstant(false);
             // 6. the shield against the bull's head
@@ -153,8 +170,9 @@ namespace Wakefire
                 yield return null;
             }
             Controls.FakeHold = null;
-            t.Note("bull head broken=" + Story.Has("z2_bull") + " hp=" + p.health.hp + " guarding=" + p.Guarding);
+            t.Note(V(Story.Has("z2_bull")) + "bull head broken=" + Story.Has("z2_bull") + " hp=" + p.health.hp + " guarding=" + p.Guarding);
             yield return t.Shot("06-bullhead", 0.2f);
+            t.Note(bad == 0 ? "mech: all ok" : $"mech: {bad} FAILED");
         }
     }
 }

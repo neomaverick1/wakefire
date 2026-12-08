@@ -73,6 +73,15 @@ namespace Wakefire.EditorTools
                 AssetDatabase.CreateAsset(ember, emberPath);
             }
             if (ember && emberShader) ember.shader = emberShader;
+            // (materials the game loads by name, so their shaders go into the build)
+            foreach (var (file, shaderName) in new[] { ("Fog", "Wakefire/Fog") })
+            {
+                string path = $"Assets/Wakefire/Resources/Materials/{file}.mat";
+                var sh = Shader.Find(shaderName);
+                var mm = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!mm && sh) { mm = new Material(sh) { name = file }; AssetDatabase.CreateAsset(mm, path); }
+                if (mm && sh) mm.shader = sh;
+            }
             // always in the same order, so the asset doesn't change from one build to the next
             lib.clips.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             lib.meshes.Sort((a, b) => string.CompareOrdinal(a.name, b.name));

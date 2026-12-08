@@ -215,15 +215,25 @@ namespace Wakefire
             p.pos = InRoom("stair", 390, 130);
             yield return Walk(Vector2.right, 0.8f);
             roots = Map.Current.Find("crypt_roots");
+            // (this is about the roots. What lives under the beds beside them comes out when it likes, a different moment
+            // every run, and has a line to say the first time: it keeps its hand in for this, and anything already being
+            // said is heard out first)
+            Enemy.Frozen = true;
             p.pos = InRoom("beds", 264, 146); p.Face(Facing.Down);
-            yield return new WaitForSeconds(0.15f);
+            yield return Scene(0.15f);
+            p.pos = InRoom("beds", 264, 146); p.Face(Facing.Down);
             yield return Press(Controls.Attack, 0.6f);
+            Enemy.Frozen = false;
             Check($"one cut and the roots are gone for good ({Story.Has("cut_crypt_roots")})", !roots && Story.Has("cut_crypt_roots"));
             yield return t.Shot("n10-cut", 0.0f);
+            // (now that he has a blade they come out for him, and the game has something to say about that the first time:
+            // it is said here, beside the beds, and not at whatever moment later suits one of them)
+            for (float heard = 0; heard < 5f && !Reach.Told; heard += Time.deltaTime) yield return null;
+            t.Note(Reach.Told ? "(the arm from under the bed has come out for him and had its line)" : "(no arm came out for him in five seconds: its line is taken as said)");
+            Reach.Told = true;
             // (what is under the beds has its own test: here it is only in the way)
             foreach (var e in Enemy.All.ToArray()) if (e is Reach) Object.Destroy(e.gameObject);
             yield return new WaitForSeconds(0.3f);
-            // (now that he has a blade they have come out for him, and the game has had something to say about that)
             yield return Scene();
             var keyChest = Map.Current.Find("crypt_key");
             p.pos = keyChest.basePos + new Vector2(0, -0.6f); p.Face(Facing.Up);
@@ -332,7 +342,10 @@ namespace Wakefire
             // up the stair and out: forty nights go by
             p.pos = InRoom("arms", 390, 130);
             yield return Walk(Vector2.right, 0.8f);
+            // (set down in another room, he is not carried through a doorway he never used: tell the rooms where he is)
             p.pos = InRoom("stair", 208, 196);
+            Rooms.I.Jump(p.pos);
+            yield return null;
             Controls.Fake = Vector2.down;
             w = 0;
             while (Game.I.CurrentMap == "crypt" && w < 3f) { w += Time.deltaTime; yield return null; }

@@ -85,10 +85,13 @@ def lamassu(m, x, y, west=False):
 
 # ------------------------------------------------------------------ where the map stops
 # Anywhere the ground runs on but the player can't, something stands there and says why.
-def say(m, key, model, x, y, box, text, **kw):
+def say(m, key, model, x, y, box, text, need=None, **kw):
     """A thing that can be walked up to and looked at: text is what the game says about it
-    (waking~~dream, if the dream has something else to say)."""
-    return m.model(key, model, x, y, box=box, kind="look", data={"id": "say", "text": text}, **kw)
+    (waking~~dream, if the dream has something else to say). need: a story flag it waits for ("!flag": until)."""
+    data = {"id": "say", "text": text}
+    if need:
+        data["need"] = need
+    return m.model(key, model, x, y, box=box, kind="look", data=data, **kw)
 
 
 def wall_ns(m, x, y0, y1, seed=0, plaster=None, h=1.5, wd=0.625):

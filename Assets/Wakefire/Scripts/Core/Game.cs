@@ -58,9 +58,15 @@ namespace Wakefire
         {
             var m = Map.Load(map);
             var mk = (string.IsNullOrEmpty(spawn) ? null : m.Marker("spawn", spawn)) ?? m.Marker("spawn");
+            // a way in along the bottom of the sea is only there for a dreamer. Awake (a journey picked up again, a man
+            // who fell), he comes in at the dry place it names instead; and that is where the sea puts him back if he
+            // wakes down there before he has stood on anything else.
+            MarkerJson dry = string.IsNullOrEmpty(mk.id) ? null : m.Marker("spawn", mk.id);
+            if (dry != null && !(Dream.I && Dream.I.Dreaming)) { mk = dry; dry = null; }
             var at = Map.ToWorld(mk.x, mk.y);
             var p = Player.I ? Player.I : Player.Spawn(at);
             p.pos = at;
+            p.lastSafe = dry != null ? Map.ToWorld(dry.x, dry.y) : at;
             if (!string.IsNullOrEmpty(mk.text))
                 p.Face(mk.text == "up" ? Facing.Up : mk.text == "left" ? Facing.Left : mk.text == "right" ? Facing.Right : Facing.Down);
             CurrentMap = map;
@@ -72,6 +78,7 @@ namespace Wakefire
             View.SnapTo(at);
             if (!Hud.I) Hud.Create();
             Rooms.Setup(m, at);
+            Fog.Hang(m, map);
             Populate(m);
             Mech.Setup(m);
             Smoke.Setup(m);
@@ -79,6 +86,7 @@ namespace Wakefire
             Board.Setup(m);
             Story.Ensure().Setup(map, m);
             Music.Play(m.data.music);
+            Tidy.Sweep(true);                    // (the place he left, and everybody in it, can be let go of now)
             return p;
         }
 
@@ -119,6 +127,7 @@ namespace Wakefire
                     if (Story.Has("king_door") || Story.Has("name_tar") || Story.Has("name_ash")) Story.Set("seen_necropolis");
                 }
             }
+            if (Dream.I && Dream.I.Dreaming) Dream.I.SetInstant(false);      // a journey is picked up awake
             var p = EnterMap(d != null ? d.map : "ashkel", d != null ? d.spawn : null);
             if (d != null) { p.coins = d.coins; p.keys = d.keys; p.health.max = Mathf.Max(6, d.maxHp); }
             else { p.coins = 0; p.keys = 0; Save.PlayTime = 0; }          // a new game starts with empty pockets

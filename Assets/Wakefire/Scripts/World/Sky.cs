@@ -14,14 +14,21 @@ namespace Wakefire
         public static bool Raining => Story.Has("sky_rain");
         public static bool Cold => Story.Has("sky_cold");
         public static bool Day => Story.Has("sky_day");
+        /// <summary>The harbour is simmering over a sun with its light on: sea fog, in every street, until the sun leaves the bottom.</summary>
+        public static bool Foggy => Story.Has("sky_fog");
+
+        /// <summary>How much of it: all there is; or, in the harbour once the Harbour Fire is burning, what a fire that size leaves.</summary>
+        public static float FogWanted => !Foggy || !Game.I ? 0f
+            : Game.I.CurrentMap == "zig_3" ? 0f                                               // (it lies in the streets: the summit stands up out of it)
+            : Story.Has("on_harbour_fire") && Game.I.CurrentMap == "harbour" ? 0.3f : 1f;
 
         /// <summary>0..1, eased: how much of each is in the picture this instant.</summary>
-        public float rain, snow, day;
+        public float rain, snow, day, fog;
         /// <summary>For a scene that wants the weather to arrive in its own time (seconds to come or go).</summary>
         public float ease = 2.5f;
 
         static readonly System.Collections.Generic.HashSet<string> OpenMaps = new System.Collections.Generic.HashSet<string>
-            { "ashkel", "lowtown", "cliffs", "terraces", "temple_yard", "necro_road", "necropolis", "zig_3" };
+            { "ashkel", "lowtown", "cliffs", "terraces", "temple_yard", "necro_road", "necropolis", "zig_3", "harbour" };
 
         /// <summary>Is there sky over this place? (The streets, the terraces, the cliffs, the hill, the yard, the summit.)</summary>
         public static bool Open(string map) => map != null && OpenMaps.Contains(map);
@@ -150,7 +157,7 @@ namespace Wakefire
         /// <summary>No easing: the picture is already what the story says (a journey loaded, a test).</summary>
         public void Snap()
         {
-            rain = Raining ? 1 : 0; snow = Cold ? 1 : 0; day = Day ? 1 : 0;
+            rain = Raining ? 1 : 0; snow = Cold ? 1 : 0; day = Day ? 1 : 0; fog = FogWanted;
             mine = false;
         }
 
@@ -164,6 +171,11 @@ namespace Wakefire
             c = Color.Lerp(c, new Color(c.r * 0.60f, c.g * 0.64f, c.b * 0.74f), rain);
             // snow on the ground gives the night back some of its light, and takes the warmth out of the day
             c = Color.Lerp(c, Color.Lerp(new Color(1.00f, 1.04f, 1.16f), new Color(1.10f, 1.12f, 1.16f), day), snow * 0.9f);
+            // fog: the moon is in it somewhere. Everything is a little lighter than it was and has no colour to speak of.
+            // (The morning burns it off: under the Horn's sun there is none.)
+            float fg = fog * (1f - day);
+            float grey = c.r * 0.30f + c.g * 0.59f + c.b * 0.11f;
+            c = Color.Lerp(c, new Color(grey * 1.02f + 0.03f, grey * 1.05f + 0.04f, grey * 1.10f + 0.05f), fg * 0.7f);
             return c;
         }
 
@@ -178,7 +190,10 @@ namespace Wakefire
             rain = Mathf.MoveTowards(rain, Raining ? 1 : 0, step);
             snow = Mathf.MoveTowards(snow, Cold ? 1 : 0, step);
             day = Mathf.MoveTowards(day, Day ? 1 : 0, step);
+            fog = Mathf.MoveTowards(fog, FogWanted, step);
             Shader.SetGlobalVector("_WF_Sky", new Vector4(open ? rain : 0, open ? snow : 0, day, open ? 1 : 0));
+            // x = how much fog lies in the street (none by day, none under a roof), y = the wind, z = the clock it drifts by
+            Shader.SetGlobalVector("_WF_Fog", new Vector4(open ? fog * (1f - day) : 0, windNow, Time.time, 0));
             Storm(dt, open);
 
             // the light of a street is the sky's to give; a room gives its own. Anything that borrows the light for a
@@ -204,7 +219,7 @@ namespace Wakefire
             Fade(wind, open && !dreaming ? snow * 0.5f * loud : 0f, dt);
             // the rain by place: stone in the streets, leaves on the terraces, the sea at the cliffs, puddles once it has gone on
             float r = open && !dreaming ? rain * loud : 0f;
-            bool terr = map == "terraces" || map == "necropolis", shore = map == "cliffs";
+            bool terr = map == "terraces" || map == "necropolis", shore = map == "cliffs" || map == "harbour";
             Fade(stone, r * (terr ? 0.25f : shore ? 0.3f : 0.6f), dt);
             Fade(leaves, r * (terr ? 0.6f : 0.15f), dt);
             Fade(sea, r * (shore ? 0.7f : 0f), dt);

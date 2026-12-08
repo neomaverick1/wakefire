@@ -169,6 +169,7 @@ namespace Wakefire
             Fill(to);
             Arrive(to, false);
             PixelView.I.ambient = Light(to);
+            Tidy.Sweep();
         }
 
         /// <summary>What light a room has before anything in it burns.</summary>
@@ -293,6 +294,7 @@ namespace Wakefire
             Sliding = false;
             Game.Busy = false;
             Arrive(to, false);
+            Tidy.Sweep();                        // (the keepers of the rooms behind him, if enough of them have been put away)
         }
 
         /// <summary>What is lit during a slide: both rooms until the picture has left the old one.</summary>

@@ -1,6 +1,8 @@
 // The title screen: Ashkel asleep under the moon, the logo, and the three journeys. Pick one that
 // has been begun to carry on with it, or an empty one to begin; "Rub one out" clears a journey for
-// good, after asking. Keyboard, pad or a tap on a line all work.
+// good, after asking; "Start at Chapter Three" puts a ready-made journey (the beginning of that
+// chapter, with everything the first two give) into whichever of the three is chosen, after asking
+// if there is one there already. Keyboard, pad or a tap on a line all work.
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -18,13 +20,16 @@ namespace Wakefire
 
         [System.Serializable] class HeroInfo { public int frames, w, h, x, y; }
         PixelCanvas menu;
-        int sel;                    // 0..2 the journeys, 3 the line under them
+        int sel;                    // 0..2 the journeys, 3 (and 4) what is on the line under them
         float clock;
         bool leaving;
         int off;
-        enum Mode { Pick, Erase, Sure }
+        enum Mode { Pick, Erase, Sure, Ready, SureReady }
         Mode mode;
         int target, sureSel;        // which journey is about to go, and whether "rub it out" is lit
+        /// <summary>The ready-made journey this build comes with.</summary>
+        public const string ReadyName = "ch3", ReadyLine = "Start at Chapter Three";
+        static bool HasReady => Save.Ready(ReadyName) != null;
         const int RowW = 204, Row0 = 13, RowStep = 18, LineY = 70;
 
         public static void Show()
@@ -121,7 +126,7 @@ namespace Wakefire
 
         /// <summary>Test runs choose through here: "1", "2" or "3" picks that journey (carrying on or
         /// beginning, as it stands), "erase 2" rubs the second one out, "Continue" picks the journey last
-        /// played and "New Game" the first empty one.</summary>
+        /// played and "New Game" the first empty one; "ch3 2" starts the ready-made chapter three in the second.</summary>
         public static string TestPick;
         /// <summary>What the screen is offering, line by line (for test runs).</summary>
         public string[] Lines
@@ -130,12 +135,54 @@ namespace Wakefire
             {
                 var l = new System.Collections.Generic.List<string>();
                 for (int i = 0; i < Save.Slots; i++) l.Add((i + 1) + " " + (Save.Has(i) ? Save.Describe(Save.Read(i)) : "Begin a new journey"));
-                l.Add(LastLine());
+                l.AddRange(Foot());
                 return l.ToArray();
             }
         }
 
-        string LastLine() => mode == Mode.Pick ? (Save.Any ? "Rub one out" : "") : mode == Mode.Erase ? "Never mind" : "";
+        /// <summary>What it says over the journeys just now (for test runs).</summary>
+        public string Head => mode == Mode.Erase ? "Rub out which journey?" : mode == Mode.Sure ? "Journey " + (target + 1) + " will be gone for good."
+                            : mode == Mode.Ready ? "Chapter Three: into which journey?" : mode == Mode.SureReady ? "Chapter Three will replace journey " + (target + 1) + "."
+                            : Save.Chapter(Save.Read(Mathf.Min(sel, Save.Slots - 1)));
+
+        /// <summary>Where on the glass a finger has to come down to choose one of its lines (for test runs): a journey by its
+        /// number, an answer ("Keep it"), or a thing on the line under the journeys by its words. Off the screen if it is not there.</summary>
+        public Vector2 ScreenOf(string what)
+        {
+            float k = PixelView.I.ScreenScale, px, py;
+            bool asking = mode == Mode.Sure || mode == Mode.SureReady;
+            if (int.TryParse(what, out int n)) { px = menu.W / 2f; py = Row0 + (n - 1) * RowStep + 6; }
+            else if (asking) { px = menu.W / 2f + (what == "Keep it" ? -44 : 44); py = LineY + 6; }
+            else
+            {
+                var foot = Foot();
+                int q = System.Array.IndexOf(foot, what);
+                if (q < 0) return new Vector2(-99, -99);
+                px = FootAt(foot)[q]; py = LineY + 4;
+            }
+            return new Vector2(px * k, (PixelView.Height - (py + 96 + off)) * k);
+        }
+
+        /// <summary>What is on the line under the journeys: nothing, one thing, or two side by side.</summary>
+        string[] Foot()
+        {
+            if (mode == Mode.Erase || mode == Mode.Ready) return new[] { "Never mind" };
+            if (mode != Mode.Pick) return new string[0];
+            var l = new System.Collections.Generic.List<string>();
+            if (HasReady) l.Add(ReadyLine);
+            if (Save.Any) l.Add("Rub one out");
+            return l.ToArray();
+        }
+
+        /// <summary>Where the middle of each thing on that line is.</summary>
+        int[] FootAt(string[] foot)
+        {
+            var f = PixelFont.Main;
+            if (foot.Length < 2) return new[] { menu.W / 2 };
+            const int gap = 26;
+            int wl = f.Measure(foot[0]), wr = f.Measure(foot[1]), x0 = (menu.W - (wl + gap + wr)) / 2;
+            return new[] { x0 + wl / 2, x0 + wl + gap + wr / 2 };
+        }
 
         void Redraw()
         {
@@ -156,20 +203,21 @@ namespace Wakefire
                 f.DrawString(menu, x, y, t, col);
             }
             int at = Mathf.Min(sel, Save.Slots - 1);
-            string head = mode == Mode.Erase ? "Rub out which journey?" : mode == Mode.Sure ? "Journey " + (target + 1) + " will be gone for good."
-                        : Save.Chapter(Save.Read(mode == Mode.Sure ? target : at));
-            Line(head, 1, mode == Mode.Pick ? soft : red);
+            bool sure = mode == Mode.Sure || mode == Mode.SureReady;
+            string head = Head;
+            Line(head, 1, mode == Mode.Pick ? soft : mode == Mode.Ready ? gold : red);
             int x0 = (menu.W - RowW) / 2;
             for (int i = 0; i < Save.Slots; i++)
             {
-                bool on = mode == Mode.Sure ? i == target : i == sel;
-                SlotRow.Draw(menu, x0, Row0 + i * RowStep, RowW, i, on, false, clock, compact: true, danger: on && mode != Mode.Pick);
+                bool on = sure ? i == target : i == sel;
+                SlotRow.Draw(menu, x0, Row0 + i * RowStep, RowW, i, on, false, clock, compact: true, danger: on && (mode == Mode.Erase || sure || (mode == Mode.Ready && Save.Has(i))));
             }
-            if (mode == Mode.Sure)
+            if (sure)
             {
+                string yes = mode == Mode.Sure ? "Rub it out" : "Replace it";
                 Line("Keep it", LineY + 2, sureSel == 0 ? gold : ink, menu.W / 2 - 44);
-                Line("Rub it out", LineY + 2, sureSel == 1 ? red : ink, menu.W / 2 + 44);
-                int cx = menu.W / 2 + (sureSel == 0 ? -44 : 44), tw = f.Measure(sureSel == 0 ? "Keep it" : "Rub it out");
+                Line(yes, LineY + 2, sureSel == 1 ? red : ink, menu.W / 2 + 44);
+                int cx = menu.W / 2 + (sureSel == 0 ? -44 : 44), tw = f.Measure(sureSel == 0 ? "Keep it" : yes);
                 if (((int)(clock * 2.5f)) % 2 == 0)
                 {
                     f.Draw(menu, cx - tw / 2 - 10, LineY + 2, '>', gold, sh);
@@ -178,15 +226,17 @@ namespace Wakefire
             }
             else
             {
-                string last = LastLine();
-                if (last != "")
+                var foot = Foot();
+                var fx = FootAt(foot);
+                for (int k = 0; k < foot.Length; k++)
                 {
-                    Line(last, LineY, sel == Save.Slots ? gold : soft);
-                    if (sel == Save.Slots && ((int)(clock * 2.5f)) % 2 == 0)
+                    bool on = sel == Save.Slots + k;
+                    Line(foot[k], LineY, on ? gold : soft, fx[k]);
+                    if (on && ((int)(clock * 2.5f)) % 2 == 0)
                     {
-                        int tw = f.Measure(last);
-                        f.Draw(menu, menu.W / 2 - tw / 2 - 12, LineY, '>', gold, sh);
-                        f.Draw(menu, menu.W / 2 + tw / 2 + 6, LineY, '<', gold, sh);
+                        int tw = f.Measure(foot[k]);
+                        f.Draw(menu, fx[k] - tw / 2 - 12, LineY, '>', gold, sh);
+                        f.Draw(menu, fx[k] + tw / 2 + 6, LineY, '<', gold, sh);
                     }
                 }
                 Line("Randy Kundinger 2026", 84, soft);
@@ -209,15 +259,20 @@ namespace Wakefire
             {
                 string tp0 = TestPick; TestPick = null;
                 if (tp0.StartsWith("erase ")) { Save.Erase(int.Parse(tp0.Substring(6)) - 1); mode = Mode.Pick; Redraw(); return; }
+                if (tp0.StartsWith(ReadyName + " ")) { StartReady(int.Parse(tp0.Substring(ReadyName.Length + 1)) - 1); return; }
                 int pick = tp0 == "Continue" ? (Save.Has(Save.Slot) ? Save.Slot : FirstWith(true)) : tp0 == "New Game" || tp0 == "Begin" ? FirstWith(false)
                          : int.TryParse(tp0, out int n) ? n - 1 : -1;
                 if (pick >= 0 && pick < Save.Slots) { sel = pick; mode = Mode.Pick; Choose(); return; }
             }
-            int last = LastLine() != "" ? Save.Slots : Save.Slots - 1;
+            var feet = Foot();
+            int last = Save.Slots - 1 + feet.Length;
+            bool asking = mode == Mode.Sure || mode == Mode.SureReady;
             var step = Controls.Step();
             int before = sel, sureBefore = sureSel;
-            if (mode == Mode.Sure) { if (step != Vector2Int.zero) sureSel = 1 - sureSel; }
-            else if (step.y != 0) sel = Mathf.Clamp(sel - step.y, 0, last);
+            if (asking) { if (step != Vector2Int.zero) sureSel = 1 - sureSel; }
+            // (down from the journeys is the first thing on the line under them; along that line it is left and right)
+            else if (step.y != 0) sel = sel >= Save.Slots && step.y > 0 ? Save.Slots - 1 : Mathf.Clamp(sel - step.y, 0, Mathf.Min(last, Mathf.Max(sel, Save.Slots)));
+            else if (step.x != 0 && sel >= Save.Slots) sel = Mathf.Clamp(sel + step.x, Save.Slots, last);
             // a tap on a line picks it
             var tp = Pointer.current;
             if (tp != null && tp.press.wasPressedThisFrame)
@@ -225,7 +280,7 @@ namespace Wakefire
                 var pos = tp.position.ReadValue();
                 float k = PixelView.I.ScreenScale;
                 float pxl = pos.x / k, py = PixelView.Height - pos.y / k - (96 + off);   // render pixels, from the top of the list
-                if (mode == Mode.Sure)
+                if (asking)
                 {
                     if (py >= LineY - 4 && py < LineY + 16) { sureSel = pxl < menu.W / 2 ? 0 : 1; Choose(); return; }
                 }
@@ -233,7 +288,9 @@ namespace Wakefire
                 {
                     for (int i = 0; i < Save.Slots; i++)
                         if (py >= Row0 + i * RowStep && py < Row0 + i * RowStep + SlotRow.Short && Mathf.Abs(pxl - menu.W / 2) < RowW / 2) { sel = i; Choose(); return; }
-                    if (last == Save.Slots && py >= LineY - 4 && py < LineY + 13 && Mathf.Abs(pxl - menu.W / 2) < 60) { sel = Save.Slots; Choose(); return; }
+                    var fx = FootAt(feet);
+                    for (int q = 0; q < feet.Length; q++)
+                        if (py >= LineY - 4 && py < LineY + 13 && Mathf.Abs(pxl - fx[q]) < PixelFont.Main.Measure(feet[q]) / 2 + 9) { sel = Save.Slots + q; Choose(); return; }
                 }
                 Redraw();
                 return;         // a tap that lands on nothing chooses nothing
@@ -256,7 +313,15 @@ namespace Wakefire
             switch (mode)
             {
                 case Mode.Pick:
-                    if (sel == Save.Slots) { mode = Mode.Erase; sel = Mathf.Max(0, FirstWith(true)); Redraw(); return; }
+                    if (sel >= Save.Slots)
+                    {
+                        var foot = Foot();
+                        string what = sel - Save.Slots < foot.Length ? foot[sel - Save.Slots] : "";
+                        if (what == ReadyLine) { mode = Mode.Ready; int free = FirstWith(false); sel = Save.Has(free) ? 0 : free; }
+                        else if (what != "") { mode = Mode.Erase; sel = Mathf.Max(0, FirstWith(true)); }
+                        Redraw();
+                        return;
+                    }
                     leaving = true;
                     // (run by the game, not by the title: the title is gone before the dark has lifted off the place,
                     //  and a routine dies with whatever was running it)
@@ -267,11 +332,31 @@ namespace Wakefire
                     if (!Save.Has(sel)) { Sfx.Play("deny", 0.6f, 0); return; }
                     target = sel; sureSel = 0; mode = Mode.Sure; Redraw();
                     return;
+                case Mode.Ready:
+                    // a ready-made journey: into an empty one at once; into one that is in use, only after asking
+                    if (sel >= Save.Slots) { mode = Mode.Pick; sel = Save.Slot; Redraw(); return; }
+                    if (!Save.Has(sel)) { StartReady(sel); return; }
+                    target = sel; sureSel = 0; mode = Mode.SureReady; Redraw();
+                    return;
+                case Mode.SureReady:
+                    if (sureSel == 1) { StartReady(target); return; }
+                    mode = Mode.Ready; sel = target; Redraw();
+                    return;
                 default:
                     if (sureSel == 1) { Save.Erase(target); Sfx.Play("pot_break", 0.5f, 0); }
                     mode = Mode.Pick; sel = target; Redraw();
                     return;
             }
+        }
+
+        /// <summary>The ready-made journey goes into that one of the three, and play begins in it.</summary>
+        void StartReady(int slot)
+        {
+            slot = Mathf.Clamp(slot, 0, Save.Slots - 1);
+            if (!Save.PutReady(slot, ReadyName)) { Sfx.Play("deny", 0.6f, 0); mode = Mode.Pick; Redraw(); return; }
+            mode = Mode.Pick; sel = slot;
+            leaving = true;
+            Game.I.StartCoroutine(Leave(slot));
         }
 
         System.Collections.IEnumerator Leave(int slot)

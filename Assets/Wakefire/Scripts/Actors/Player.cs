@@ -454,6 +454,14 @@ namespace Wakefire
         float pushClock;
         public Vector2 lastSafe;
 
+        /// <summary>Is this a place that is only ground in one of the two worlds (water, a drop, the bed of the sea)?</summary>
+        public static bool OverPit(Vector2 at)
+        {
+            var feet = new Rect(at - new Vector2(0.12f, 0.06f), new Vector2(0.24f, 0.12f));
+            foreach (var s in Solids.All) if (s.pit && s.enabled && s.r.Overlaps(feet)) return true;
+            return false;
+        }
+
         /// <summary>Standing over water or a drop when the dream gives out means going in.</summary>
         void CheckGround()
         {

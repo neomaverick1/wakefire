@@ -44,6 +44,7 @@ namespace Wakefire
             foreach (var s in Solids.All)
             {
                 if (!s.enabled || !s.r.Overlaps(probe)) continue;
+                if (s.layer != WorldLayer.Both && (s.layer == WorldLayer.Dream) != dream) continue;      // an edge of the other world
                 if (s.low)
                 {
                     if (s.drop != Vector2.zero && Vector2.Dot(s.drop, d) > 0.9f) edge = s;
@@ -121,7 +122,7 @@ namespace Wakefire
             Sfx.Play(StepSound(0), 0.9f, 0.05f);
             Fx.Dust(pos, down > 1.5f ? 9 : 5);
             PixelView.I.Shake(down > 1.5f ? 2 : 1, down > 1.5f ? 0.14f : 0.08f);
-            lastSafe = pos;
+            if (!OverPit(pos)) lastSafe = pos;
             state = State.Free;
             stateClock = 0;
             anim.Play("idle", facing, true);
@@ -206,7 +207,7 @@ namespace Wakefire
             Fx.Dust(pos, 9);
             yield return new WaitForSeconds(0.35f);
             health.invulnerable = Mathf.Max(health.invulnerable, 1f);
-            lastSafe = pos;
+            if (!OverPit(pos)) lastSafe = pos;
             state = State.Free;
             stateClock = 0;
             anim.Play("idle", facing, true);

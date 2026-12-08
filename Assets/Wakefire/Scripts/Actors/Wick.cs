@@ -81,9 +81,47 @@ namespace Wakefire
                 else to = pos;
                 box = new Rect(to - half, half * 2);
             }
+            // stopped dead against a wall beside a grille: a flame finds the draught, and goes along the wall to the bars
+            if (to == pos && v.sqrMagnitude > 0.5f)
+            {
+                Prop gap = null;
+                float gd = 2.2f;
+                var map = Map.Current;
+                if (map)
+                    foreach (var pr in map.props)
+                    {
+                        if (!pr || pr.Kind != "bars" || pr.solid == null) continue;
+                        float d = Vector2.Distance(pr.basePos, pos);
+                        if (d < gd) { gd = d; gap = pr; }
+                    }
+                if (gap)
+                {
+                    bool upright = Mathf.Abs(v.y) >= Mathf.Abs(v.x);
+                    float need = upright ? gap.basePos.x - pos.x : gap.basePos.y - pos.y;
+                    if (Mathf.Abs(need) > 0.02f)
+                    {
+                        var slid = pos + (upright ? Vector2.right : Vector2.up) * Mathf.Sign(need) * Mathf.Min(Mathf.Abs(need), 5f * dt);
+                        if (!Walled(slid)) to = slid;
+                    }
+                }
+            }
             var m = Map.Current;
             if (m && !m.bounds.Contains(to)) to = pos;
             pos = to;
+        }
+
+        /// <summary>Would it be in a wall there? (Not in bars, a bowl, a bush or a fence: those it goes through.)</summary>
+        bool Walled(Vector2 at)
+        {
+            var box = new Rect(at - half, half * 2);
+            foreach (var sd in Solids.All)
+            {
+                if (!sd.enabled || sd.pit || sd.low || !sd.r.Overlaps(box)) continue;
+                if (sd.owner == this || sd.layer == WorldLayer.Dream) continue;
+                if (sd.owner is Prop pr && (pr.Kind == "bars" || pr.Kind == "brazier" || pr.Kind == "bush" || pr.Kind == "fence")) continue;
+                return true;
+            }
+            return false;
         }
 
         Prop ColdBowl(float within)

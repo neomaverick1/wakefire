@@ -252,6 +252,7 @@ RAMPS = {
     'ghost':   hexes('#1e4a5c', '#2e7a86', '#48aaa8', '#7ed6c4', '#bcf2dc', '#ecfff2'),
     'tomb':    hexes('#1c1622', '#30262e', '#4a3a3c', '#66524a', '#84705c', '#a28e72', '#beac8a'),
     'basalt':  hexes('#100e18', '#1e1a26', '#302a38', '#463e4a', '#5e545c', '#7c7070'),
+    'weed':    hexes('#0c1717', '#142526', '#1e3630', '#2c4a39', '#416042', '#5b794c'),      # what grows on anything the sea has had
 }
 
 
@@ -488,8 +489,9 @@ class Model:
 
 
 # ---------------------------------------------------------------- drawing
-def _raster(S, D, W, H, cull=None):
-    """Depth-buffered triangles. S (T,3,2) pixel coordinates, D (T,3) nearness (bigger is nearer)."""
+def _raster(S, D, W, H, cull=None, Z=None, zmin=None):
+    """Depth-buffered triangles. S (T,3,2) pixel coordinates, D (T,3) nearness (bigger is nearer).
+    Z, zmin: the height of each corner, and a height under which nothing is drawn (what a sea hides)."""
     zbuf = np.full((H, W), -1e9); tid = np.full((H, W), -1, np.int32)
     b0 = np.zeros((H, W)); b1 = np.zeros((H, W))
     x0, y0 = S[:, 0, 0], S[:, 0, 1]; x1, y1 = S[:, 1, 0], S[:, 1, 1]; x2, y2 = S[:, 2, 0], S[:, 2, 1]
@@ -507,6 +509,8 @@ def _raster(S, D, W, H, cull=None):
         w1 = ((x2[t] - X) * (y0[t] - Y) - (x0[t] - X) * (y2[t] - Y)) / area[t]
         w2 = 1 - w0 - w1
         m = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        if zmin is not None:
+            m &= (w0 * Z[t, 0] + w1 * Z[t, 1] + w2 * Z[t, 2]) >= zmin
         if not m.any():
             continue
         z = w0 * D[t, 0] + w1 * D[t, 1] + w2 * D[t, 2]
@@ -578,7 +582,8 @@ def draw(model, seed=0, ink=True, sky=True, shadow=True, pad=2):
     depth = P[..., 2] - P[..., 1]
     fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); fn /= (np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12)
     facing = fn @ VIEW
-    zbuf, tid, b0, b1 = _raster(S, depth, W, H, cull=(facing <= 1e-6) & ~TWO)
+    clip = getattr(model, 'clip_z', None)
+    zbuf, tid, b0, b1 = _raster(S, depth, W, H, cull=(facing <= 1e-6) & ~TWO, Z=P[..., 2] if clip is not None else None, zmin=clip)
     on = tid >= 0
     t = np.where(on, tid, 0)
     b2 = 1 - b0 - b1

@@ -16,6 +16,7 @@ Shader "Wakefire/Sprite"
         _Model ("Drawn from the model stage", Float) = 0
         _Cell ("Square of the model stage (uv origin, uv size)", Vector) = (0,0,0,0)
         _Sway ("Sway in the wind (trees, bushes)", Float) = 0
+        _Peek ("Thins where the walker is behind it (a ship hanging over the bed of the sea)", Float) = 0
         _Stone ("Turned to stone (0 = flesh)", Float) = 0
         _Ghost ("One of the dead: how much of its colour has gone cold (0 = alive)", Float) = 0
         _GhostFade ("A ghost thins to nothing between these heights of its picture", Vector) = (0.285, 0.40, 0, 0)
@@ -55,6 +56,7 @@ Shader "Wakefire/Sprite"
                 float _Sway;
                 float _HasNormal;
                 float _Stone;
+                float _Peek;
                 float _Ghost;
                 float4 _GhostFade;
                 float _GhostGain;
@@ -62,6 +64,7 @@ Shader "Wakefire/Sprite"
                 float _GhostRim;
             CBUFFER_END
             float4 _MainTex_TexelSize;
+            float4 _WF_Peek;       // xy = the walker's middle (world), z = how wide a window he gets, w = 1 while there is one
             TEXTURE2D(_NormalTex);
             float4 _WF_Ambient;
             // the fires nearest the camera: xy = where, z = how far the light reaches, w = strength
@@ -184,6 +187,12 @@ Shader "Wakefire/Sprite"
                 if (_Model > 0.5) c = ModelPixel(i.uv, edge) * i.color;
                 else c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.color;
                 clip(c.a - 0.5);
+                if (_Peek > 0.5 && _WF_Peek.w > 0.5)
+                {
+                    // he is behind this, and it is over him, not round him: it thins in a ring about him so he can be seen
+                    float2 pd = (i.world - _WF_Peek.xy) * float2(1.0, 0.85);
+                    clip(bayer - saturate((_WF_Peek.z - length(pd)) / 0.5) * 0.8);
+                }
                 float3 col = c.rgb;
                 if (_Model > 0.5 && _WF_LightCount > 0.5) col *= FireOnFigure(i.world, i.positionCS.xy);
                 if (_Ghost > 0.01)

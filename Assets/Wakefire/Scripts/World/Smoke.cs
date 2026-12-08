@@ -15,7 +15,7 @@ namespace Wakefire
         {
             foreach (var mk in m.data.markers)
             {
-                if (mk.kind != "smoke") continue;
+                if (mk.kind != "smoke" || !Map.Wanted(mk.need)) continue;
                 var s = m.gameObject.AddComponent<Smoke>();
                 s.at = Map.ToWorld(mk.x, mk.y);
                 if (mk.who == "fig") { s.near = new Color(0.72f, 0.52f, 0.86f, 0.55f); s.far = new Color(0.36f, 0.26f, 0.5f, 0f); }

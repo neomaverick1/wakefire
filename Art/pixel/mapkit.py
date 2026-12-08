@@ -75,6 +75,10 @@ class MapBuilder:
         self.sprite_cache = {}
         self.terrain = None       # the new ground (ground.Terrain), if this map is laid with it
         self.ground_n = None      # the ground's normal map (h, w, 4)
+        self.bed = None           # a second ground that only the dream has: the bed of a sea that is not there (Terrain)
+        self.bed_rgba = None      # ...its picture (clear where there is no bed), its normal map, and where it is
+        self.bed_n = None
+        self.bed_need = "sea_awake"
 
     # ---- the ground
     def lay(self, seed=0):
@@ -102,6 +106,81 @@ class MapBuilder:
             self.ground_n = np.zeros((self.H, self.W, 4), np.uint8); self.ground_n[:] = (128, 128, 255, 1)
         self.ground_n[ya:yb, xa:xb][on] = d.normal[ya - y0:yb - y0, xa - x0:xb - x0][on]
         return d
+
+    def sink(self, model, x, y, water_row, seed=0, fade=12):
+        """Something that goes down into the sea (stairs, a slip), drawn into the waking ground: whole above the water,
+        and for a few rows under it showing through, less and less, the colour of the water it is under."""
+        d = forge.draw(model, seed=seed, shadow=False)
+        h, w = d.rgba.shape[:2]
+        x0, y0 = int(x) - d.ax, int(y) - d.ay
+        bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+        for yy in range(max(0, y0), min(self.H, y0 + h, int(water_row) + fade)):
+            row = d.rgba[yy - y0]
+            for xx in range(max(0, x0), min(self.W, x0 + w)):
+                px = row[xx - x0]
+                if px[3] == 0:
+                    continue
+                if yy < water_row:
+                    self.ground.a[yy, xx] = px
+                    if self.ground_n is not None:
+                        self.ground_n[yy, xx] = d.normal[yy - y0, xx - x0]
+                else:
+                    depth = (yy - water_row + 1) / float(fade)
+                    if bayer[yy % 4, xx % 4] > depth * 1.1:
+                        g = self.ground.a[yy, xx].astype(float)
+                        self.ground.a[yy, xx, :3] = (px[:3] * 0.35 + g[:3] * 0.65).astype(np.uint8)
+        return d
+
+    # ---- the bed of the sea
+    def lay_bed(self, seed=0):
+        """Start the ground the dream has where the waking world has sea: the bottom of it."""
+        self.bed = Terrain(self.W, self.H, seed)
+        return self.bed
+
+    def bake_bed(self, mask):
+        """Turn the bed's Terrain into its picture, there only where the mask says (the rest stays clear,
+        and the waking ground shows through it)."""
+        rgb, nm = self.bed.render()
+        self.bed_rgba = np.zeros((self.H, self.W, 4), np.uint8)
+        self.bed_rgba[..., :3] = rgb; self.bed_rgba[..., 3] = np.where(mask, 255, 0)
+        nm = nm.copy(); nm[..., 3] = 1                      # (nothing on the bed is water)
+        self.bed_n = nm
+        return self.bed_rgba
+
+    def set_into_bed(self, model, x, y, seed=0, min_row=0, only=None):
+        """Something built that the sea covered (the foot of a quay, steps that go on down, a ramp of stones):
+        drawn straight into the bed. min_row: nothing of it above this row of the map is drawn (the part of a quay
+        that stands out of the water is the waking world's own picture, and stays that)."""
+        d = forge.draw(model, seed=seed, shadow=False)
+        h, w = d.rgba.shape[:2]
+        x0, y0 = int(x) - d.ax, int(y) - d.ay
+        xa, ya, xb, yb = max(0, x0), max(0, y0, int(min_row)), min(self.W, x0 + w), min(self.H, y0 + h)
+        if xb <= xa or yb <= ya:
+            return d
+        sub = d.rgba[ya - y0:yb - y0, xa - x0:xb - x0]
+        on = sub[..., 3] > 0
+        if only is not None:                                # (only where this mask says: where the waking world has sea)
+            on &= only[ya:yb, xa:xb]
+        self.bed_rgba[ya:yb, xa:xb][on] = sub[on]
+        self.bed_n[ya:yb, xa:xb][on] = d.normal[ya - y0:yb - y0, xa - x0:xb - x0][on]
+        return d
+
+    def bed_surface(self, cell=SURF_CELL):
+        """What the bed is to walk on, a letter per cell; a space where there is none."""
+        from ground import SURF
+        letters = np.array([SURF.get(n, 'c') for n in self.bed.names])
+        on = self.bed_rgba[..., 3] > 0
+        rows = []
+        for y0 in range(0, self.H, cell):
+            row = []
+            for x0 in range(0, self.W, cell):
+                if on[y0:y0 + cell, x0:x0 + cell].mean() < 0.5:
+                    row.append(' '); continue
+                ls = letters[self.bed.rid[y0:y0 + cell, x0:x0 + cell].ravel()]
+                vals, counts = np.unique(ls, return_counts=True)
+                row.append(str(vals[counts.argmax()]))
+            rows.append(''.join(row))
+        return rows
 
     # ---- props from the forge
     def model(self, key, build, x, y, box='foot', layer=0, kind=None, data=None, frames=None, seed=0, shadow=True,
@@ -198,12 +277,19 @@ class MapBuilder:
         self.model(f"{key}_back", town_module.stall_back(seed), x, y - deep, box=None, layer=layer)
         self.model(f"{key}_front", town_module.stall_front(seed), x, y, box=(-22, -deep - 2, 22, 0), layer=layer)
 
-    def solid(self, x0, y0, x1, y1, layer=0, kind=None):
-        self.boxes.append([int(x0), int(y0), int(x1), int(y1), layer, kind])
+    def solid(self, x0, y0, x1, y1, layer=0, kind=None, need=None):
+        """need: a story flag this waits for ("!flag": gone once the story has it)."""
+        self.boxes.append([int(x0), int(y0), int(x1), int(y1), layer, kind, need])
 
-    def light(self, x, y, radius, color=(1.0, 0.62, 0.3), intensity=1.0, flicker=True, tag=None, h=1.0):
-        """(x, y) is where the flame shows on the map; h is how high above the ground it burns."""
-        self.lights.append({"x": int(x), "y": int(y), "r": radius, "c": list(color), "i": intensity, "f": flicker, "tag": tag, "h": h})
+    def light(self, x, y, radius, color=(1.0, 0.62, 0.3), intensity=1.0, flicker=True, tag=None, h=1.0, layer=0, need=None):
+        """(x, y) is where the flame shows on the map; h is how high above the ground it burns.
+        layer: 1 a light only the waking world has, 2 only the dream. need: a story flag it waits for."""
+        l = {"x": int(x), "y": int(y), "r": radius, "c": list(color), "i": intensity, "f": flicker, "tag": tag, "h": h}
+        if layer:
+            l["layer"] = layer
+        if need:
+            l["need"] = need
+        self.lights.append(l)
 
     def exit(self, x0, y0, x1, y1, to, spawn, need=None):
         """Walking into this rectangle takes Azar to map `to`, arriving at its spawn `spawn`."""
@@ -212,11 +298,17 @@ class MapBuilder:
             m["who"] = need
         self.markers.append(m)
 
-    def spawn(self, name, x, y, face="down"):
-        self.markers.append({"kind": "spawn", "x": int(x), "y": int(y), "who": name, "text": face})
+    def spawn(self, name, x, y, face="down", dry=None):
+        """dry: for a way in along the bottom of the sea, the spawn a man who is awake arrives at instead."""
+        mk = {"kind": "spawn", "x": int(x), "y": int(y), "who": name, "text": face}
+        if dry:
+            mk["id"] = dry
+        self.markers.append(mk)
 
-    def enemy(self, kind, x, y, uid=None, once=False):
+    def enemy(self, kind, x, y, uid=None, once=False, need=None):
         m = {"kind": "enemy", "x": int(x), "y": int(y), "who": kind}
+        if need:
+            m["need"] = need
         if uid:
             m["id"] = uid
             if once:
@@ -232,6 +324,9 @@ class MapBuilder:
         os.makedirs(f"{RES}/Maps", exist_ok=True)
         self.ground.save(f"{RES}/Maps/{self.name}_ground.png")
         boxes = [{"x0": b[0], "y0": b[1], "x1": b[2], "y1": b[3], "layer": b[4], "kind": b[5] if len(b) > 5 else None} for b in self.boxes]
+        for b, j in zip(self.boxes, boxes):
+            if len(b) > 6 and b[6]:
+                j["need"] = b[6]
         objs = []
         for o in self.objects:
             o = dict(o)
@@ -248,5 +343,9 @@ class MapBuilder:
                 "normal": f"Maps/{self.name}_ground_lin",
                 "surface": surface, "cell": SURF_CELL,
                 "objects": objs, "boxes": boxes, "lights": self.lights, "markers": self.markers}
+        if self.bed_rgba is not None:
+            Image.fromarray(self.bed_rgba).save(f"{RES}/Maps/{self.name}_bed.png")
+            Image.fromarray(self.bed_n).save(f"{RES}/Maps/{self.name}_bed_lin.png")
+            meta.update({"bed": f"Maps/{self.name}_bed", "bed_need": self.bed_need, "bed_surface": self.bed_surface()})
         json.dump(meta, open(f"{RES}/Maps/{self.name}.json", "w"))
         print(f"map {self.name}: {self.W}x{self.H}px, {len(self.objects)} props, {len(self.sprite_cache)} sprites")

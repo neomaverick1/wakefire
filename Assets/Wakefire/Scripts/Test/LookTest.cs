@@ -1,5 +1,6 @@
 // A look round for the build machine: -wfScene look -wfLook "lowtown:480,330;lowtown:600,250;ashkel:480,200:dream"
 // stands Azar at each spot in turn (map pixels) and photographs it, awake or in the dream.
+// -wfFlags "sea_awake,sky_fog": the story as it stands with those flags set (so a place can be looked at as a later chapter leaves it).
 using System.Collections;
 using UnityEngine;
 
@@ -14,6 +15,8 @@ namespace Wakefire
         {
             var g = Game.I;
             string spec = Boot.Arg("-wfLook") ?? "lowtown:480,330";
+            foreach (var f in (Boot.Arg("-wfFlags") ?? "").Split(',')) if (f.Trim().Length > 0) Story.Set(f.Trim());
+            if (Story.I) Story.I.ApplyItems();
             string last = null;
             int n = 0;
             foreach (var item in spec.Split(';'))
@@ -25,12 +28,15 @@ namespace Wakefire
                 if (parts[0] != last)
                 {
                     g.EnterMap(parts[0], null);
+                    if (Sky.I) Sky.I.Snap();
                     Fade.Set(0);
                     last = parts[0];
                     yield return new WaitForSeconds(0.4f);
                 }
                 var p = Player.I;
-                Dream.I.SetInstant(false);
+                bool asleep = parts.Length > 2 && parts[2] == "dream";
+                Dream.I.Drowsiness = 1;
+                Dream.I.SetInstant(asleep);
                 // -wfGhost: he is not there at all, so nothing pushes him out of a wall the picture is centred on
                 if (Boot.Flag("-wfGhost")) p.enabled = false;
                 p.pos = Map.ToWorld(x, y);
@@ -39,11 +45,11 @@ namespace Wakefire
                 g.View.SnapTo(p.pos);
                 yield return new WaitForSeconds(0.5f);
                 g.View.SnapTo(p.pos);
-                if (parts.Length > 2 && parts[2] == "dream")
+                if (asleep)
                 {
                     Dream.I.Drowsiness = 1;
-                    Dream.I.Flip(p.pos, true);
-                    yield return new WaitForSeconds(1.6f);
+                    if (!Dream.I.Dreaming) Dream.I.SetInstant(true);
+                    yield return new WaitForSeconds(0.6f);
                 }
                 // standing somewhere can set a scene going; this is a look, not a playthrough
                 if (Story.I && Story.I.Running) { Story.Abort(); p.SetState(Player.State.Free, "idle"); yield return new WaitForSeconds(0.2f); }

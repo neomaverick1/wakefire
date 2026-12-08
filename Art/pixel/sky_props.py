@@ -31,5 +31,7 @@ def item_drumstick():
 
 
 if __name__ == '__main__':
-    import necro_items
+    import necro_items, shutil
     necro_items.icon('drumstick', item_drumstick())
+    # (the pack paints from Resources/Menu, the one folder the game reads back)
+    shutil.copyfile(f'{necro_items.OUT}/drumstick.png', f'{necro_items.OUT}/../Menu/drumstick.png')

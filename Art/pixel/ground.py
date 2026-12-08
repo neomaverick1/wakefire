@@ -42,8 +42,14 @@ RAMPS = {
     'ash':    hexes('#231e2c', '#3a3342', '#574d58', '#766b6e', '#968b86', '#b4aa9c', '#d0c6b2'),
     'sere':   hexes('#26232c', '#403b40', '#5d564f', '#7c745c', '#9a926e', '#b6ae86', '#d0c89e'),
     'basalt': hexes('#0d0b15', '#191722', '#282532', '#3a3644', '#4f4b58', '#69656e', '#858188'),
+    # the bed of the sea, with the sea gone from it: sand that is still wet, the mud the last of the water left, weed
+    'bedsand': hexes('#2a2530', '#443b42', '#625452', '#836f62', '#a38c76', '#c1aa8c', '#dbc8a6'),
+    'bedmud': hexes('#15131d', '#231f29', '#342d36', '#483f45', '#5d5354', '#766a63'),
+    'kelp':   hexes('#0c1717', '#142526', '#1e3630', '#2c4a39', '#416042', '#5b794c'),
+    'shell':  hexes('#5a5360', '#8a8088', '#b8aeac', '#dcd4c8', '#f4eee0'),
 }
-SURF = {'earth': 's', 'dust': 's', 'soil': 's', 'sand': 's', 'ash': 's', 'grass': 'g', 'lawn': 'g', 'straw': 'g', 'dry': 'g', 'sere': 'g', 'moss': 'g', 'water': 'a', 'plank': 'w'}
+SURF = {'earth': 's', 'dust': 's', 'soil': 's', 'sand': 's', 'ash': 's', 'grass': 'g', 'lawn': 'g', 'straw': 'g', 'dry': 'g', 'sere': 'g', 'moss': 'g', 'water': 'a', 'plank': 'w',
+        'bedsand': 's', 'bedmud': 's', 'kelp': 'g', 'shell': 's'}
 
 
 class Terrain:
@@ -292,6 +298,39 @@ class Terrain:
         # the land beside it is wet
         wet = ~mask & (ndimage.distance_transform_edt(~mask) < 4.5 + wob * 0.5)
         self.tone[wet] -= 0.9
+
+    def seabed(self, mask, seed=20, base=3.5, weed=0.5):
+        """The bottom of a harbour with the sea gone from it: wet sand lying in the long ripples the swell
+        left, a few runnels where the last of the water went out, darker hollows that are still wet, shell,
+        a pebble or two, and weed lying flat where it was let fall, combed the way the tide went."""
+        X, Y = self.xx, self.yy
+        sd = self.seed + seed
+        big = fbm(X / 90.0, Y / 60.0, sd, 2)
+        wav = fbm(X / 44.0, Y / 44.0, sd + 1, 2)
+        rip = np.sin((Y + wav * 46.0) * 1.05 + X * 0.07)
+        tone = base + np.round((big - 0.5) * 2.2) * 0.5 + 0.9 * (rip > 0.6) - 0.6 * (rip < -0.75)
+        self.put(mask, 'bedsand', tone, 0.5 + rip * 0.4)
+        # hollows that have not dried: the same sand, a tone darker, smooth (no ripple in them)
+        wet = mask & (fbm(X / 58.0, Y / 34.0, sd + 7, 2) > 0.74)
+        self.put(wet, 'bedsand', base - 0.7 + (fbm(X / 9.0, Y / 9.0, sd + 8, 2) - 0.5) * 0.5, 0.3)
+        rim = mask & ~wet & (fbm(X / 58.0, Y / 34.0, sd + 7, 2) > 0.725)
+        self.tone[rim] += 0.5
+        # runnels: thin, wandering, mostly north to south (down to where the sea went)
+        ch = fbm(X / 34.0, Y / 140.0, sd + 4, 2)
+        run = mask & (np.abs(ch - 0.5) < 0.012)
+        self.put(run, 'bedmud', 3.2 + (fbm(X / 6.0, Y / 6.0, sd + 5, 2) - 0.5) * 0.8, 0.0)
+        # shell: small pale flecks, thick in patches
+        sh = mask & ~run & (hash2(X, Y, sd + 11) < 0.006 + 0.03 * (fbm(X / 24.0, Y / 24.0, sd + 12, 2) > 0.66))
+        self.put(sh, 'shell', 2.6 + hash2(X, Y, sd + 13) * 1.6, 0.9)
+        self.tone[np.roll(sh, (1, 1), (0, 1)) & mask & ~sh] -= 0.7
+        self.pebbles(mask & ~run, 0.002, seed + 15, ramp='rock')
+        # weed: fronds a few pixels wide and a dozen long, all lying one way
+        if weed:
+            patch = fbm(X / 38.0, Y / 30.0, sd + 17, 2) > (0.76 - 0.16 * weed)
+            lane = hash2(np.floor_divide(X + (Y // 5), 3), np.floor_divide(Y, 14), sd + 18) < 0.5
+            fr = mask & ~run & patch & lane & (((X + (Y // 5)) % 3) != 0)
+            self.put(fr, 'kelp', 3.0 + hash2(np.floor_divide(X + (Y // 5), 3), np.floor_divide(Y, 14), sd + 19) * 1.6 - 0.8 * (((X + (Y // 5)) % 3) == 2), 0.8)
+            self.tone[np.roll(fr, (1, 1), (0, 1)) & mask & ~fr] -= 0.8
 
     def rock(self, mask, seed=10, base=3.6, ramp='rock'):
         """Bare rock seen from above: slabs a tone apart, split by cracks, with loose stones on it."""

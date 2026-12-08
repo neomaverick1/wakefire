@@ -4,7 +4,12 @@ old wall; the Seven Jars, the weavers' and the counting house on the market stre
 bakery and Kesh's pottery behind it with their yards; the net loft on the quay. Every door has
 its path, every plot its wall, and the roofs are places: up the stair or the ladder, and down
 again by whichever edge is nearest.
-Exits: north to the gate, west to the olive terraces, east to the sea cliffs."""
+Since the Horn there is one thing more. The sea off the quay has not slept (it has had a light on
+under it), and what does not sleep is in nobody's dream: asleep, the quay is a wall three men high
+with the fishing boats hanging off it in the air, and the bottom of the sea goes on west, round
+the foot of the town, to the harbour.
+Exits: north to the gate, west to the olive terraces, east to the sea cliffs; and for a dreamer,
+west along the bed of the sea."""
 import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
@@ -13,15 +18,19 @@ import town
 import kit
 import houses
 import hkit
+import harbour as hb
 from forge import M, m_glazed
 from mapkit import MapBuilder
 
-TW, TH = 60, 45
+TW, TH = 60, 51
 W, H = TW * 16, TH * 16
 IN = "lowtown_in"
 
 FN, FM, FS = 176, 384, 608          # where the fronts of the three rows stand
 QUAY = 688                          # the top of the water
+SEA = "sea_awake"                    # the story's flag: from then on the dream has no sea in it
+D = 48                              # how far down the picture the bed lies under the water
+STAIR = (104, 136)                  # the fish stairs, down the face of the quay
 MAIN = (448, 512)                   # the main street, west and east kerb
 STREET = (384, 448)                 # the market street, north and south kerb
 LANE = (216, 240)                   # the lane behind the market row
@@ -113,7 +122,42 @@ def build():
     T.water(T.rect(0, QUAY, W, H - QUAY), seed=19, deep=30.0)
     m.bake()
     m.set_into_ground(town.quay(W / 16.0), 0, QUAY, seed=20)
-    m.solid(0, QUAY - 8, W, H)
+    m.sink(hb.quay_stairs((STAIR[1] - STAIR[0]) / 16.0), STAIR[0], QUAY + D + 48, QUAY, seed=13)      # the fish stairs, as far as the water shows them
+    m.solid(0, QUAY - 8, W, H, kind="sea")          # a wall of water to everybody, until the sea stops sleeping
+
+    # ================================================================ under the sea (the dream's own ground, once the sea is awake)
+    Bd = m.lay_bed(seed=57)
+    Bd.seabed(Bd.all(), seed=5)
+    import forge
+    mud = (Bd.yy < QUAY + D + 26) & (forge.fbm(Bd.xx / 24.0, Bd.yy / 9.0, 77, 2) > 0.42)
+    Bd.put(mud, 'bedmud', 2.8 + np.round((forge.fbm(Bd.xx / 11.0, Bd.yy / 7.0, 78, 2) - 0.5) * 3.0) * 0.5, 0.2)
+    for (cx, cy, rx, ry, sd) in ((420, 790, 40, 18, 1), (820, 770, 34, 20, 2)):
+        Bd.rock(Bd.ragged(Bd.disc(cx, cy, rx, ry), 4, 9, seed=sd), seed=10 + sd, base=2.9, ramp='basalt')
+    Bd.contact(0, QUAY + D - 4, STAIR[0], QUAY + D, reach=22, strength=1.6)
+    Bd.contact(STAIR[1], QUAY + D - 4, W, QUAY + D, reach=22, strength=1.6)
+    m.bake_bed(Bd.rect(0, QUAY, W, H - QUAY))
+    m.set_into_bed(hb.quay_face(STAIR[0] / 16.0, seed=11, drains=(3.4,)), 0, QUAY + D, seed=11, min_row=QUAY)
+    m.set_into_bed(hb.quay_face((W - STAIR[1]) / 16.0, seed=12, drains=(21.5, 38.0)), STAIR[1], QUAY + D, seed=12, min_row=QUAY)
+    m.set_into_bed(hb.quay_stairs((STAIR[1] - STAIR[0]) / 16.0), STAIR[0], QUAY + D + 48, seed=13, min_row=QUAY)
+    # asleep: the edge of the quay is an edge to step off, and under it is wall; the stairs are the way back up
+    for (x0, x1) in ((4, STAIR[0]), (STAIR[1], W - 4)):
+        m.solid(x0, QUAY - 12, x1, QUAY - 4, 2, f"ledge_s:{D}", need=SEA)      # (deep enough to be leaned on from behind a mooring post)
+        m.solid(x0, QUAY - 4, x1, QUAY + D, 2, None, need=SEA)
+    for x in (STAIR[0] - 2, STAIR[1]):
+        m.solid(x, QUAY - 4, x + 2, QUAY + D + 40, 2, None, need=SEA)
+    # what the bottom has on it, off a fishing quay: an anchor or two, jars, weed, the stone the boys dive for
+    bedprop = lambda key, model, x, y, box=None, **kw: m.model(key, model, x, y, box=box, layer=2, data=dict(kw.pop('data', {}), need=SEA), **kw)
+    for i, (x, y, rp) in enumerate(((240, 772, 1.4), (560, 790, 0.0), (760, 760, 0.8))):
+        bedprop(f"lt_bed_anchor_{i}", hb.stone_anchor(i, rope=rp), x, y, box=(-6, -8, 6, 0))
+    for i, (x, y) in enumerate(((330, 756), (640, 780))):
+        bedprop(f"lt_bed_jars_{i}", hb.jars_lost(i, n=3 + i), x, y, box=(-12, -10, 12, 0))
+    for i, (x, y, r_, hgt) in enumerate(((470, 770, 0.7, 0.8), (880, 790, 0.8, 0.9), (310, 806, 0.6, 0.7))):
+        bedprop(f"lt_bed_rock_{i}", hb.sea_rock(i, r_, hgt), x, y, box='foot')
+    for i, (x, y) in enumerate(((190, 790), (520, 752), (700, 800), (860, 750))):
+        bedprop(f"bed_weed_{i % 3}", hb.weed_heap(i % 3, 0.5 + 0.1 * (i % 3)), x, y)
+    # the light that comes along the bottom from the west and south, where the harbour is
+    m.light(40, 806, 15.0, (1.0, 0.78, 0.36), 0.6, flicker=False, h=0.4, layer=2, need=SEA)
+    m.light(520, 840, 14.0, (1.0, 0.74, 0.32), 0.4, flicker=False, h=0.4, layer=2, need=SEA)
 
     # ================================================================ the houses
     for (b, x, y) in B:
@@ -219,10 +263,22 @@ def build():
         m.model("post", town.post(0.8), x, QUAY - 6, box=(-2, -3, 2, 0))
     kit.say(m, "lt_mooring", town.post(0.8), 302, QUAY - 6, (-3, -4, 3, 0),
             "The fishing boats, all in, tied up tight.^Forty nights, and nobody has asked the fish how they feel about it.")
-    m.model("lt_boat", town.boat(1), 270, QUAY - 2, box=None, shadow=False)
-    m.model("lt_boat_b", town.boat(2), 702, QUAY - 1, box=None, shadow=False)
+    # the fishing boats: riding, for everybody until the sea stops sleeping and for the waking world after;
+    # hanging where the water held them, for the dream after
+    for key, sd, x in (("lt_boat", 1, 270), ("lt_boat_b", 2, 702)):
+        wet, dry = hb.fishing_boat(sd), hb.fishing_boat(sd, dry=True)
+        m.model(key, wet, x, QUAY + 26, box=None, shadow=False, data={"need": "!" + SEA})
+        m.model(key, wet, x, QUAY + 26, box=None, shadow=False, layer=1, data={"need": SEA})
+        m.model(key + "_dry", dry, x, QUAY + 26 + D, box=None, layer=2, data={"need": SEA, "kind": "hang"})
     kit.say(m, "lt_nets", town.sacks(44), 452, QUAY - 26, (-10, -8, 10, 0),
-            "Nets, folded for a morning that hasn't come yet.^The road ends here. So does the land.")
+            "Nets, folded for a morning that hasn't come yet.^The road ends here. So does the land.", need="!" + SEA)
+    kit.say(m, "lt_nets", town.sacks(44), 452, QUAY - 26, (-10, -8, 10, 0),
+            "Nets, folded for a morning that hasn't come yet.^The road ends here. So does the land.~~"
+            "The road ends here.^The land, it turns out, does not. It goes down three times your own height and then on and out, and there is a light coming along it from the west.", need=SEA)
+    # the fish stairs: two steps of them show over the water
+    kit.say(m, "lt_stairs_post", town.post(0.8), STAIR[0] - 8, QUAY - 6, (-3, -4, 3, 0),
+            "The fish stairs: where the catch comes up, when there is one.^You can see three steps. The fourth is the sea's.~~"
+            "The fish stairs, all of them. There are a great many more than three.")
     m.model("washing_2", hkit.washing(2, 2.6, ('straw', 'straw', 'linen')), 800, 534, box=(0, -3, 3, 0))
     m.model("crates", town.crates(0), 800, 668); m.model("lt_amph", town.amphorae(41), 760, 664)
     for j, y in enumerate((496, 512)):                                              # a small green at the east end: bushes in a block, a tree either side
@@ -275,11 +331,15 @@ def build():
     m.spawn("north", 480, 26, "down")
     m.spawn("west", 22, 424, "right")
     m.spawn("east", W - 22, 424, "left")
+    m.spawn("quay_w", STAIR[1] + 20, QUAY - 14, "down")
+    m.spawn("bed_west", 26, 776, "right", dry="quay_w")
+    m.exit(0, 744, 8, 808, "harbour", "bed_east", need=SEA)
     m.spawn("start", 480, 26, "down")
     m.exit(448, 0, 512, 8, "ashkel", "south")
     m.exit(0, 400, 8, 448, "terraces", "east")
     m.exit(W - 8, 400, W, 448, "cliffs", "west")
-    m.solid(0, 0, 4, 400); m.solid(0, 448, 4, H); m.solid(W - 4, 0, W, 400); m.solid(W - 4, 448, W, H)
+    m.solid(0, 0, 4, 400); m.solid(0, 448, 4, 744); m.solid(0, 808, 4, H); m.solid(W - 4, 0, W, 400); m.solid(W - 4, 448, W, H)
+    m.solid(0, 744, 4, 808, need="!" + SEA)
     m.solid(0, 0, 448, 4); m.solid(512, 0, W, 4); m.solid(0, H - 4, W, H)
     m.save()
 

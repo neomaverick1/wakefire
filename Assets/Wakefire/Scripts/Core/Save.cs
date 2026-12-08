@@ -128,6 +128,19 @@ namespace Wakefire
 
         public static SaveData Read() => Read(Slot);
 
+        /// <summary>A journey that comes with the game, ready made ("ch3": the beginning of chapter three, with everything the
+        /// first two chapters give). Null if there is none of that name.</summary>
+        public static SaveData Ready(string name)
+        {
+            var t = Resources.Load<TextAsset>("Journeys/" + name);
+            if (!t) return null;
+            try { return JsonUtility.FromJson<SaveData>(t.text); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Put a ready-made journey in one of the three: whatever was there goes.</summary>
+        public static bool PutReady(int s, string name) => Put(s, Ready(name));
+
         public static void Erase(int s)
         {
             Migrate();
@@ -150,9 +163,11 @@ namespace Wakefire
         public static string Chapter(SaveData d, bool full = true)
         {
             bool two = d != null && d.Has("ch2");
+            // (a journey that has seen the second dawn is in the third chapter, whether or not its first scene has played)
+            bool three = d != null && (d.Has("ch3") || d.Has("chapter2_done"));
             bool before = d == null || (d.Has("prequel") && !d.Has("prequel_done"));     // an empty journey starts with the first night
-            if (!full) return two ? "Chapter Two" : before ? "The First Night" : "Chapter One";
-            return two ? "Chapter Two: The Sleepless Dead" : before ? "Prologue: The First Night" : "Chapter One: The Sleeping God";
+            if (!full) return three ? "Chapter Three" : two ? "Chapter Two" : before ? "The First Night" : "Chapter One";
+            return three ? "Chapter Three: The Sunken Sun" : two ? "Chapter Two: The Sleepless Dead" : before ? "Prologue: The First Night" : "Chapter One: The Sleeping God";
         }
 
         public static string Clock(float seconds)
