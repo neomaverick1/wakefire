@@ -16,6 +16,9 @@ namespace Wakefire
         public enum Act { None, Talk, Open, Read, Look, Guard, Take, Lower, Climb }
         public Act Action { get; private set; }
         public bool Guarding => state == State.Guard;
+        /// <summary>How fast he went on his last step, and which way, as he went it (his own step over his own frame: a door,
+        /// a ladder, waking at the anchor or being put out of a wall is not a step).</summary>
+        public Vector2 Moved { get; private set; }
         /// <summary>Stone, for as long as the Wakefire takes to burn it off him.</summary>
         public bool Stoned => state == State.Stone;
         float stoneLeft, stoneShown;
@@ -247,9 +250,13 @@ namespace Wakefire
             }
 
             var before = pos;
-            if ((state == State.Free || state == State.Guard) && (Solids.Blocks(new Rect(pos - half, half * 2), pos, this) || Solids.InEdge(new Rect(pos - half, half * 2)))) Unstick();
+            if ((state == State.Free || state == State.Guard) && (Solids.Blocks(new Rect(pos - half, half * 2), pos, this) || Solids.InEdge(new Rect(pos - half, half * 2), pos))) Unstick();
             if (rooted > 0 && state != State.Hurt && state != State.Cutscene) vel = Vector2.zero;       // something has his shadow
-            pos = Solids.Move(pos, vel * dt, half, this);
+            // (a Holdfast on his ankle: each one takes its share of his stride)
+            int hooks = state == State.Hurt || state == State.Cutscene ? 0 : Holdfast.On(this);
+            var stepFrom = pos;                 // (after any shove out of a wall he came to inside: that is not a step of his)
+            pos = Solids.Move(pos, vel * (hooks > 0 ? Holdfast.Drag(hooks) : 1f) * dt, half, this);
+            Moved = dt > 0.0001f ? (pos - stepFrom) / dt : Vector2.zero;
             CheckGround();
             if (anim.model)
             {
@@ -369,6 +376,7 @@ namespace Wakefire
                 case "fork": StartFork(); break;
                 case "horn": if (Story.I && !Story.I.Running) Story.Run(Story.I.BlowHorn()); break;
                 case "pocket": if (Pocket.Reach(this)) StartPocket(); break;
+                case "anchor": Anchor.Use(this); break;
                 default: StartUse(); break;
             }
         }
@@ -409,7 +417,7 @@ namespace Wakefire
             state = State.Throw;
             stateClock = 0;
             anim.Play("throw", facing, true);
-            Sfx.Play("wheel_throw", 0.8f, 0.04f);
+            Sfx.Play(what == "anchor" ? "anchor_cast" : "wheel_throw", 0.8f, 0.04f);
         }
 
         void StartGuard()
@@ -619,6 +627,7 @@ namespace Wakefire
             state = State.Use;
             pocketing = false;
             striking = false;
+            anchorHand = 0;
             stateClock = 0;
             anim.Play("use", facing, true);
         }
@@ -630,9 +639,14 @@ namespace Wakefire
         {
             if (a.StartsWith("attack") && f == (a == "attack3" ? (anim.model ? ChopHit : 3) : 2)) Strike(a == "attack3");
             if (a == "nod" && f == 2) { Dream.I.Flip(pos, true); Sfx.Play("dream_in"); }
-            if (a == "wake" && f == 1) { Dream.I.Flip(pos, false); Sfx.Play("dream_out"); }
-            if (a == "use" && f == 1) { if (pocketing) Pocket.Apply(this); else UseLantern(); }
-            if (a == "throw" && f == ThrowFrame) { Thrown.Launch(throwing, this, throwDir.sqrMagnitude > 0.01f ? throwDir : Dir); }
+            // (with the Sleeper's Anchor down he wakes where it lies: he is there before his eyes are open)
+            if (a == "wake" && f == 1) { if (!Anchor.Recall(this)) { Dream.I.Flip(pos, false); Sfx.Play("dream_out"); } }
+            if (a == "use" && f == 1) { if (anchorHand != 0) Anchor.Hand(this, anchorHand == 2); else if (pocketing) Pocket.Apply(this); else UseLantern(); }
+            if (a == "throw" && f == ThrowFrame)
+            {
+                if (throwing == "anchor") Anchor.Fly(this, anchorOn, anchorAt);
+                else Thrown.Launch(throwing, this, throwDir.sqrMagnitude > 0.01f ? throwDir : Dir);
+            }
         }
 
         /// <summary>How many frames the throw runs, and the one on which the wheel leaves his hand.</summary>

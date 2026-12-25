@@ -58,6 +58,10 @@ namespace Wakefire
                 about = "The king's own, four hundred years old: 'STAND THERE.'|Let it out and his clay will do it, for a while.",
                 took = "An order, hanging in the doorway where the king left it four hundred years ago:^{g}'STAND THERE.'{/}| Nobody is standing there now. You fold it once and it goes in the Pocket.^It is heavy, for something nobody can see.",
                 nothing = "You let the order out.^{g}'STAND THERE.'{/}| Nobody here was made to take orders. You, least of all.^It comes back to the Pocket, a little put out." },
+            new Thing { id = "brow", name = "The Prompt's Brow", use = UseBrow,
+                about = "The plank a ship puts out to the quay, as her mate dreams it: whole.|Laid in its two bronze shoes at the gangway, it is the way ashore.",
+                took = "The brow, lying on the stones where it went down. In the dream it has not fallen far, and it has not broken.^It is a plank as broad as a door and as long as two men.| It goes in the Pocket. Do not ask the Pocket how.",
+                nothing = "You take out the ship's brow, all of it, and stand there holding it.^It wants a gangway: two bronze shoes on a ship's side, and a quay across from them." },
             new Thing { id = "word", name = "The Last Word", use = UseWord,
                 about = "The last word of an argument that has run three hundred and ninety-one years.|Neither general has ever had it.",
                 took = "The last word of the argument, lying where it was dropped.^Neither of them has had it in three hundred and ninety-one years. You have it now." },
@@ -245,7 +249,7 @@ namespace Wakefire
         // ---- the plank
         static bool UsePlank(Player p)
         {
-            var g = p.InFront(0.9f, q => q.Kind == "plankgap" && !Story.Has("on_" + q.data.id));
+            var g = p.InFront(0.9f, q => q.Kind == "plankgap" && q.data.who != "brow" && !Story.Has("on_" + q.data.id));
             if (!g) return false;
             string id = g.data.id;
             Story.Set("on_" + id);
@@ -253,6 +257,19 @@ namespace Wakefire
                 if (pr && pr.Kind == "plank" && pr.data.id == id) Lay(pr, false);
             if (Story.Bump("plank_used") == 0)
                 Story.Run(Story.Narrate("The plank goes down across the dark, and stays.^It should not hold a man's weight.| Neither should the moon's road, and you have run on that."));
+            return true;
+        }
+
+        // ---- a ship's brow: the same two shoes, and a plank that was a plank before it was a dream
+        static bool UseBrow(Player p)
+        {
+            var g = p.InFront(1.1f, q => q.Kind == "plankgap" && q.data.who == "brow" && !Story.Has("on_" + q.data.id));
+            if (!g) return false;
+            string id = g.data.id;
+            Story.Set("on_" + id);
+            foreach (var pr in Map.Current.props)
+                if (pr && pr.Kind == "plank" && pr.data.id == id) Lay(pr, false);
+            if (Story.I) Story.I.BrowOut();
             return true;
         }
 
@@ -270,6 +287,15 @@ namespace Wakefire
                     if (s.pit && r.Contains(s.r.min) && r.Contains(s.r.max)) s.enabled = false;
             }
             if (quiet) return;
+            if (pr.data.who == "brow")
+            {
+                // cedar on bronze, and then cedar on stone: the first time in forty nights she has been made fast to anything
+                Sfx.Play("plank_down", 1f, 0f);
+                Sfx.Play("stone_door", 0.6f, 0f);
+                PixelView.I.Shake(2, 0.2f);
+                for (int i = 0; i < 5; i++) Fx.Dust(pr.basePos + new Vector2(UnityEngine.Random.Range(0.2f, 2.6f), UnityEngine.Random.Range(-0.2f, 0.3f)), 3);
+                return;
+            }
             if (pr.data.who == "bridge")
             {
                 // a drawbridge of cedar and bronze, let go: it comes down like a door being slammed on four hundred years
@@ -418,6 +444,16 @@ namespace Wakefire
                         : "An offering scale, as tall as you are. One pan holds a stone goat-weight; the other is empty.^Cut in the beam: {g}'ONE GOAT, IN GOLD, OR NOTHING OPENS.'{/}| The king was very specific."));
                     return true;
                 case "plankgap":
+                    if (pr.data.who == "brow")
+                    {
+                        Story.Run(Story.Narrate(Story.Has("on_" + pr.data.id)
+                            ? "The brow, in its two bronze shoes, with the mole at the far end of it.^For the first time in forty nights she is made fast to something.| She is, strictly, in port."
+                            : InDream(pr.basePos)
+                                ? "The gangway, as it is every dusk: open, and waiting for the brow.^Three paces off, the top of the mole. A long way down between, something pale is lying on the stones."
+                                : "The gangway: a gap in her rail, and two bronze shoes for the brow to ride in.^The mole is three paces off, across a crack that goes down to the stones.| "
+                                  + "The mate put the brow out here every night for thirty years. Forty nights ago he put it out on to a quay that was not there."));
+                        return true;
+                    }
                     Story.Run(Story.Narrate(Story.Has("on_" + pr.data.id)
                         ? "A plank of moonlight, on two bronze brackets.^It does not creak. You wish it would. Creaking is how you know where you are with a plank."
                         : "Two bronze brackets, one on each side of the drop, and nothing between them.^Somebody meant to put a plank here.| Somebody was probably asleep."));

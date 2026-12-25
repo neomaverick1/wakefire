@@ -14,7 +14,8 @@ namespace Wakefire
             Add("lead", lead);
 
             foreach (var who in new[] { "nabu", "ziru", "dudu", "urkesh", "docker_a", "docker_b", "customs", "ropewalker", "sailor", "keeper", "fishwife",
-                                       "master", "weigher", "merchant", "landlady", "wrestler_a", "wrestler_b", "teller", "shipboy", "sailmaker" })
+                                       "master", "weigher", "merchant", "landlady", "wrestler_a", "wrestler_b", "teller", "shipboy", "sailmaker",
+                                       "pr_master", "pr_mate", "pr_cook" })
             {
                 var d = Human(who == "dudu" ? 1.46f : who == "shipboy" ? 0.98f : 1.33f, Cast.Person(who));
                 d.Own("stamp", "Idle_Loop", speed: 0.5f).With(Gesture.StampUp);

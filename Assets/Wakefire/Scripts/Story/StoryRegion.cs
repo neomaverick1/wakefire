@@ -52,6 +52,7 @@ namespace Wakefire
             if (SpawnHouse(who, at)) return;
             if (SpawnSky(who, at)) return;
             if (SpawnHarbour(who, at)) return;
+            if (SpawnPrompt(who, at)) return;
             switch (who)
             {
                 case "hesha":

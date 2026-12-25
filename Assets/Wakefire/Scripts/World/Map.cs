@@ -149,12 +149,14 @@ namespace Wakefire
                 if (b.kind == "sea") { sol.pit = HasBed; sol.layer = HasBed ? WorldLayer.Waking : WorldLayer.Both; }
                 if (!string.IsNullOrEmpty(b.kind) && b.kind.StartsWith("ledge_"))
                 {
-                    // the edge of a raised floor: "ledge_s:16" drops south, sixteen pixels; "ledge_x" has no way down it
+                    // the edge of a raised floor: "ledge_s:16" drops south, sixteen pixels; "ledge_x" has no way down it;
+                    // "ledge_e:24:anchor" is a drop with no way back up, that he will not take until his anchor is down
                     sol.low = true;
                     char way = b.kind.Length > 6 ? b.kind[6] : 'x';
                     sol.drop = way == 's' ? Vector2.down : way == 'e' ? Vector2.right : way == 'w' ? Vector2.left : Vector2.zero;
-                    int colon = b.kind.IndexOf(':');
-                    if (colon > 0 && float.TryParse(b.kind.Substring(colon + 1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float px)) sol.fall = px / 16f;
+                    var parts = b.kind.Split(':');
+                    if (parts.Length > 1 && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float px)) sol.fall = px / 16f;
+                    if (parts.Length > 2) sol.gate = parts[2];
                 }
             }
             foreach (var l in data.lights)

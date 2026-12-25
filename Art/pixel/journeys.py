@@ -15,7 +15,7 @@ import json
 import os
 
 RES = '/srv/Wakefire/Assets/Wakefire/Resources'
-LATER = {'harbour', 'harbour_in'}                       # maps that belong to chapter three
+LATER = {'harbour', 'harbour_in', 'prompt'}             # maps that belong to chapter three
 LATER_IDS = {'sea_gate', 'sea_gate_t'}                  # things on older maps that chapter three opens
 
 # what a chest's contents put in his hands (Story.GiveItem)

@@ -36,6 +36,8 @@ namespace Wakefire
                           ? "The horn that wakes the sun.|Blow it under open sky and the god turns over: morning, for ten of his minutes. Nothing that walks the night walks in it."
                           : "The horn that wakes the sun.|It was buried with a king who did not want to get up.",
                       about = "The horn that wakes the sun." },
+            new Def { id = "anchor", name = "The Sleeper's Anchor", art = "sleepers_anchor", artNow = () => Anchor.Art, aboutNow = () => Anchor.About, have = () => Anchor.Have,
+                      about = "A small stone anchor shod in bronze, on a coil of rope.|Set it down, and wherever you are when you wake, you wake where it lies." },
         };
 
         /// <summary>Everything else worth showing.</summary>
@@ -65,7 +67,7 @@ namespace Wakefire
                       about = "A plan of every place that had one to find. Inside that place, the map page shows it.|Somebody drew a goat on the crypt's. Nobody admits to the goat." },
         };
 
-        static readonly string[] ScrollFlags = { "item_map_crypt", "item_map_zig", "item_map_barrow", "item_map_tomb" };
+        static readonly string[] ScrollFlags = { "item_map_crypt", "item_map_zig", "item_map_barrow", "item_map_tomb", "item_map_prompt" };
 
         /// <summary>How many places he has the plan of.</summary>
         public static int Scrolls

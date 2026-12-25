@@ -276,7 +276,11 @@ def build():
                      floor='flag', beams=False, hang=[(9.6, 'niche'), (16.2, 'tools')])
     top = F.chamber("hf_top", 3, 2, "The Harbour Fire", 152, 264, 48, 176, more=[(128, 72, 288, 152)], plaster=('stone', 4.0), dado=None, foot='stone', floor='flag', beams=False,
                     hang=[(8.8, 'window'), (10.9, 'window'), (15.1, 'window'), (17.2, 'window')])
+    # ---- under the Customs Hall: the king's tenth (there is no stair to it until the king's plate has a true weight on it)
+    duty = F.chamber("hb_duty", 4, 2, "The King's Tenth", 112, 304, 48, 160, opts="dim", plaster=('stone', 3.7), dado=None, foot='stone', floor='flag', beams=False,
+                     hang=[(9.0, 'niche'), (17.0, 'niche')])
     store.secret = True
+    duty.secret = True
 
     # ================================================================ the ways between them
     F.link(0, 0, 's', 'out', to=OUT, spawn="hb_office", name="hb_office_in")
@@ -289,6 +293,7 @@ def build():
     F.link(0, 2, 's', 'out', to=OUT, spawn="hb_shed", name="hb_shed_in")
     F.link(0, 2, 'n', 'stairs', to=NAME, spawn="hb_loft_dn", name="hb_shed_up")
     F.link(2, 2, 's', 'out', to=OUT, spawn="hf_door", name="hf_door_in")
+    F.link(4, 2, 'n', 'stairs', to=NAME, spawn="hb_duty_dn", name="hb_duty_up")
 
     F.lay()
     # ================================================================ on the floors, before the bake
@@ -339,6 +344,15 @@ def build():
     F.put("in_basket_onions", hin.basket(2, 'onions'), hall, 196, 100, box=(-4, -5, 4, 0))
     F.plaque(hall, 208, "{g}THE DUTY OF ASHKEL.{/}^{t}OF ALL THAT COMES IN BY SEA: ONE PART IN TEN.{/}| {t}OF WHAT GOES OUT: THE SAME, FOR FAIRNESS.{/}^{t}OF WHAT STAYS: SEE THE HARBOUR MASTER.{/}")
     F.who(hall, 141, 150, "weigher")
+    # the king's plate: for what will not go on a pan. Only something left on it weighs (the Sleeper's Anchor will do)
+    X, Y = hall.p(300, 128)
+    m.model("plate", town.plate(), X, Y, box=None, kind="plate", data={"id": "hb_beam"}, shadow=False)
+    X, Y = hall.p(266, 132)
+    kit.say(m, "sign_hb_plate", town.sign(), X, Y, (-2, -4, 2, 0),
+            "{g}THE KING'S PLATE.{/}^{t}FOR WHAT WILL NOT GO ON A PAN.{/}| {t}IT WEIGHS WHAT IS LEFT ON IT. IT DOES NOT WEIGH CUSTOMS OFFICERS. THIS HAS BEEN TRIED.{/}")
+    F.hatch(hall, 350, 136, "hb_duty_hatch", NAME, "hb_duty_up", "hb_duty_dn", when="plate:hb_beam", w=24, d=18,
+            say="The anchor comes down on the king's plate, and the king's beam goes over.^It has weighed everything that came into Ashkel by sea for four hundred years. "
+                "It weighs this, and finds that somebody is owed.| A slab of the floor goes down into steps. There is a cellar under the Customs Hall that only opens for a true weight.")
     F.who(hall, 246, 166, "merchant")
     F.lights(hall)
     # ---- the bonded store
@@ -437,6 +451,16 @@ def build():
     F.hatch(top, 172, 158, "hf_hatch", NAME, "hf_base_up", "hf_top_dn", w=24, d=18)
     F.who(top, 242, 138, "keeper")
     F.lights(top)
+    # ---- the king's tenth
+    F.chest(duty, 208, 140, "hb_duty", "shekels:200")
+    F.say("in_money_tenth", hin.money_pile(2), duty, 150, 100, (-6, -8, 6, 0),
+          "The king's tenth: one shekel in ten of everything that ever came into Ashkel by sea.^It is not the heap four hundred years ought to have made.| "
+          "There is another way out of this cellar. It comes up in the customs men's houses.")
+    F.say("in_rack_wine", hin.rack(1.6, 'jars', 8), duty, 232, 78, (0, -7, 26, 0),
+          "One jar in ten, of everything: wine, oil, lentils, and one marked {t}MISC.{/}^Nobody has ever opened {t}MISC.{/}| It is the only honest jar in the building.")
+    F.say("in_bales", bales(1, 'fig'), duty, 128, 150, (0, -10, 27, 0),
+          "One bale in ten.^The other nine went on to their owners with a receipt. The receipt was taxed.")
+    F.lights(duty)
     F.save()
 
 

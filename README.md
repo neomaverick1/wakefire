@@ -2,7 +2,7 @@
 
 ![WAKEFIRE](docs/showcase.jpg)
 
-**The First Night. Chapter One: The Sleeping God. Chapter Two: The Sleepless Dead. Chapter Three: The Sunken Sun (the harbour, so far).** A top-down action-adventure in the 32-bit style: 3D characters in a city of 3D buildings, all of it drawn down into pixel art. Built in Unity 6 for Android.
+**The First Night. Chapter One: The Sleeping God. Chapter Two: The Sleepless Dead. Chapter Three: The Sunken Sun (the harbour and the wreck, so far).** A top-down action-adventure in the 32-bit style: 3D characters in a city of 3D buildings, all of it drawn down into pixel art. Built in Unity 6 for Android.
 
 Forty nights ago Ninhal, god of the sky, lay down on top of his ziggurat for a nap. The whole bronze-age city of Ashkel fell asleep with him: bakers, priests, soldiers, babies and dogs. The only one still awake is Azar, the night watchman. He carries a bronze khopesh and the Wakefire, an old lantern that never goes out.
 
@@ -145,7 +145,7 @@ And the goat. The goat is everywhere.
 
 ## Chapter three: The Sunken Sun
 
-This chapter is being built in parts. The first is in the game: the way down, the harbour, and the Harbour Fire.
+This chapter is being built in parts. The first two are in the game: the way down, the harbour and the Harbour Fire; then the wreck of the Prompt, and the Sleeper's Anchor.
 
 | | |
 |---|---|
@@ -155,6 +155,12 @@ This chapter is being built in parts. The first is in the game: the way down, th
 | Asleep, on the bottom of the harbour, under a ship hanging where the tide left her. The goat is on it. Do not ask | The Harbour Fire, lit forty nights late, by a watchman, off a lamp |
 | ![The Prompt](docs/screens/74-the-prompt.png) | ![The Lead](docs/screens/75-the-lead.png) |
 | What the fire lights: the Prompt, on the outside of the breakwater, where there has never been a berth | The pilot's lead, on the bottom of the harbour, with its line taut |
+| ![Awake in her hold](docs/screens/76-awake-in-her-hold.png) | ![Inside her, asleep](docs/screens/77-inside-her-asleep.png) |
+| Awake, her stern is under the sea: the only dry ground in the great hold is two heaps of her barley | Asleep there is no water: the same hold, the barley in heaps, and her lost anchors lying about like litter |
+| ![The Best Bower](docs/screens/78-the-best-bower.png) | ![Made fast](docs/screens/79-made-fast.png) |
+| The Best Bower on her foredeck, between the two bitts, forty nights into stopping her | Made fast: led round both bitts until it had no cable left. She settles |
+| ![The gold line](docs/screens/80-the-gold-line.png) | ![The brow](docs/screens/81-the-brow.png) |
+| Asleep, with the Sleeper's Anchor down in the master's cabin: the gold line back to it | The brow, out of the mate's dream and home in its two bronze shoes: the way off her, on to the mole |
 
 - **The summit, ten minutes later.** Night comes back down over Ashkel like a blanket pulled up to the chin. The goat is not looking at Azar, or at the Horn, or at the god. It is standing at the edge of the summit with its back to all three, looking down. Over the parapet the whole coast lies a long way below in the dark: the terraces, the Lower Town, the harbour on its breakwater. And in the harbour the water is lit from underneath: gold, a patch of it the size of a threshing floor, a long way under the ships, going slowly round. (The goat knew. It has known for forty nights.)
 - **The sea is not in the dream.** Nod off on a quay and there is no water. The quay is a wall three times his height. The boats hang where the tide left them, each with its cable going straight down to its anchor. The bottom is ground like any other: rippled sand, weed lying flat, anchor stones, forty years of what ships drop. The stairs the boats tie up at go all the way to the bottom, so he can walk under the hulls, from the Lower Town's quay round the end of the land and up into the harbour, which is how he gets there the first time. It is only gone for a dreamer. Wake on the bottom and the whole sea comes back at once and puts him on the last dry stone he stood on, a flame short and wet to the neck.
@@ -164,6 +170,11 @@ This chapter is being built in parts. The first is in the game: the way down, th
 - **The bonded store.** The customs hall has a room that is on no plan, behind a grille that bolts from the far side and a street door that is barred from within. What the customs took, the customs kept. Its drain comes out in the face of the quay, under the water, where nobody would ever look, and where, for a dreamer, there is no water.
 - **The Harbour Fire.** A tower at the head of the breakwater, lit at dusk and raked at dawn for four hundred years, and cold for forty nights. Its keeper is asleep inside, waiting to be told which of the two he is waiting for. The door is barred. Four hundred years of ash went down a shaft into the sea, and the foot of that shaft is on the bottom of the harbour: up it, lift the bar, climb, and forty nights of dry cedar is laid ready. The Wakefire lights it. Fog is a coward about fire: over the harbour it backs away as far as the light goes, and waits.
 - **What the fire lights.** Against the outside of the breakwater, where there has never been a berth, a grain ship is lying bow up on the stones with her stern under water. She came in on the hour, forty nights ago, in the dark, with no fire to steer by. In thirty years she has never once been late.
+- **The Prompt.** A grain ship of Dilmun, thirty years on the run and never once late, lying bow up on the stones of the mole with her stern under water. Awake there is no way into her. Asleep there is no water: along the bottom of the harbour, and in through the hole in her side where the barley ran out. Seven rooms in the shape of her hull, on two decks; down in her stern you can only wake where something stands out of the sea.
+- **Her crew.** Asleep where they stood, all facing forward. The cook is keeping the lentils hot for a master who eats when the cargo is ashore and not one breath before. The lookout sang out the mole at one ship's length. The mate put the brow out at dusk on to a quay that was not there. The master entered harbour at dusk precisely, and has written it down.
+- **Holdfasts and great jars.** Her lost anchors lie about like litter, each with a fathom of parted rope through its eye, and take hold of whatever runs past: Azar, a rolling jar, each other. Three great jars of barley are loose in the fore hold, going from side to side with the lift of her.
+- **The Best Bower.** Her great anchor, let go forty nights ago to stop her, and still trying. A blade rings off it. It is beaten the way a sailor deals with anything on the end of a cable: led round the two bitts on her foredeck until there is no cable left.
+- **The Sleeper's Anchor.** The night ferrymen carried one: sleep drifts, and they liked to wake where they had left themselves. Set it down, and wherever Azar is when he wakes, he wakes where it lies. Thrown at something a step away that will not keep still, it holds it where it is. It is how he gets off her, with the brow fetched whole out of a dream, and how three places in the harbour open: a hole under the head of the mole, the king's plate in the Customs Hall, and a hatch board that has been going round the harbour since she struck.
 - **Start at Chapter Three.** The title screen of this build has one more line: a journey that comes with the game, put into whichever of the three you choose (it asks before it replaces one). It is the journey of a man who did everything in the first two chapters: every item, every scroll and fork, all fifteen flame vessels, every chest empty and its money in his purse, every lock open, the errands run and the sky clear. It begins on the summit, with the chapter's first scene.
 
 ## The Gate Square

@@ -1,0 +1,1 @@
+{"size": 64, "pivot": [32, 46], "anims": [{"name": "idle", "dir": "down", "row": 0, "frames": 2}, {"name": "open", "dir": "down", "row": 1, "frames": 2}]}

@@ -21,6 +21,7 @@ import hkit
 import houses
 import shore
 import harbour as hb
+import ship as sp
 import harbour_houses as hh
 from forge import M, m_ashlar, m_mottle
 from mapkit import MapBuilder
@@ -50,6 +51,8 @@ DRAIN = SLIP[1] + 208            # the drain that comes down from the bonded sto
 TOWER = (HEAD[0], HEAD[1] + 12)  # the foot of the Harbour Fire's door
 ASH = (HEAD[0], HEAD[1] + HRY + DQ)   # where the fire's ash shaft comes out, at the foot of the mole's head, on the bed
 WRECK = (450, 786)               # the Prompt, outside the breakwater: a point on the bed under her (her bow is up against the mole, north-east of it)
+SCOUR = (726, 668, 796, 728)     # the hole the ebb has dug under the mole's head: west, the lip of it, east, its far side
+SCOUR_D = 24                     # ...and how deep it is, on the picture
 
 NAMES = {
     'hb_office': (26, "{g}THE HARBOUR OFFICE.{/}^{t}MOORING: ONE SHEKEL A NIGHT.{/}| Under it, in chalk, in a careful hand: {t}FORTY NIGHTS. FORTY SHEKELS. THE HARBOUR MASTER CAN COUNT.{/}"),
@@ -121,6 +124,23 @@ def build():
     # rock, where the pilots say there is rock
     for (cx, cy, rx, ry, sd) in ((250, 520, 46, 26, 1), (560, 470, 34, 22, 2), (740, 560, 50, 30, 3), (776, 150, 30, 20, 4), (130, 700, 60, 26, 5)):
         Bd.rock(Bd.ragged(Bd.disc(cx, cy, rx, ry), 4, 9, seed=sd), seed=10 + sd, base=2.9, ramp='basalt')
+    # the scour hole: the ebb comes round the head of the mole and has dug the bottom out, twice a man's height, steep-to all round
+    sx0, sy0, sx1, sy1 = SCOUR
+    hole = Bd.ragged(Bd.disc((sx0 + sx1) // 2, (sy0 + sy1) // 2, (sx1 - sx0) // 2 + 3, (sy1 - sy0) // 2 + 3), 2, 6, seed=47)
+    top = np.where(hole.any(axis=0), hole.argmax(axis=0), 10 ** 6)                  # (the lip of it, column by column)
+    wall = hole & (yy < top[None, :] + SCOUR_D)
+    floor = hole & ~wall
+    Bd.seabed(floor, seed=41, base=2.0, weed=0.5)
+    Bd.tone[floor] = np.clip(Bd.tone[floor] - 0.5, 0, 9)
+    depth = yy - top[None, :]
+    Bd.put(wall, 'bedmud', 2.5 - 0.2 * np.floor_divide(depth, 4) + 0.5 * (hash_mask(np.floor_divide(xx, 6), np.floor_divide(depth, 4), 43) > 0.6), 0.0)
+    Bd.tone[wall & ((depth % 4) == 3)] -= 0.9
+    from scipy import ndimage as _nd
+    lip = _nd.binary_dilation(hole, iterations=2) & ~hole
+    Bd.tone[lip & (yy < (sy0 + sy1) // 2)] += 0.9
+    Bd.tone[lip & (yy >= (sy0 + sy1) // 2)] -= 1.0
+    under = floor & (depth < SCOUR_D + 10)
+    Bd.tone[under] = np.clip(Bd.tone[under] - 0.8, 0, 9)
     # past the shelf the bottom is not there: dark, going down
     deep = yy >= SHELF
     Bd.put(deep, 'night', np.clip(1.6 - (yy - SHELF) / 14.0, 0, 2), 0.0)
@@ -194,6 +214,11 @@ def build():
     # the jetty's deck: nobody on the bed walks through the picture of it
     m.solid(JETTY[0] - 2, QUAY, JETTY[0], JETTY[2], 2, None, need=SEA); m.solid(JETTY[1], QUAY, JETTY[1] + 2, JETTY[2], 2, None, need=SEA)
     m.solid(JETTY[0], JETTY[2] - 2, JETTY[1], JETTY[2] + 2, 2, None, need=SEA)
+    # the scour hole: one way down (and he will not take it until he knows where he is going to wake); no way up
+    m.solid(sx0 + 8, sy0 - 8, sx1 - 8, sy0 + 2, 2, f"ledge_s:{SCOUR_D}:anchor", need=SEA)
+    m.solid(sx0 + 8, sy0 + 2, sx1 - 8, sy0 + SCOUR_D + 6, 2, None, need=SEA)
+    m.solid(sx0 - 4, sy0 - 8, sx0 + 8, sy1 + 4, 2, None, need=SEA); m.solid(sx1 - 8, sy0 - 8, sx1 + 4, sy1 + 4, 2, None, need=SEA)
+    m.solid(sx0 + 8, sy1 - 4, sx1 - 8, sy1 + 4, 2, None, need=SEA)
     # the shelf: the bottom stops
     m.solid(0, SHELF, W, H, 2, "ledge_x:200", need=SEA)
 
@@ -250,6 +275,10 @@ def build():
     m.marker("npc", 352, 640, who="nabu_self")
     # something a ship lost that nobody has been down to look for
     ch = kit.chest(m, 706, 452, "hb_bed", "shekels:50", layer=2); ch["need"] = SEA
+    ch = kit.chest(m, (SCOUR[0] + SCOUR[2]) // 2, SCOUR[3] - 14, "hb_scour", "shekels:150", layer=2); ch["need"] = SEA
+    kit.say(m, "hb_scour_stone", hb.sea_rock(11, 0.5, 0.5), SCOUR[0] - 14, SCOUR[1] - 2, (-6, -5, 6, 0),
+            "A hole the ebb has dug round the foot of the mole: twice your height, and steep-to on every side.^There is a chest in the bottom of it. Whoever lost it over the side did not go in after it.| "
+            "He was awake. He would have had to swim. You would only have to climb out, and there is nothing to climb.", need=SEA, layer=2)
     # the piles of the jetty, and the row at its outer end
     bedprop("jetty_piles", hb.jetty_piles((JETTY[1] - JETTY[0]) / 16.0), JETTY[0], JETTY[2] + DQ, box=None)
 
@@ -350,6 +379,24 @@ def build():
             "What came up over the kerb when the Prompt struck.^She is right under you, bow up on the stones, with the Harbour Fire on her at last.| "
             "There is no way down to her from here that a man would live through with his eyes open.", need=FIRE)
     m.marker("wreck", wx + 30, wy - 70)
+    # the way into her: the hole in her quarter, over the barley that ran out of it. Only a dreamer can get to it; when she
+    # settles, it is under her.
+    bx, by = wx + 16, wy - 36
+    m.model("wreck_breach", sp.breach_outside(up=2.5), bx, wy + 3, box=None, layer=2, shadow=False, lights=False, data={"need": SEA})
+    m.model("wreck_plugged", sp.breach_outside(up=2.2, plugged=True), bx, wy + 4, box=None, layer=2, shadow=False, lights=False, data={"need": "dead_pr_bower"})
+    m.exit(bx - 8, by - 4, bx + 8, by + 4, "prompt", "breach", need="@dream")
+    m.markers[-1]["need"] = "!dead_pr_bower"
+    m.solid(bx - 10, by - 6, bx + 10, by + 6, 2, None, need="dead_pr_bower")
+    m.spawn("wreck_breach", bx + 2, by + 22, "down", dry="mole_brow")
+    # the way off her, once her brow is out: from her gangway on to the top of the mole
+    m.model("hb_brow", sp.brow_on_mole(up=(wy + 4 - (MOLE[1] - 6)) / 16.0), wx + 62, wy + 4, box=None, shadow=False, lights=False, data={"need": "on_pr_brow"})
+    # (the way aboard: the kerb where the brow comes up over it, and a step of the mole's top behind that, so that it is walked
+    # into from the mole as well as along the kerb; asleep the kerb itself is an edge with a drop under it, and nobody stands
+    # on it. He comes off her on to the mole's top clear of the kerb and of the flung timber: a place that is ground in both worlds.)
+    m.exit(wx + 38, MOLE[1] - 18, wx + 62, MOLE[1], "prompt", "kerb", need="on_pr_brow")
+    m.spawn("mole_brow", wx + 94, MOLE[1] - 18, "right")
+    # one of her hatch boards, that went clean over the mole when she struck, and has been going round inside it ever since
+    m.marker("enemy", 300, MOLE[0] - 9, who="raft", id="hb_raft", text="beat:120,548")
 
     # ================================================================ the light under the sea
     # the dream's: gold, low, from past the mouth, raking the whole bed

@@ -46,6 +46,18 @@ namespace Wakefire
             }
         }
 
+        // (For the log: how the frames ran. A scene runs in real time unless it is being filmed, so a machine that draws
+        // slowly steps the game coarsely.)
+        int frames, slowFrames;
+        float clock, longest;
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            frames++; clock += dt;
+            if (dt > longest) longest = dt;
+            if (dt > 0.1f) slowFrames++;
+        }
+
         IEnumerator Start()
         {
             Directory.CreateDirectory(dir);
@@ -61,6 +73,7 @@ namespace Wakefire
             Story.SkyQuiet = scene != "sky";    // (the weather has its own test: in the others the rain-dancer sleeps on)
             if (Scenes.TryGetValue(scene, out var run)) yield return StartCoroutine(run(this));
             else log.Add("unknown test scene " + scene);
+            Note($"(frames: {frames} in {clock:0} s by the clock, {(clock > 0 ? frames / clock : 0):0} a second; {slowFrames} of them longer than a tenth of a second, the longest {longest:0.00} s)");
             File.WriteAllText(Path.Combine(dir, "log.txt"), string.Join("\n\n", log));
             yield return new WaitForSecondsRealtime(0.3f);
             Application.Quit();

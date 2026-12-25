@@ -23,7 +23,7 @@ namespace Wakefire
             Story.GiveKit();
             // everything there is to carry, all at once
             foreach (var f in new[] { "item_shield", "item_pocket", "item_wheel", "item_horn", "chapter_done", "chapter2_done", "item_oil", "item_lamp", "bigkey", "ghostkey", "item_hillkey",
-                                      "item_figs", "item_drumstick", "item_map_crypt", "item_map_zig", "item_map_barrow", "item_map_tomb", "item_fork_zig", "pocket_goat" }) Story.Set(f);
+                                      "item_figs", "item_drumstick", "item_map_crypt", "item_map_zig", "item_map_barrow", "item_map_tomb", "item_fork_zig", "pocket_goat", "item_anchor", "item_map_prompt" }) Story.Set(f);
             Story.SetCount("vessels", 3);
             Story.I.ApplyItems();
             Game.I.EnterMap("zig_1", null);          // (inside its own house, so the fork is in the pack too)

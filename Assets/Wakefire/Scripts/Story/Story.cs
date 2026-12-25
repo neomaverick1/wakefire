@@ -35,6 +35,7 @@ namespace Wakefire
                 case "crypt": SetupRegion(map, m); SetupCrypt(m); break;
                 case "zig_2": case "zig_hi": SetupRegion(map, m); SetupZig(m); break;
                 case "barrow": SetupRegion(map, m); SetupBarrow(m); break;
+                case "prompt": SetupRegion(map, m); SetupPrompt(m); break;
                 case "necro_road": case "necropolis": case "tomb_3": SetupHill(map, m); break;
                 case "tomb_1": case "tomb_2": case "tomb_hi": SetupHill(map, m); SetupTomb(map, m); break;
                 default: SetupRegion(map, m); break;
@@ -68,6 +69,7 @@ namespace Wakefire
             if (pr.Kind == "look" && pr.data != null && pr.data.id == "under_hoard") { Run(UnderHoard()); return; }
             if (SkyProp(pr)) return;
             if (HarbourProp(pr)) return;
+            if (PromptProp(pr)) return;
             if (pr.Kind == "look" && pr.data != null && pr.data.id == "say" && !string.IsNullOrEmpty(pr.data.text))
             {
                 // "waking~~dream~~after": a third part is what it says once the dead of the hill are asleep
@@ -155,6 +157,16 @@ namespace Wakefire
                     Items.Chosen = "wheel";
                     yield return MainItemGet("sun_wheel", WheelText);
                     yield return Narrate(LessonWheel(TouchControls.Wanted));
+                    break;
+                case "anchor":
+                    Set("item_anchor"); I.ApplyItems();
+                    Items.Chosen = "anchor";
+                    yield return MainItemGet("sleepers_anchor", AnchorText);
+                    yield return Narrate(LessonAnchor(TouchControls.Wanted));
+                    break;
+                case "map_prompt":
+                    Set("item_map_prompt");
+                    yield return ItemGet("scroll", "You got the {g}PROMPT'S LINES{/}!^Her shipwright's own drawing: both decks, every frame.| Somebody has added, in the master's hand: {t}'NOT TO BE LATE.'{/}^Open your pack and turn to the map.");
                     break;
                 case "pocket":
                     Set("item_pocket"); I.ApplyItems();

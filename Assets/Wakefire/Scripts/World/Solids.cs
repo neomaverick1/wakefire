@@ -14,6 +14,7 @@ namespace Wakefire
         public bool low;          // the edge of a raised floor: it stops feet, and nothing that is in the air
         public Vector2 drop;      // ...the way down off it (zero: there is none), and how far down that is, in tiles
         public float fall;
+        public string gate;       // ...and what a man has to have seen to before he will go down it ("anchor": the Sleeper's Anchor, set down)
         public Object owner;
     }
 
@@ -41,6 +42,14 @@ namespace Wakefire
             return (s.layer == WorldLayer.Dream) == dream;
         }
 
+        /// <summary>Water or a drop at this point, in whichever world is there now (the bottom of the sea is dry in the dream).</summary>
+        public static bool PitAt(Vector2 at)
+        {
+            var feet = new Rect(at - new Vector2(0.12f, 0.06f), new Vector2(0.24f, 0.12f));
+            foreach (var s in all) if (s.pit && s.r.Overlaps(feet) && Active(s, at)) return true;
+            return false;
+        }
+
         public static bool Overlaps(Rect r, Vector2 at, Object ignore = null)
         {
             foreach (var s in all)
@@ -61,10 +70,12 @@ namespace Wakefire
         }
 
         /// <summary>Standing in the edge of a raised floor, which nothing should be (the world moved under him).</summary>
-        public static bool InEdge(Rect r)
+        public static bool InEdge(Rect r, Vector2 at)
         {
+            // (an edge that is only there in the other world is no edge to him: awake, the kerb of a quay is a kerb, and it is
+            // only for a dreamer that the sea has gone from under it and left a drop)
             foreach (var s in all)
-                if (s.low && s.enabled && s.r.Overlaps(r)) return true;
+                if (s.low && s.r.Overlaps(r) && Active(s, at)) return true;
             return false;
         }
 

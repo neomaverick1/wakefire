@@ -1,0 +1,1 @@
+{"size": 32, "pivot": [16, 24], "anims": [{"name": "idle", "dir": "down", "row": 0, "frames": 1}, {"name": "wake", "dir": "down", "row": 1, "frames": 3}, {"name": "fly", "dir": "down", "row": 2, "frames": 4}, {"name": "bite", "dir": "down", "row": 3, "frames": 2}, {"name": "hurt", "dir": "down", "row": 4, "frames": 1}]}

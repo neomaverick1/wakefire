@@ -107,6 +107,24 @@ namespace Wakefire
             return n;
         }
 
+        /// <summary>A number given on the command line after its name (0 when it is not there).</summary>
+        static float Arg(string name)
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(a, name);
+            return i >= 0 && i + 1 < a.Length && float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
+        }
+
+        /// <summary>(For an experiment.) The next frame is made this long, and the ones after it that long, whatever they take to draw.</summary>
+        static IEnumerator Frames(float first, float rest, int n)
+        {
+            Time.captureDeltaTime = first;
+            yield return null;
+            Time.captureDeltaTime = rest;
+            for (int i = 0; i < n; i++) yield return null;
+            Time.captureDeltaTime = 0;
+        }
+
         static T Nearest<T>() where T : Enemy
         {
             T best = null;
@@ -331,13 +349,23 @@ namespace Wakefire
                 string id = b.spawnId;
                 p.health.hp = p.health.max;
                 p.pos = b.pos + new Vector2(-0.95f, 0); p.Face(Facing.Right); p.SetState(Player.State.Free, "idle");
+                // (the swing below is about the blade and the bearer, not about the lamp's cold. When a long frame is followed by a
+                //  short one, the cold lands in the very frame the swing starts and cuts it, and then nothing has gone through anybody:
+                //  for this one swing he cannot be chilled. -wfF1 and -wfF2 make those frames a chosen length, to try it.)
+                if (n == 0) p.health.invulnerable = 1.5f;
+                if (n == 0 && Arg("-wfF1") > 0) Game.I.StartCoroutine(Frames(Arg("-wfF1"), Arg("-wfF2") > 0 ? Arg("-wfF2") : Arg("-wfF1"), 90));
                 yield return new WaitForSeconds(0.1f);
                 if (n == 0)
                 {
                     int bh = b.health.hp;
+                    var put = Local("lampwalk"); var b0 = b.pos; int life0 = p.health.hp;
                     yield return Press(Controls.Attack, 0.5f);
                     yield return Scene();
-                    Check("a blade goes through a bearer like a hand through lamp smoke", b && b.health.hp == bh && Story.Count("bearer_passed") == 1);
+                    var now = Local("lampwalk");
+                    Check($"a blade goes through a bearer like a hand through lamp smoke (his life {(b ? b.health.hp.ToString() : "gone")} of {bh}, counted {Story.Count("bearer_passed")} time(s); " +
+                          $"Azar put at {put.x:0},{put.y:0}, now at {now.x:0},{now.y:0}, {p.state}, facing {p.facing}, life {p.health.hp} of {life0}; " +
+                          $"the bearer has moved {(b ? Vector2.Distance(b0, b.pos) : -1f):0.00} and is {(b ? b.pos.x - p.pos.x : 0f):0.00},{(b ? b.pos.y - p.pos.y : 0f):0.00} from him; room {(Rooms.I.current != null ? Rooms.I.current.id : "none")})",
+                          b && b.health.hp == bh && Story.Count("bearer_passed") == 1);
                 }
                 yield return Sleep(true);
                 if (b) { p.pos = b.pos + new Vector2(-0.95f, 0); p.Face(Facing.Right); p.SetState(Player.State.Free, "idle"); }
@@ -363,7 +391,9 @@ namespace Wakefire
             yield return Scene(0.5f);
             KillAll();
             int hpW = p.health.hp;
-            yield return Walk(Vector2.right, 0.9f);
+            // (into the well until its lip stops him, and no longer: a man who leans on that lip for 0.42 s goes over it, as he
+            //  should, and a fixed 0.9 s walk left about 0.2 s to spare, which one slow frame can use up)
+            yield return WalkUntil(Vector2.right, () => Local("well").x > 130 && p.Moved.magnitude < 0.3f, 1.2f);
             Check($"the well stops a waking man (x {Local("well").x:0})", Local("well").x < 152 && p.health.hp == hpW);
             yield return Stand("well", 100, 128, Facing.Right);
             yield return Sleep(true);

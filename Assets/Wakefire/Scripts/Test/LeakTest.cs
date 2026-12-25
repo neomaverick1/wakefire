@@ -60,7 +60,7 @@ namespace Wakefire
             foreach (var f in new[] { "prequel", "prequel_done", "key", "gate_open", "item_sword", "item_wakefire", "item_oil", "chapter_done", "ch2", "item_hillkey", "hill_gate", "chapter2_done", "item_horn", "ch3", "sea_awake", "sky_fog", "on_sea_gate" })
                 Story.Set(f);
             Story.I.ApplyItems();
-            string[] ring = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "harbour", "harbour_in", "terraces", "necropolis", "tomb_1", "zig_hi" };
+            string[] ring = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "harbour", "harbour_in", "prompt", "terraces", "necropolis", "tomb_1", "zig_hi" };
             var rounds = new List<Held>();
             int sweeps0 = Tidy.Sweeps;
             for (int r = 0; r < 5; r++)
@@ -77,12 +77,12 @@ namespace Wakefire
                 rounds.Add(h);
                 t.Note($"round {r + 1}: {Say(h)}");
             }
-            // the first round loads every picture for the first time; after that, a round is the same ten places again
+            // the first round loads every picture for the first time; after that, a round is the same places again
             Held a = rounds[1], b = rounds[4];
             int entries = 3 * ring.Length;
             float mb = (b.rss - a.rss) / (1024f * 1024f) / entries;
             Check($"the game tidies up after itself as he goes: asked {Tidy.Sweeps - sweeps0} times in {5 * ring.Length} changes of place", Tidy.Sweeps - sweeps0 >= 4 * ring.Length);
-            Check($"three more rounds of the same ten places hold no more pictures than before ({a.tex} -> {b.tex})", b.tex - a.tex <= 40);
+            Check($"three more rounds of the same places hold no more pictures than before ({a.tex} -> {b.tex})", b.tex - a.tex <= 40);
             Check($"nor meshes ({a.mesh} -> {b.mesh}; {a.meshBytes >> 20} -> {b.meshBytes >> 20} MB), nor materials ({a.mat} -> {b.mat}), nor objects ({a.go} -> {b.go})",
                 b.mesh - a.mesh <= 60 && b.mat - a.mat <= 150 && b.go - a.go <= 80);
             Check($"and going into a place costs next to nothing that is kept ({mb:0.00} MB a time; the whole program {a.rss >> 20} -> {b.rss >> 20} MB over {entries} places)", mb < 1.0f);

@@ -21,6 +21,7 @@ namespace Wakefire
             "zig_hi" => "The Ziggurat: High Halls",
             "zig_3" => "The Summit",
             "barrow" => "The Generals' Barrow",
+            "prompt" => "The Prompt of Dilmun",
             "necro_road" => "The Road of the Dead",
             "necro_road_in" => "The Road of the Dead",
             "necropolis" => "The Hill of Sleepers",

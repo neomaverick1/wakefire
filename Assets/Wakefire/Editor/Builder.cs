@@ -45,6 +45,7 @@ namespace Wakefire.EditorTools
                 targetGroup = group,
                 options = options,
             });
+            Unsign();
             var s = report.summary;
             Debug.Log($"[build] {target}: {s.result}, {s.totalSize / 1048576f:0.0} MB, {s.totalTime.TotalSeconds:0}s, {s.totalErrors} errors");
             if (s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
@@ -74,6 +75,31 @@ namespace Wakefire.EditorTools
             PlayerSettings.Android.keystorePass = Environment.GetEnvironmentVariable("WAKEFIRE_KEYSTORE_PASS");
             PlayerSettings.Android.keyaliasName = Environment.GetEnvironmentVariable("WAKEFIRE_KEY_ALIAS");
             PlayerSettings.Android.keyaliasPass = Environment.GetEnvironmentVariable("WAKEFIRE_KEY_PASS");
+        }
+
+        /// <summary>Once the build is made, nothing about the release key stays in the project's saved settings: where it is
+        /// kept and what it is called come from the build machine each time, and are no part of the project.</summary>
+        static void Unsign()
+        {
+            PlayerSettings.Android.useCustomKeystore = false;
+            PlayerSettings.Android.keystoreName = "";
+            PlayerSettings.Android.keyaliasName = "";
+            if (targeted) { PlayerSettings.Android.targetSdkVersion = targetWas; targeted = false; }
+        }
+
+        static bool targeted;
+        static AndroidSdkVersions targetWas;
+
+        /// <summary>The Android version a release is made for is said by the build machine (WAKEFIRE_TARGET_SDK), so that a
+        /// newer platform put on the machine does not move a release on to it unasked. With nothing said, it is whatever the
+        /// project's settings say. The project's own setting is put back when the build is done.</summary>
+        static void Target()
+        {
+            if (!int.TryParse(Environment.GetEnvironmentVariable("WAKEFIRE_TARGET_SDK"), out int api) || api < 26) return;
+            targetWas = PlayerSettings.Android.targetSdkVersion;
+            targeted = true;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)api;
+            Debug.Log($"[build] made for Android API {api} (the build machine says so)");
         }
 
         /// <summary>Android 8+ masks icons into circles and squircles: give it the night sky and the
@@ -121,6 +147,7 @@ namespace Wakefire.EditorTools
         public static void Android()
         {
             Sign();
+            Target();
             AdaptiveIcon();
             GradleHeap();
             EditorUserBuildSettings.buildAppBundle = false;
@@ -130,6 +157,7 @@ namespace Wakefire.EditorTools
         public static void AndroidBundle()
         {
             Sign();
+            Target();
             AdaptiveIcon();
             GradleHeap();
             EditorUserBuildSettings.buildAppBundle = true;

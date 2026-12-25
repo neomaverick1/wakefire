@@ -83,6 +83,7 @@ namespace Wakefire
             Mech.Setup(m);
             Smoke.Setup(m);
             Pocket.Setup(m);
+            Anchor.Setup(m);
             Board.Setup(m);
             Story.Ensure().Setup(map, m);
             Music.Play(m.data.music);

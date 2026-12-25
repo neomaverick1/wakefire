@@ -36,6 +36,9 @@ namespace Wakefire
 
         public static Seal Spawn(Vector2 at) => Make<Seal>("moth", "idle", at, WorldLayer.Waking, 3, "seal");
 
+        /// <summary>It goes over things on its run, but the Sleeper's Anchor holds it where it is all the same.</summary>
+        public override bool Holdable => true;
+
         protected override void Init()
         {
             speed = 1.15f; half = new Vector2(1.0f, 0.45f); touchDamage = 1; roams = false; flying = true;
@@ -145,6 +148,13 @@ namespace Wakefire
         float Advance(Vector2 to, float rate, float dt)
         {
             var before = pos;
+            if (Pinned)
+            {
+                // held where it is: the drum goes round and the yard does not go by. It prints nothing, and it arrives nowhere
+                var would = (to - pos).sqrMagnitude > 0.0001f ? (to - pos).normalized * rate * dt : Along * rate * dt;
+                Turn += Vector2.Dot(would, Vector2.down) / R * Mathf.Rad2Deg + (Mathf.Abs(would.y) < 0.0001f ? rate * dt / R * Mathf.Rad2Deg : 0f);
+                return 0f;
+            }
             pos = Vector2.MoveTowards(pos, to, rate * dt);
             var d = pos - before;
             // (it shows its south face: rolling towards the lens, the top of it comes forward)

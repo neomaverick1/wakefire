@@ -7,8 +7,17 @@ using UnityEngine;
 
 namespace Wakefire
 {
-    public abstract class Enemy : MonoBehaviour, IHittable, IHitBox
+    public abstract class Enemy : MonoBehaviour, IHittable, IHitBox, IHoldable
     {
+        /// <summary>The Sleeper's Anchor is lying on it: whatever it does, it does where it is.</summary>
+        public bool Pinned { get; private set; }
+        /// <summary>Can the anchor land on it at all? (Not on what flies, and not on a few that are their own business.)</summary>
+        public virtual bool Holdable => !flying;
+        Vector2 IHoldable.HoldPoint => pos;
+        bool IHoldable.CanHold => Holdable && Present && health && !health.Dead;
+        void IHoldable.Hold(bool on) { Pinned = on; if (on) { vel = Vector2.zero; knockClock = 0; } OnHeld(on); }
+        protected virtual void OnHeld(bool on) { }
+
         public static readonly List<Enemy> All = new List<Enemy>();
         public virtual Rect HitBox => new Rect(pos.x - half.x - 0.1f, pos.y - half.y, half.x * 2 + 0.2f, half.y * 2 + 0.8f + (flying ? hover : 0));
 
@@ -152,7 +161,7 @@ namespace Wakefire
             if (knockClock > 0)
             {
                 knockClock -= dt;
-                pos = Solids.Move(pos, knockVel * dt, half, this);
+                if (!Pinned) pos = Solids.Move(pos, knockVel * dt, half, this);
                 knockVel *= Mathf.Exp(-9f * dt);          // the same slide to a stop at any frame rate
             }
             else if (asleep > 0)
@@ -175,6 +184,7 @@ namespace Wakefire
         protected void Move(Vector2 v, float dt)
         {
             vel = v;
+            if (Pinned) return;             // (it goes on walking: the floor does not go by)
             pos = flying ? pos + v * dt : Solids.Move(pos, v * dt, half, this);
         }
 

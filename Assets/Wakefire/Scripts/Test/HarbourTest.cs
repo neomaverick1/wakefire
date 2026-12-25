@@ -18,10 +18,12 @@ namespace Wakefire
         static Vector2 Px(Vector2 world) => new Vector2(world.x * 16f, -world.y * 16f);
         static bool In(string map, string spawn) => Game.I.CurrentMap == map && Game.I.CurrentSpawn == spawn;
 
-        /// <summary>Stand him somewhere in a room of a floor of rooms: the picture slides to that room first, and walks him a
-        /// few steps the way it thinks he came. Let it; then stand him where he was meant to be.</summary>
+        /// <summary>Stand him somewhere in a room of a floor of rooms. The room is laid out first, the way a ladder lays out
+        /// the room it comes up in: with no doorway there is no slide. (Left to slide, the picture walks him a few steps the
+        /// way it thinks he came, and from the room below that is up the foot of a ladder and away to the other end of it.)</summary>
         internal static IEnumerator PutIn(float x, float y, Facing face)
         {
+            if (Rooms.I) Rooms.I.Jump(Map.ToWorld(x, y));
             yield return SeaTest.Put(x, y, face);
             yield return null; yield return null;
             for (float w = 0; w < 3f && (Rooms.Sliding || Game.Busy); w += Time.deltaTime) yield return null;

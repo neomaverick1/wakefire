@@ -75,6 +75,7 @@ namespace Wakefire
                 // a way out to another place; or a way that comes out somewhere else in this one (a burrow, a ladder)
                 bool warp = mk.kind == "warp";
                 if (mk.kind != "exit" && !warp) continue;
+                if (!Map.Wanted(mk.need)) continue;                  // (a way that the story has opened, or shut)
                 var a = Map.ToWorld(mk.x, mk.y + mk.h);
                 var r = new Rect(a.x, a.y, mk.w / 16f, mk.h / 16f);
                 if (!r.Contains(p.pos) && !Swept(r, was, p.pos)) continue;
@@ -264,6 +265,11 @@ namespace Wakefire
                 "reach" => Reach.Spawn(at),
                 "underbed" => Underbed.Spawn(at),
                 "seal" => Seal.Spawn(at),
+                // (one lying on the bottom of the sea is there only for a dreamer: awake it is under the water)
+                "holdfast" => Holdfast.Spawn(at, Map.Current && Map.Current.HasBed && Player.OverPit(at) ? WorldLayer.Dream : WorldLayer.Both),
+                "loosejar" => LooseJar.Spawn(at),
+                "bower" => Bower.Spawn(at),
+                "raft" => Raft.Spawn(at),
                 _ => null,
             };
             if (!e) return null;
@@ -271,6 +277,8 @@ namespace Wakefire
             if (!string.IsNullOrEmpty(mk.text) && mk.text.StartsWith("once")) e.spawnId = mk.id;
             if (e is SleepWatch sw) sw.SetBeat(mk.text);
             if (e is Reach rc) rc.Read(mk.text);
+            if (e is LooseJar lj) lj.SetBeat(mk.text);
+            if (e is Raft rf) rf.SetBeat(mk.text);
             if (e is Seal sl) sl.SetBeat(mk.text);
             // "hold:FLAG": a clay soldier that stands like the statue it is until the story has that flag
             if (e is ClaySoldier cs && !string.IsNullOrEmpty(mk.text) && mk.text.Contains("hold:"))

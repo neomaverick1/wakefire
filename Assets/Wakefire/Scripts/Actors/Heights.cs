@@ -62,6 +62,16 @@ namespace Wakefire
             ledgeClock = 0;
             if (edge != null)
             {
+                // a drop with no way back up: he goes down it when he knows where he is going to wake, and not before
+                if (edge.gate == "anchor" && !(Anchor.Have && Anchor.Down))
+                {
+                    vel = Vector2.zero;
+                    if (Story.I && !Story.I.Running)
+                        Story.Run(Story.Narrate(Anchor.Have
+                            ? "A long way down, and no way back up.^A man would want to know where he was going to wake.| There is an anchor at your belt for exactly that."
+                            : "A long way down, and no way back up that you can see.^A man would want to know where he was going to wake before he went down there."));
+                    return false;
+                }
                 if (!HopTarget(edge, d, out var to)) return false;
                 StartCoroutine(Hop(to));
                 return true;

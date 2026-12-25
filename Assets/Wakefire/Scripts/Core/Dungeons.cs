@@ -18,7 +18,7 @@ namespace Wakefire
         [Serializable] public class Floor { public string map, label; public int order, cols, rows; public Room[] rooms; public Link[] links; public Chest[] chests; }
         [Serializable] public class Plan { public Floor[] floors; public string name; }
 
-        static readonly string[] Names = { "crypt", "zig", "barrow", "tomb" };
+        static readonly string[] Names = { "crypt", "zig", "barrow", "tomb", "prompt" };
         static readonly Dictionary<string, Plan> plans = new Dictionary<string, Plan>();
 
         /// <summary>The dungeon this map is a floor of, or null (the open world, and any hall with no plan).</summary>
@@ -48,7 +48,7 @@ namespace Wakefire
 
         public static string Title(string name) => name switch
         {
-            "crypt" => "THE CRYPT", "zig" => "THE ZIGGURAT", "barrow" => "THE BARROW", "tomb" => "THE KING'S TOMB", _ => "THE WORLD",
+            "crypt" => "THE CRYPT", "zig" => "THE ZIGGURAT", "barrow" => "THE BARROW", "tomb" => "THE KING'S TOMB", "prompt" => "THE PROMPT", _ => "THE WORLD",
         };
 
         /// <summary>The full-size dungeons each have a tuning fork that finds their chests. The small ones do

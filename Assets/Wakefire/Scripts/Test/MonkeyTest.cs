@@ -16,14 +16,24 @@ namespace Wakefire
             var pad = InputSystem.AddDevice<Gamepad>();
             DialogueBox.AutoAdvance = 0.4f;
             var rng = new System.Random(3);
-            string[] maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road_in", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "harbour", "harbour_in" };
-            foreach (var m in maps)
+            string[] maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road_in", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "harbour", "harbour_in", "prompt",
+                              "temple_yard+", "ashkel+" };       // (the last two again, with the Sleeper's Anchor on the item button)
+            foreach (var entry in maps)
             {
+                bool withAnchor = entry.EndsWith("+");
+                string m = entry.TrimEnd('+');
                 Game.I.EnterMap(m);
                 Fade.Set(0);
                 Story.Set("item_shield");
                 Story.Set("item_oil");
-                if (m.StartsWith("harbour")) { foreach (var f in new[] { "ch3", "sea_awake", "sky_fog" }) Story.Set(f); }
+                if (m.StartsWith("harbour") || m == "prompt") { foreach (var f in new[] { "ch3", "sea_awake", "sky_fog" }) Story.Set(f); }
+                // in the harbour and aboard the wreck (and twice more in older places) he has the Sleeper's Anchor on the item
+                // button, and the Pocket: set down, thrown, slept on, woken at, here and from another place
+                if (m.StartsWith("harbour") || m == "prompt" || withAnchor)
+                {
+                    foreach (var f in new[] { "ch2", "chapter_done", "chapter2_done", "on_harbour_fire", "harbour_fire_lit", "fire_seen", "item_pocket", "item_anchor" }) Story.Set(f);
+                    Items.Chosen = "anchor";
+                }
                 // in the barrow he has Nod's Pocket, with something in it to let out at whatever is about
                 if (m == "barrow") { Story.Set("item_pocket"); Story.Set("pocket_snore"); }
                 // in the king's tomb he has the Pocket (with a thief's goat in it) and the Sun Wheel, and throws it at whatever is about
@@ -49,8 +59,8 @@ namespace Wakefire
                 }
                 Controls.Fake = Vector2.zero;
                 InputSystem.QueueStateEvent(pad, new GamepadState());
-                t.Note($"{m}: ok, pos={Player.I.pos} state={Player.I.state} enemies={Enemy.All.Count} story={Story.I.Running}");
-                yield return t.Shot("monkey-" + m, 0.1f);
+                t.Note($"{entry}: ok, now in {Game.I.CurrentMap}, pos={Player.I.pos} state={Player.I.state} enemies={Enemy.All.Count} story={Story.I.Running} anchor down in {Anchor.DownMap ?? "nowhere"}");
+                yield return t.Shot("monkey-" + entry.Replace("+", "-anchor"), 0.1f);
                 float w = 0;
                 while ((Story.I.Running || Game.Busy) && w < 20f) { w += Time.deltaTime; yield return null; }
                 if (Dream.I.Dreaming) Dream.I.SetInstant(false);
