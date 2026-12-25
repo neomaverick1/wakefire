@@ -1,8 +1,24 @@
-**WAKEFIRE: The First Night, The Sleeping God, The Sleepless Dead, and the first part of The Sunken Sun**
+**WAKEFIRE: The First Night, The Sleeping God, The Sleepless Dead, and the first two parts of The Sunken Sun**
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
-**New in 3.0.0: Chapter Three, The Sunken Sun. Part one: the harbour.**
+**New in 3.1.0: Chapter Three, The Sunken Sun. Part two: the wreck and the anchor.**
+
+A test build. The second of chapter three's parts: the Prompt of Dilmun, wrecked on the outside of the breakwater, and what her master kept in his sea chest.
+
+- **The Prompt.** A grain ship of Dilmun, thirty years on the run and never once late, lying bow up on the stones of the mole with her stern under water. Awake there is no way into her. Asleep there is no water: along the bottom of the harbour, and in through the hole in her side where the barley ran out.
+- **Seven rooms in the shape of her hull, on two decks.** Her bow is dry with your eyes open or shut. Her stern is under the sea whenever you are awake, so down there you can only wake where something stands out of it: a heap of barley, the master's locker.
+- **Her crew, asleep where they stood.** The cook is keeping the lentils hot. The lookout would like it known that he has very good eyes. The mate put the brow out at dusk, as he has for thirty years, on to a quay that was not there. The master entered harbour at dusk precisely. It is in the log.
+- **Holdfasts.** Her lost anchors, lying about like litter, each with a fathom of parted rope still through its eye. They feel the deck. Go by slowly (a light touch on the stick, or your shield up) and they never know; run, and one has you by the ankle, and you drag it. A blade knocks it off. Two of them will sometimes take hold of each other, and then neither will let go first.
+- **Great jars, adrift.** Three of her barley jars are loose in the fore hold, going from side to side with the lift of her. The master's stores open when nothing in that hold is moving.
+- **The Best Bower.** Her great anchor, let go forty nights ago to stop her and still trying. A blade rings off it. It is beaten the way a sailor deals with any cable: lead it round the two bitts on her foredeck until there is no cable left. When it is made fast she settles, and the master's cabin is open.
+- **The Sleeper's Anchor.** In the master's sea chest. Set it down, and wherever you are when you wake, by choice or because the dream runs out, you wake where it lies: a gold line runs back to it while you sleep. Beside it, the same button takes it up. Thrown at something a step away that will not keep still, it holds it where it is: a rolling jar, a Holdfast, the Seal, a Sleeping Watchman, a floor plate.
+- **The brow.** The way off her is the plank the mate put out, and it is lying broken on the stones under her bow, at the foot of a drop with no way back up. Asleep it is whole. Fetch it out of the dream in Nod's Pocket and lay it in its two bronze shoes, and she is made fast to the mole for the first time in forty nights.
+- **Three places in the harbour that only the anchor opens.** A hole the ebb has dug under the head of the mole. The king's plate in the Customs Hall, which weighs what is left on it and does not weigh customs officers. And a hatch board that has been going round the inside of the harbour since the night she struck, with the mate's sea chest lashed on top.
+- **Also aboard:** her plan, for the map in your pack, and a flame vessel.
+- **Fixed: awake, a man standing on the very edge of a quay was slid along it.** The harbour's quay, the mole and the Lower Town's quay each drop to a sea bed that is only there for a dreamer, and that drop was being counted as an edge under a waking man's feet too. It is not now: he stands where he stops. This was in 3.0.0 as well.
+
+**From 3.0.0: Chapter Three, The Sunken Sun. Part one: the harbour.**
 
 A test build. Chapter three is being built in parts, and this is the first: the way down, the harbour, and the Harbour Fire. It ends when the fire is lit and you have been shown what it lights.
 
