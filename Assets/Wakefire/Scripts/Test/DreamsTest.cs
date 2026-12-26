@@ -257,6 +257,8 @@ namespace Wakefire
             p.SetState(Player.State.Free, "idle");
             p.health.hp = p.health.max;
             yield return new WaitForSeconds(0.6f);
+            // this part is about the nets: the crabs who share the sand with them are not in it
+            foreach (var e in Enemy.All.ToArray()) if (e && !(e is Dragnet)) Object.Destroy(e.gameObject);
             var nets = Enemy.All.OfType<Dragnet>().ToArray();
             Check($"the cliffs have their nets that are not nets ({nets.Length})", nets.Length == 3);
             Check($"...and their nets that are ({Npc.All.Count(n => n && n.id.StartsWith("net_"))})", Npc.All.Count(n => n && n.id.StartsWith("net_")) == 4);

@@ -364,7 +364,7 @@ namespace Wakefire
             Game.I.EnterMap("terraces", "east");
             Fade.Set(0);
             yield return new WaitForSeconds(0.5f);
-            Check($"and the Wicks are out on the terraces ({Enemy.All.Count})", Enemy.All.Count >= 5);
+            Check($"and the Wicks ({Count<Wick>()}) and the jackals ({Count<Jackal>()}) are out on the terraces", Count<Wick>() == 5 && Count<Jackal>() == 7);
             // the crypt can be walked again, and nothing in it shuts
             Game.I.EnterMap("crypt", "south");
             Fade.Set(0);

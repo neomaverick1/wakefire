@@ -210,6 +210,12 @@ def crypt():
     F.bars(lamps, 358, 118, "crypt_alcove", "lit:crypt_l0,crypt_l1", w=5.25, say="Both fires burn. In the corner, bars lift.^The watch keeps its word.")
     F.chest(lamps, 358, 92, "crypt_vessel", "vessel")
     # four lamps, and nothing comes out where there is light: the moths that come to them are only there for a dreamer
+    # the jackals: five in the long sleep, two in the larder, two in the crawl, two in the hall of lamps
+    F.enemy(beds, "jackal", 180, 196, "crypt_j0"); F.enemy(beds, "jackal", 264, 192, "crypt_j1"); F.enemy(beds, "jackal", 330, 198, "crypt_j2")
+    F.enemy(beds, "jackal", 520, 196, "crypt_j5"); F.enemy(beds, "jackal", 690, 194, "crypt_j6")
+    F.enemy(larder, "jackal", 250, 140, "crypt_j9"); F.enemy(larder, "jackal", 196, 110, "crypt_j10")
+    F.enemy(run, "jackal", 208, 80, "crypt_j7"); F.enemy(run, "jackal", 290, 130, "crypt_j8")
+    F.enemy(lamps, "jackal", 110, 150, "crypt_j3"); F.enemy(lamps, "jackal", 300, 120, "crypt_j4")
     F.enemy(lamps, "moth", 210, 184, "crypt_m0"); F.enemy(lamps, "moth", 60, 100, "crypt_m1")
 
     # ---------------------------------------------------------------- lost property: the bed all the rest of it is under

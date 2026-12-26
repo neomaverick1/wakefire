@@ -192,6 +192,11 @@ def build():
     kit.chest(m, 860, 140, "cove_oil", "oil")
     # people, and nets: most of them are nets. The ones with money in them are not.
     m.marker("npc", 604, 487, who="abunur")
+    # the brine crabs: five on the beach, three in the cove
+    for i, (x, y) in enumerate(((100, 470), (200, 500), (330, 470), (440, 500), (60, 430))):
+        m.enemy("crab", x, y, f"cl_c{i}")
+    for i, (x, y) in enumerate(((830, 200), (870, 250), (820, 300))):
+        m.enemy("crab", x, y, f"cl_k{i}")
     for i, (x, y) in enumerate(((204, 494), (428, 498))):
         m.enemy("dragnet", x, y, f"cl_n{i}", once=True)
     m.enemy("dragnet", 838, 232, "cl_n2", once=True)                # ...and the one that keeps the cove

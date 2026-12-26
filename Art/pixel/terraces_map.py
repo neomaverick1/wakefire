@@ -151,6 +151,9 @@ def build():
     kit.brazier_frames(m)
     kit.chest(m, 102, 608, "terrace_vessel", "vessel")
     hkit.name_post(m, 138, 600, "tr_store_name", "{g}OIL STORE.{/}^{t}THE GRILLE STAYS UP WHILE THE BOWL IS LIT. KEEP THE BOWL LIT.{/}| Under it, in chalk: {t}IT WENT OUT. THE BOWL IS INSIDE. WHO BUILT THIS.{/}")
+    # the jackals, who hunt in pairs
+    for i, (x, y) in enumerate(((300, 340), (520, 350), (180, 220), (620, 230), (500, 100), (240, 470), (420, 600))):
+        m.enemy("jackal", x, y, f"tr_j{i}")
     # the flames: two that never go far from the store, and three among the trees
     for i, (x, y) in enumerate(((170, 580), (270, 566))):
         m.enemy("wick", x, y, f"tr_w{i}")
