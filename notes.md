@@ -2,6 +2,14 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.2: the journey begins in the gate square again.**
+
+A test build with one fix.
+
+- **A new game starts where it used to.** Azar wakes in the Temple Gate square again, on the spot where every journey began up to 2.8.0. From 2.8.1 to 3.1.1 a new game set him down in the watch-house doorway instead: the houses of the gate square had been written into the upper city's list of arrival spots ahead of his own, and the game took the first on the list. It now takes the map's own spot, wherever that stands on the list.
+- **Chapter one opens there too.** The end of the first night ("Back to my post, then.") names no spot either, so it had moved to the doorway with the start. He is back at his post in the square, with the goat in earshot for "...Almost nobody." A journey saved before he has gone anywhere is picked up on the same spot, and so is one that was begun under 2.8.1 to 3.1.1 and saved in the doorway, as long as he had not yet been inside a house of the square.
+- **Nothing else moves.** A door he walks out of is still that door, and every other map sets him down where it did.
+
 **New in 3.1.1: the crabs and the jackals are back.**
 
 A test build. The crabs and the jackals that left in 2.9.0 and 2.9.2 are back where they were, beside what took their places. The Den Mother has not come back with them.
