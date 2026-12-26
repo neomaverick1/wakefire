@@ -2,7 +2,17 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
-**New in 3.1.0: Chapter Three, The Sunken Sun. Part two: the wreck and the anchor.**
+**New in 3.1.1: the crabs and the jackals are back.**
+
+A test build. The crabs and the jackals that left in 2.9.0 and 2.9.2 are back where they were, beside what took their places. The Den Mother has not come back with them.
+
+- **The brine crabs have the sea cliffs again.** Five on the beach and three in the cove, where they have always been, among the nets the fishermen left out. Two more are down in the cellar under the Seven Jars, by the hole the tide comes in at. Shells gone the green of old bronze, and a right claw that is always the bigger one.
+- **The jackals hunt the olive terraces again,** seven of them: black saddles, ears like two spearheads. Eleven more have the crypt under the old shrine: the long sleep, the larder, the crawl and the hall of lamps.
+- **They keep their own hours.** The Dragnets and the Wicks only walk at night. A crab and a jackal do not care what time it is: in the Dawn Horn's morning the beach and the terraces are theirs alone.
+- **Nothing was taken out to make room.** The Dragnets, the Wicks and the Underbed are where they were, and the Underbed still keeps the chest in the crypt.
+- **Held, and bitten.** With both in one place a man can be in a net when a crab reaches him, or have an arm round his ankle when a jackal does. The bite ends the hold: the net lets go and lies spent, the arm lets go and pulls back.
+
+**From 3.1.0: Chapter Three, The Sunken Sun. Part two: the wreck and the anchor.**
 
 A test build. The second of chapter three's parts: the Prompt of Dilmun, wrecked on the outside of the breakwater, and what her master kept in his sea chest.
 
