@@ -57,7 +57,7 @@ namespace Wakefire
         public Player EnterMap(string map, string spawn = null)
         {
             var m = Map.Load(map);
-            var mk = (string.IsNullOrEmpty(spawn) ? null : m.Marker("spawn", spawn)) ?? m.Marker("spawn");
+            var mk = (string.IsNullOrEmpty(spawn) ? null : m.Marker("spawn", spawn)) ?? m.Arrival();
             // a way in along the bottom of the sea is only there for a dreamer. Awake (a journey picked up again, a man
             // who fell), he comes in at the dry place it names instead; and that is where the sea puts him back if he
             // wakes down there before he has stood on anything else.
@@ -129,7 +129,11 @@ namespace Wakefire
                 }
             }
             if (Dream.I && Dream.I.Dreaming) Dream.I.SetInstant(false);      // a journey is picked up awake
-            var p = EnterMap(d != null ? d.map : "ashkel", d != null ? d.spawn : null);
+            string spot = d != null ? d.spawn : null;
+            // a journey of 2.8.1 to 3.1.1 that says he came in by the watch-house door, though he has never been indoors
+            // in the upper city: the first spot on the map's list was standing in for the city's own then. Its own is meant.
+            if (d != null && d.map == "ashkel" && spot == "ak_watch" && !Story.Has("seen_ashkel_in")) spot = null;
+            var p = EnterMap(d != null ? d.map : "ashkel", spot);
             if (d != null) { p.coins = d.coins; p.keys = d.keys; p.health.max = Mathf.Max(6, d.maxHp); }
             else { p.coins = 0; p.keys = 0; Save.PlayTime = 0; }          // a new game starts with empty pockets
             Story.I.ApplyItems();

@@ -226,6 +226,15 @@ namespace Wakefire
             return null;
         }
 
+        /// <summary>Where he is set down when no spot is named (a new journey, the end of the first night), or the one
+        /// named is no longer on the map: the map's own spot, the one with no name, wherever it stands on the list.
+        /// A map that has none gives its first.</summary>
+        public MarkerJson Arrival()
+        {
+            foreach (var m in data.markers) if (m.kind == "spawn" && string.IsNullOrEmpty(m.who)) return m;
+            return Marker("spawn");
+        }
+
         public Prop Find(string id)
         {
             foreach (var p in props) if (p.data.id == id) return p;
