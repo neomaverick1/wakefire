@@ -16,6 +16,9 @@ Shader "Wakefire/Sprite"
         _Model ("Drawn from the model stage", Float) = 0
         _Cell ("Square of the model stage (uv origin, uv size)", Vector) = (0,0,0,0)
         _Sway ("Sway in the wind (trees, bushes)", Float) = 0
+        _Hole ("Going in at a doorway: what can be seen through it (world: x from, x to, its foot, its lintel)", Vector) = (0,0,0,0)
+        _Cut ("Nothing of it shows under or over these (world, y): a grille on its way into the floor", Vector) = (0,0,0,0)
+        _HoleDark ("The light in there (rgb), and how far in he is (a)", Vector) = (0,0,0,0)
         _Peek ("Thins where the walker is behind it (a ship hanging over the bed of the sea)", Float) = 0
         _Stone ("Turned to stone (0 = flesh)", Float) = 0
         _Ghost ("One of the dead: how much of its colour has gone cold (0 = alive)", Float) = 0
@@ -67,6 +70,9 @@ Shader "Wakefire/Sprite"
                 float _Model;
                 float4 _Cell;
                 float _Sway;
+                float4 _Hole;
+                float4 _HoleDark;
+                float4 _Cut;
                 float _HasNormal;
                 float _Stone;
                 float _Peek;
@@ -286,6 +292,14 @@ Shader "Wakefire/Sprite"
                 if (_Model > 0.5) c = ModelPixel(i.uv, edge) * i.color;
                 else c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.color;
                 clip(c.a - 0.5);
+                if (_Cut.y > _Cut.x) clip(min(i.world.y - _Cut.x, _Cut.y - i.world.y));
+                // (in at a doorway: nothing of him shows over the lintel or through the wall beside it)
+                // (and down through a floor: nothing of him that is under the rim)
+                if (_Model > 0.5 && _Hole.y > _Hole.x)
+                {
+                    if (_Hole.w < _Hole.z) clip(i.world.y - _Hole.z);
+                    else if (i.world.y > _Hole.z) clip(i.world.x < _Hole.x || i.world.x > _Hole.y || i.world.y > _Hole.w ? -1.0 : 1.0);
+                }
                 if (_Peek > 0.5 && _WF_Peek.w > 0.5)
                 {
                     // he is behind this, and it is over him, not round him: it thins in a ring about him so he can be seen
@@ -294,6 +308,7 @@ Shader "Wakefire/Sprite"
                 }
                 float3 col = c.rgb;
                 if (_Model > 0.5 && _WF_LightCount > 0.5) col *= FireOnFigure(i.world, i.positionCS.xy);
+                if (_HoleDark.a > 0.001) col = lerp(col, col * _HoleDark.rgb, floor(_HoleDark.a * 6.0 + bayer) / 6.0);
                 if (_Ghost > 0.01)
                 {
                     // the dead keep a memory of their colours and none of their weight: cold from head to

@@ -71,12 +71,35 @@ namespace Wakefire
             Story.GiveKit();                    // the blade and the flame: only the first night is played without them
             Story.HallsQuiet = scene != "halls" && scene != "zoo" && scene != "secrets";      // (the staff of the high halls introduce themselves in their own test)
             Story.SkyQuiet = scene != "sky";    // (the weather has its own test: in the others the rain-dancer sleeps on)
-            if (Scenes.TryGetValue(scene, out var run)) yield return StartCoroutine(run(this));
+            if (Scenes.TryGetValue(scene, out var run)) yield return StartCoroutine(Guarded(run(this)));
             else log.Add("unknown test scene " + scene);
             Note($"(frames: {frames} in {clock:0} s by the clock, {(clock > 0 ? frames / clock : 0):0} a second; {slowFrames} of them longer than a tenth of a second, the longest {longest:0.00} s)");
             File.WriteAllText(Path.Combine(dir, "log.txt"), string.Join("\n\n", log));
             yield return new WaitForSecondsRealtime(0.3f);
             Application.Quit();
+        }
+
+        /// <summary>A scene, with an eye on it: if the test itself falls over it says so and is over, instead of standing there until somebody
+        /// comes and turns it off (2026-12-27: twenty five minutes of a check).</summary>
+        IEnumerator Guarded(IEnumerator top)
+        {
+            var on = new Stack<IEnumerator>();
+            on.Push(top);
+            while (on.Count > 0)
+            {
+                object now = null;
+                bool more;
+                try { more = on.Peek().MoveNext(); if (more) now = on.Peek().Current; }
+                catch (Exception e)
+                {
+                    string at = (e.StackTrace ?? "").Trim();
+                    Note($"FAIL the test itself fell over: {e.GetType().Name}: {e.Message} ({at.Substring(0, Mathf.Min(160, at.Length))})");
+                    yield break;
+                }
+                if (!more) { on.Pop(); continue; }
+                if (now is IEnumerator inner) { on.Push(inner); continue; }
+                yield return now;
+            }
         }
 
         public IEnumerator Shot(string name, float wait = 0)

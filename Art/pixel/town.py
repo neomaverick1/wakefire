@@ -102,24 +102,14 @@ def cloth(a, b, w=5, soft=True, base=4.6):
 
 
 # ------------------------------------------------------------------ parts of a house
-def door(m, mt, x, y, w=1.0, h=1.75, lit=False):
-    """A doorway in a south wall whose face is at y: dark reveal, plank door, lintel, step."""
-    m.part()
-    m.quad((x - w / 2 - PX, y - 0.02, 0), (x + w / 2 + PX, y - 0.02, 0), (x + w / 2 + PX, y - 0.02, h + PX), (x - w / 2 - PX, y - 0.02, h + PX), mt.dark)
-    m.part()
-    if lit:
-        m.quad((x - w / 2, y - 0.03, 0), (x + w / 2, y - 0.03, 0), (x + w / 2, y - 0.03, h), (x - w / 2, y - 0.03, h), mt.glow_dim)
-        m.part()
-        m.quad((x - w / 2, y - 0.05, 0), (x - w / 2 + w * 0.42, y - 0.05, 0), (x - w / 2 + w * 0.42, y - 0.05, h), (x - w / 2, y - 0.05, h), mt.door)
-        m.light(x, y - 0.4, 0.9, 2.6, (1.0, 0.72, 0.4), 0.6)
+def door(m, mt, x, y, w=1.0, h=1.75, lit=False, opens=None):
+    """A doorway in a south wall whose face is at y. opens (lit ones do): what is inside shows, and the door hangs in it as a
+    thing of its own (gates.way: hkit puts it there); otherwise it is shut, and stays shut."""
+    import gates
+    if lit if opens is None else opens:
+        gates.opening(m, x, y, w, h, 'boards', lit, seed=int(abs(x) * 7)); gates.frame(m, x, y, w, h); gates.way(m, x, y, w, h, lit=lit)
     else:
-        m.quad((x - w / 2, y - 0.04, 0), (x + w / 2, y - 0.04, 0), (x + w / 2, y - 0.04, h), (x - w / 2, y - 0.04, h), mt.door)
-        m.part()
-        m.box(x + w * 0.22, y - 0.07, h * 0.48, x + w * 0.22 + PX, y - 0.04, h * 0.48 + 2 * PX, mt.bronze)
-    m.part()
-    m.box(x - w / 2 - 3 * PX, y - 0.10, h, x + w / 2 + 3 * PX, y, h + 3 * PX, mt.beam)            # lintel
-    m.part()
-    m.box(x - w / 2 - 2 * PX, y - 0.34, 0, x + w / 2 + 2 * PX, y, 2 * PX, mt.stone)               # step
+        gates.shut(m, x, y, w, h); gates.frame(m, x, y, w, h)
 
 
 def window(m, mt, x, y, z, w=0.5, h=0.5, lit=False, bars=True):
@@ -754,7 +744,9 @@ def city_wall(length=60.0, h=2.2, d=1.2, gate_at=None, gate_w=2.9, seed=0, tower
         m.part(); m.box(ga, -PX, th - 0.5, gb, d, th - 0.42, w.gold)
         m.part(); m.box(ga, 0, th - 0.42, gb, 3 * PX, th - 0.2, w.top)
         merlons(m, w.top, ga, gb, 0, 3 * PX, th - 0.2, mw=0.4)
-        m.part(); m.quad((ga, 0.04, 0), (gb, 0.04, 0), (gb, 0.04, ah), (ga, 0.04, ah), w.dark)
+        import gates
+        m.part(); m.quad((ga, 0.045, 0), (gb, 0.045, 0), (gb, 0.045, ah), (ga, 0.045, ah), w.dark)
+        gates.passage(m, (ga + gb) / 2, 0.04, gb - ga, ah, 'flags', 'sandstone', first=4.7, fall=6.0, seed=2)
         m.part()
         for jx in (ga, gb - 0.16):
             m.box(jx, -0.03, 0, jx + 0.16, 0.05, ah - 0.55, w.base)
@@ -794,8 +786,10 @@ def gate_doors(open_=False, w=2.9, ah=2.5):
             for x in np.arange(xa + 0.14, xb - 0.1, 0.36):
                 m.box(x, y - 0.05, z + PX / 2, x + PX, y - 0.03, z + 1.5 * PX, wm.gold)
     if open_:
-        m.part(); arched(-ri, ri, 0.02, M('dark', 2.6))
-        leaf(-ri, -ri + 0.3, 0.0); leaf(ri - 0.3, ri, 0.0)
+        import gates
+        xs = np.linspace(ri, -ri, 9)
+        gates.passage(m, 0, 0.02, 2 * ri, ah, 'flags', 'sandstone', first=4.7, fall=6.0, seed=2, shape=[(-ri, 0), (ri, 0)] + [(x, top(x)) for x in xs])
+        for sgn in (-1, 1): gates.swing(m, sgn * ri, 0.0, ri, ah - 0.5, 80, -sgn, planks=4, look='cedar', tone=4.6, bands=3, ring=False)
         m.light(0, 0.3, 1.0, 3.0, (0.7, 0.8, 1.0), 0.4)
     else:
         leaf(-ri, -PX / 2, 0.0); leaf(PX / 2, ri, 0.0)
@@ -922,7 +916,8 @@ def ziggurat_tier(length=40.0, h=2.6, d=1.2, door_at=None, seed=0):
         dw, dh = 2.1, 2.1
         m.part(); m.box(door_at - dw / 2 - 0.3, -0.34, 0, door_at + dw / 2 + 0.3, 0, dh + 0.34, w.lapis, top=w.top)
         m.part(); m.box(door_at - dw / 2 - 0.34, -0.36, dh + 0.34, door_at + dw / 2 + 0.34, 0, dh + 0.42, w.gold)
-        m.part(); m.quad((door_at - dw / 2, -0.35, 0), (door_at + dw / 2, -0.35, 0), (door_at + dw / 2, -0.35, dh), (door_at - dw / 2, -0.35, dh), w.dark)
+        import gates
+        gates.passage(m, door_at, -0.35, dw, dh, 'tiles', 'sandstone', first=5.3, fall=5.6, lamps=3, seed=1)      # the hall inside, and its lamps going away
         m.part()
         for sx in (door_at - dw / 2 - 0.06, door_at + dw / 2):
             m.box(sx, -0.38, 0, sx + 0.06, -0.34, dh + 0.06, w.gold)

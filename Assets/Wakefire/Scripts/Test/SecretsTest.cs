@@ -249,7 +249,12 @@ namespace Wakefire
             yield return Scene(0.5f);
             Check($"with nobody left to see who uses it, it shows itself ({Shown("hatch", "z2_hatch")}, {Story.Has("open_z2_hatch")})", Shown("hatch", "z2_hatch") && Story.Has("open_z2_hatch"));
             yield return t.Shot("z4-the-stair-that-waits", 0.2f);
-            yield return Stand("count", 208, 196, Facing.Up);
+            // (it is not in the way of anybody who comes in from the walk and goes on up the room)
+            yield return Stand("walk", 624, 62, Facing.Up);
+            yield return Walk(Vector2.up, 2.2f, () => Game.I.CurrentMap == "zig_1");
+            yield return Scene(0.4f);
+            Check($"whoever comes in from the walk and goes straight on does not go down it ({Game.I.CurrentMap}/{Rooms.I.current.id})", Game.I.CurrentMap == "zig_2" && Rooms.I.current.id == "count");
+            yield return Stand("count", 256, 166, Facing.Up);
             yield return Walk(Vector2.up, 1.5f, () => Game.I.CurrentMap == "zig_1");
             yield return Scene(0.6f);
             Check($"and it goes down to the twelfth room ({Game.I.CurrentMap}/{Rooms.I.current.id})", Game.I.CurrentMap == "zig_1" && Rooms.I.current.id == "twelfth");

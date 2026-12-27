@@ -293,7 +293,7 @@ namespace Wakefire
         void Twins()
         {
             foreach (var pr in map.props)
-                if (pr && (pr.Kind == "lockdoor" || pr.Kind == "bigdoor") && Story.Has("door_" + pr.data.id)) pr.Open();
+                if (pr && (pr.Kind == "lockdoor" || pr.Kind == "bigdoor") && Story.Has("door_" + pr.data.id)) pr.Open(true);
         }
 
         void Update()

@@ -10,6 +10,7 @@ import forge
 from forge import Model, M, Mat, RAMPS, hash2, m_brick, m_ashlar, m_plaster, m_planks, m_mottle, m_stripes, m_reeds, fbm
 import town
 from town import Mats, PX, rnd, jar
+import room4
 import houses
 import tombs
 import hkit
@@ -672,6 +673,8 @@ def tray_stand():
 class House(Floor):
     """The rooms of a town's houses. style 'house'; no plan is written for the map page: a house is not a dungeon."""
 
+    outside = 'street'              # what is on the far side of a street door (gates.OUT)
+
     def __init__(self, name, cols, rows, music="town", seed=0):
         super().__init__(name, cols, rows, 'house', None, "", 0, music, seed)
 
@@ -713,17 +716,10 @@ class House(Floor):
         return True
 
     def tops_look(self, T, rm, sd, tops, gaps):
-        T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='plank', base=3.4, whole=False)
-        if rm is None:
-            return True                      # (the sill of a doorway, painted on its own)
-        fm = self._floor_mask(rm) if rm.floor else None
-        if fm is None:
-            T.walltop(tops, seed=sd + 1, ramp='wall', base=3.6)
-            return True
-        band = tops & T.grow(fm, 12)
-        T.walltop(band, seed=sd + 1, ramp='wall', base=3.5, bw=20, bh=12)
-        T.put(tops & ~band, 'basalt', np.full((self.H, self.W), 0.0), 0.0)
-        return True
+        T.put(tops, 'basalt', np.full((self.H, self.W), 0.0), 0.0)          # (behind the walls of a house there is the next house: nothing to see)
+
+    def look4(self, rm):
+        return room4.house_look(rm.look)
 
     # ---- a floor above the floor, in a house: a gallery of planks on posts
     def top_look(self, T, rm, sd, mask):

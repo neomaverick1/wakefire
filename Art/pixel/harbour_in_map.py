@@ -367,6 +367,7 @@ def build():
     hole = m.model("in_drain", drain_hole(), X, Y, box=None, shadow=False, lights=False)
     hole["y"] -= 12; hole["py"] -= 12                                   # (it lies on the floor: whoever stands by it is drawn over it)
     m.exit(X - 5, Y - 7, X + 5, Y - 1, OUT, "hb_drain", need="@dream")
+    F._hole(X - 7, Y - 5, X + 7, Y + 4, "into")
     m.spawn("hb_drain_in", X, Y + 14, "down")
     m.model("in_drain_grating", drain_grating(), X + 24, Y - 6, box=(-5, -4, 5, 0), kind="look",
             data={"id": "say", "text": "The drain you came up, and its grating.^It runs down under the quay and out at the foot of the wall, where there is a whole sea again the moment your eyes are open.| "
@@ -428,6 +429,7 @@ def build():
     pit = m.model("in_ash_pit", ash_pit(), X, Y, box=None, shadow=False, lights=False)
     pit["y"] -= 14; pit["py"] -= 14
     m.exit(X - 6, Y - 6, X + 6, Y + 2, OUT, "hf_ash", need="@dream")
+    F._hole(X - 8, Y - 6, X + 8, Y + 3, "into")
     m.spawn("hf_ash_in", X, Y + 16, "down")
     m.model("in_ash_rake", ash_rake(), X + 26, Y - 8, box=(-4, -4, 4, 0), kind="look",
             data={"id": "say", "text": "The ash pit. Four hundred years of the Harbour Fire have gone down this, a rake at a time, and out into the sea at the bottom of the mole.^"

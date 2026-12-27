@@ -10,6 +10,7 @@ from forge import Model, M, Mat, RAMPS, m_brick, m_mottle, m_planks, m_reeds, m_
 import town
 from town import Mats, PX, rnd
 import houses
+import gates
 import dprops
 
 
@@ -173,7 +174,8 @@ def cave_mouth(seed=0, w=1.1, h=1.2):
     for k in range(1, 8):
         a = math.pi * k / 8
         pts.append((math.cos(a) * w / 2 * (1.0 + 0.08 * math.sin(k * 2.3)), math.sin(a) * h * (1.0 + 0.06 * math.cos(k * 1.7))))
-    m.part(); m.face(pts, -0.04, M('dark', 0.6))
+    m.part(); m.face(pts, -0.03, M('dark', 0.6))
+    gates.passage(m, 0, -0.04, w, h, 'sand', 'sandstone', first=5.0, fall=7.4, shape=pts, seed=4)        # the beach, going in as far as the light does
     m.part()
     for k in range(9):
         a = math.pi * (k + 0.5) / 9
@@ -488,6 +490,23 @@ def place(m, b, X, Y, inside=None, say=None, face="down"):
             m.model(f"{b.key}_leaf{i}", houses.leaf(lk, lw, lh, lb), cx, Y, box=(-dw, -9, dw, 0), kind="bars", shadow=False, lights=False,
                     data={"id": f"{b.key}_door", "text": when, "who": "door|" + say.get(i, "Shut."), "say": say.get(('open', i))})
 
+    # ---- the doors on their hinges, and where the openings are that he goes in at
+    for k, wy in enumerate(getattr(b.model, 'ways', [])):
+        cx, foot = X + int(round(wy["x"] * 16)), Y - int(round((wy["y"] + wy["z"]) * 16))
+        street = wy["z"] < 0.3
+        ix = [i for i, (dx, _) in enumerate(b.doors) if street and abs(dx - wy["x"]) < 0.4]
+        goes = inside is not None and (b.doors[ix[0]][1] != 'locked' if ix else not street and b.roof_door is not None and abs(b.roof_door - wy["x"]) < 0.4)
+        if wy["hang"] or not goes:
+            cloth = wy["kind"] == 'curtain'
+            build = gates.curtain_leaf(wy["w"], wy["h"]) if cloth else gates.street_leaf(wy["w"], wy["h"], wy["kind"], wy["look"], wy["tone"])
+            if goes:
+                leaf = m.model(f"{b.key}_swing{k}", build, cx, foot, box=None, frames=4, kind="streetdoor", shadow=False, lights=False, data={"who": "cloth"} if cloth else None)
+                leaf["y"] -= 1; leaf["py"] -= 1               # (behind whatever shuts it: the same place on the picture, a hair further back)
+            else: m.model(f"{b.key}_shut{k}", gates.shut_leaf(wy["w"], wy["h"], wy["kind"], wy["look"], wy["tone"]), cx, foot, box=None, shadow=False, lights=False)
+        if goes:
+            hw_, hh_ = int(round(wy["w"] * 8)), int(round(wy["h"] * 16))
+            m.markers.append({"kind": "doorway", "x": cx - hw_, "y": foot - hh_, "w": hw_ * 2, "h": hh_, "who": "up", "text": "lit" if wy["lit"] is True else wy["lit"] or ""})
+
     # ---- wall and roof
     over = max([t[2] for t in b.tall], default=0.0)
     if b.walk is None:
@@ -527,6 +546,7 @@ def place(m, b, X, Y, inside=None, say=None, face="down"):
             m.spawn(b.key + "_roof", hx, hy + 11, "down")
             if inside:
                 m.exit(hx - 5, hy - 5, hx + 5, hy + 3, inside, b.key + "_up")
+                m.markers.append({"kind": "doorway", "x": hx - 5, "y": hy - 7, "w": 10, "h": 11, "who": "into"})            # (down through it: the frame hides what is under it)
             # the frame of it, either side and behind, so that the only way on to it is from the front
             m.solid(hx - 10, hy - 7, hx - 7, hy + 4); m.solid(hx + 7, hy - 7, hx + 10, hy + 4); m.solid(hx - 10, hy - 9, hx + 10, hy - 5)
 

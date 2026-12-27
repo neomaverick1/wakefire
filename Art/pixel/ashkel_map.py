@@ -259,6 +259,7 @@ def build():
     m.spawn("gate", 480, 72, "down")
     m.exit(448, 472, 512, 480, "lowtown", "north")
     m.exit(462, 30, 498, 46, "temple_yard", "south", need="gate_open")
+    m.markers.append({"kind": "doorway", "x": 458, "y": 18, "w": 44, "h": 40, "who": "up", "need": "gate_open"})
     # two of the night watch were out on their rounds when the city went down, and have not stopped: one round the
     # square, one up and down the lane. And the gong the watch is called with, which still calls it.
     m.marker("enemy", 432, 150, who="watch", id="ak_watch_0", text="beat:432,150;530,150;530,280;432,280")

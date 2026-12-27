@@ -22,6 +22,7 @@ ABED = "~~In the dream it is only a stone box.~~Snoring.^At last."
 def road():
     NAME, OUT = "necro_road_in", "necro_road"
     F = House(NAME, 2, 3, music="hill", seed=97)
+    F.outside = 'dead'
     P = F.porch
     sweep = F.chamber("nr_sweep", 0, 0, "Swept", 112, 304, 48, 176, more=[P(176)], opts="ghost", plaster=('bone', 5.0), dado=None, foot='stone', floor='tile', beams=False, fresh=True,
                       hang=[(8.4, 'spirit'), (13.0, 'moon'), (17.6, 'spirit')])
@@ -94,6 +95,7 @@ def road():
 def hill():
     NAME, OUT = "necropolis_in", "necropolis"
     F = House(NAME, 3, 3, music="hill", seed=103)
+    F.outside = 'dead'
     P = F.porch
     feast = F.chamber("np_feast", 0, 0, "Laid for Twelve", 64, 352, 48, 176, more=[P(176)], opts="ghost", plaster=('bone', 4.8), dado=('lapis', 3.0), band=('cones', 'cream', 4.2, 'red'),
                       foot='stone', floor='tile', beams=False, hang=[(5.4, 'spirit'), (8.0, 'rug'), (10.6, 'spirit'), (15.4, 'spirit'), (18.0, 'rug'), (20.6, 'spirit')])

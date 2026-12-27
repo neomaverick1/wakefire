@@ -321,9 +321,9 @@ def king_door(w=4.2, h=2.95, open_=False):
     bronze across. Open, they have gone back into the dark."""
     m = Model()
     if open_:
-        m.part(); m.quad((-w / 2, 0.0, 0), (w / 2, 0.0, 0), (w / 2, 0.0, h), (-w / 2, 0.0, h), M('dark', 0.7))
-        for sgn in (-1, 1):
-            m.part(); m.box(min(sgn * w / 2, sgn * (w / 2 - 0.3)), 0.0, 0, max(sgn * w / 2, sgn * (w / 2 - 0.3)), 0.06, h, M('basalt', 2.6, m_cuneiform(6)))
+        import gates
+        gates.passage(m, 0, 0.06, w, h, 'tiles', 'basalt', first=5.6, fall=6.4, seed=9)
+        for sgn in (-1, 1): gates.swing(m, sgn * w / 2, 0.06, w / 2, h, 80, -sgn, planks=5, look='basalt', tone=4.0, bands=2, ring=False)
         return m
     slab = M('basalt', 3.6, m_cuneiform(6))
     brz = M('bronze', 4.2, gloss=0.03)
@@ -426,27 +426,40 @@ def sentinel_niche():
     return m
 
 
-def hill_gate(open_=False):
+def hill_gate(open_=False, ajar=0):
     """The gate to the Hill of Sleepers, in the rock above the terraces: two posts of squared stone,
     a lintel with the moon on it, bars of bronze. The lock is on this side."""
     m = Model()
     st = M('stone', 4.0, m_ashlar(10, 5))
     brz = M('bronze', 4.2, gloss=0.03); gold = M('gold', 4.5, gloss=0.03)
     for sgn in (-1, 1):
-        m.part(); m.box(min(sgn * 0.82, sgn * 1.24), 0.0, 0, max(sgn * 0.82, sgn * 1.24), 0.3, 1.36, st, top=M('stone', 4.8))
-    m.part(); m.box(-1.34, -0.04, 1.24, 1.34, 0.3, 1.56, M('stone', 4.3, m_mottle(6, 0.3)), top=M('stone', 4.9))
-    m.part(); _crescent(m, 0, -0.05, 1.37, 0.13, gold, thick=0.5, n=7)
-    m.part(); m.quad((-0.82, 0.16, 0), (0.82, 0.16, 0), (0.82, 0.16, 1.24), (-0.82, 0.16, 1.24), M('dark', 0.8))
+        m.part(); m.box(min(sgn * 0.82, sgn * 1.24), 0.0, 0, max(sgn * 0.82, sgn * 1.24), 0.3, 1.74, st, top=M('stone', 4.8))
+    m.part(); m.box(-1.34, -0.04, 1.62, 1.34, 0.3, 1.92, M('stone', 4.3, m_mottle(6, 0.3)), top=M('stone', 4.9))
+    m.part(); _crescent(m, 0, -0.05, 1.74, 0.13, gold, thick=0.5, n=7)
+    import gates
+    gates.passage(m, 0, 0.16, 1.64, 1.62, 'flags', 'stone', first=4.4, fall=6.6, seed=12)
     m.part(); m.box(-0.9, -0.3, 0, 0.9, 0.0, 0.05, M('stone', 3.6), top=M('stone', 4.4, m_mottle(6, 0.3)))
-    if not open_:
+    if ajar:
+        # its two halves on their way back into the dark (ajar: by so many degrees)
+        a = math.radians(ajar); ca, sa = math.cos(a), math.sin(a); top = 1.60
+        for sgn in (-1, 1):
+            hx = sgn * 0.82; m.part()
+            for i, c in enumerate((0.05, 0.24, 0.43, 0.62, 0.80)):
+                x, up = hx - sgn * c * ca, c * sa
+                if up < top - 0.05: m.box(x - PX / 2, 0.08, up, x + PX / 2, 0.08 + PX, top, brz if i % 2 == 0 else M('bronze', 3.3))
+            m.part()
+            for z in (0.26, 1.16):
+                p = gates._clip([(hx, z), (hx - sgn * 0.82 * ca, z + 0.82 * sa), (hx - sgn * 0.82 * ca, z + 0.82 * sa + 0.08), (hx, z + 0.08)], top)
+                if len(p) > 2: m.face(p[::-1] if sgn > 0 else p, 0.06, brz, two=True)
+    if not open_ and not ajar:
         m.part()
         for i in range(9):
             x = -0.74 + i * 0.185
-            m.box(x - PX / 2, 0.08, 0, x + PX / 2, 0.08 + PX, 1.24, brz if i % 2 == 0 else M('bronze', 3.3))
-        m.part(); m.box(-0.82, 0.06, 0.86, 0.82, 0.13, 0.94, brz)
+            m.box(x - PX / 2, 0.08, 0, x + PX / 2, 0.08 + PX, 1.62, brz if i % 2 == 0 else M('bronze', 3.3))
+        m.part(); m.box(-0.82, 0.06, 1.16, 0.82, 0.13, 1.24, brz)
         m.part(); m.box(-0.82, 0.06, 0.26, 0.82, 0.13, 0.34, M('bronze', 3.5))
-        m.part(); m.box(-0.12, 0.02, 0.48, 0.12, 0.08, 0.74, gold)                       # the lock
-        m.part(); m.box(-0.03, 0.01, 0.54, 0.03, 0.02, 0.64, M('dark', 1.0))
+        m.part(); m.box(-0.12, 0.02, 0.62, 0.12, 0.08, 0.90, gold)                       # the lock
+        m.part(); m.box(-0.03, 0.01, 0.69, 0.03, 0.02, 0.80, M('dark', 1.0))
     return m
 
 

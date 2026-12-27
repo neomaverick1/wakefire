@@ -19,6 +19,7 @@ import town
 import kit
 import hkit
 import houses
+import gates
 import shore
 import harbour as hb
 import ship as sp
@@ -232,7 +233,8 @@ def build():
     m.model("sea_gate_bar", sea_gate_bar(), GATE, WALL + 3, box=(-22, -4, 22, 2), kind="latch", shadow=False,
             data={"id": "sea_gate", "say": "You put your shoulder under the bar and it comes up out of its irons.^The Sea Gate of Ashkel is open. It took a man walking round by the bottom of the sea to do it.| "
                                             "The harbour master will want to know who authorised that."})
-    m.exit(GATE - 12, WALL - 30, GATE + 12, WALL - 18, "terraces", "sea_gate", need="on_sea_gate")
+    m.exit(GATE - 12, WALL - 10, GATE + 12, WALL - 4, "terraces", "sea_gate", need="on_sea_gate")
+    m.markers.append({"kind": "doorway", "x": GATE - 21, "y": WALL - 38, "w": 42, "h": 38, "who": "up", "id": "stair"})
     m.spawn("north", GATE, WALL + 20, "down")
 
     # ================================================================ the row
@@ -265,7 +267,10 @@ def build():
     kit.say(m, "bed_wine", hb.jars_lost(7, n=3), DRAIN + 22, QUAY + D + 18, (-9, -6, 9, 0),
             "Wine jars, at the mouth of a drain, with the customs seal still on the necks.^Somebody up there has been pouring the evidence away for years. This is where it comes out.| "
             "The drain is big enough to go up, for a man who does not mind what he is kneeling in.", need=SEA, layer=2)
+    # (the customs shed has no front: he goes in between two of its piers, under the beam)
+    m.markers.append({"kind": "doorway", "x": 404, "y": ROW - 34, "w": 32, "h": 34, "who": "up"})
     m.exit(DRAIN - 5, QUAY + D - 10, DRAIN + 5, QUAY + D - 4, IN, "hb_drain_in", need=SEA)
+    m.markers.append({"kind": "doorway", "x": DRAIN - 7, "y": QUAY + D - 13, "w": 14, "h": 14, "who": "up"})
     m.spawn("hb_drain", DRAIN, QUAY + D + 10, "down", dry="hb_customs_1")
     # the pilot's leads: where he sounds, in his sleep (between the stairs and the galley; out in the basin; round the mole's head)
     for k, (x, y) in enumerate(((548, 446), (300, 540), (694, 650))):
@@ -344,10 +349,13 @@ def build():
     m.light(tx, ty - int((hb.FIRE_Y + hb.FIRE_Z) * 16), 16.0, (1.0, 0.72, 0.34), 1.0, h=hb.FIRE_Z, need=FIRE)
     m.light(tx - 6, ty + 6, 9.0, (1.0, 0.70, 0.36), 0.26, h=1.6, need=FIRE)
     m.solid(tx + 9, ty - 44, tx + 30, ty); m.solid(tx - 9, ty - 44, tx + 9, ty - 9)
-    m.model("hf_leaf", houses.leaf('plain', 0.62, 1.12, 2), tx, ty - 4, box=(-9, -5, 9, 4), kind="bars", shadow=False, lights=False,
+    m.model("hf_leaf", houses.leaf('plain', 0.78, 1.60, 2), tx, ty - 4, box=(-9, -5, 9, 4), kind="bars", shadow=False, lights=False,
             data={"id": "hf_door", "text": "on:hf_bar",
                   "who": "door|The door of the Harbour Fire. Shut, and barred on the inside.^The keeper bars himself in at dusk. There has been one dusk in forty nights, and he was in there for it."})
+    # (and the door that hangs there once it is not barred: ajar, like any door in the town)
+    m.model("hf_swing", gates.street_leaf(0.78, 1.60, 'plain', 'cedar', 3.6), tx, ty - 5, box=None, frames=4, kind="streetdoor", shadow=False, lights=False)
     m.exit(tx - 6, ty - 9, tx + 6, ty - 4, IN, "hf_door_in")
+    m.markers.append({"kind": "doorway", "x": tx - 6, "y": ty - 32, "w": 13, "h": 27, "who": "up"})
     m.spawn("hf_door", tx, ty + 12, "down")
     # the foot of its ash shaft, on the bed: what four hundred years of fires look like from underneath
     kit.say(m, "bed_ash_0", hb.ash_heap(0, 1.0), ASH[0] - 26, ASH[1] + 14, (-9, -5, 9, 0),
@@ -356,6 +364,7 @@ def build():
     bedprop("bed_ash_1", hb.ash_heap(1, 0.8), ASH[0] + 28, ASH[1] + 20, box=(-7, -4, 7, 0))
     bedprop("bed_ash_2", hb.ash_heap(2, 0.6), ASH[0] + 6, ASH[1] + 34, box=None)
     m.exit(ASH[0] - 5, ASH[1] - 12, ASH[0] + 5, ASH[1] - 6, IN, "hf_ash_in", need=SEA)
+    m.markers.append({"kind": "doorway", "x": ASH[0] - 8, "y": ASH[1] - 15, "w": 16, "h": 17, "who": "up"})
     m.spawn("hf_ash", ASH[0], ASH[1] + 10, "down", dry="hf_door")
     for i, y in enumerate(range(QUAY + 30, MOLE[0] - 10, 44)):
         m.model("walk_post", rope_post(), ARM[0] + 10, y, box=(-2, -3, 2, 0))
@@ -386,6 +395,7 @@ def build():
     m.model("wreck_plugged", sp.breach_outside(up=2.2, plugged=True), bx, wy + 4, box=None, layer=2, shadow=False, lights=False, data={"need": "dead_pr_bower"})
     m.exit(bx - 8, by - 4, bx + 8, by + 4, "prompt", "breach", need="@dream")
     m.markers[-1]["need"] = "!dead_pr_bower"
+    m.markers.append({"kind": "doorway", "x": bx - 9, "y": by - 15, "w": 18, "h": 13, "who": "up"})
     m.solid(bx - 10, by - 6, bx + 10, by + 6, 2, None, need="dead_pr_bower")
     m.spawn("wreck_breach", bx + 2, by + 22, "down", dry="mole_brow")
     # the way off her, once her brow is out: from her gangway on to the top of the mole
@@ -495,7 +505,7 @@ def sea_gate(open_):
         for sx in (-1, 1):
             mm.part(); mm.box(sx * (w / 2 + 0.3) - 0.3, -0.3, 0, sx * (w / 2 + 0.3) + 0.3, 1.0, h + 0.5, st, top=M('stone', 4.7))
         mm.part(); mm.box(-w / 2 - 0.6, -0.2, h, w / 2 + 0.6, 1.0, h + 0.6, st, top=M('stone', 4.7))
-        mm.part(); mm.quad((-w / 2, -0.02, 0), (w / 2, -0.02, 0), (w / 2, -0.02, h), (-w / 2, -0.02, h), M('dark', 0.9))
+        gates.stair_up(mm, 0, -0.02, w, h, ramp='stone', first=5.2, fall=0.62)              # (the way up to the terraces, until there is no light on it)
         # the harbour's mark over the arch: a bronze ring, as the mooring rings are
         mm.part(); mm.face([(math.cos(a) * 0.26, h + 0.3 + math.sin(a) * 0.2) for a in np.linspace(0, 2 * math.pi, 11)[:-1]], -0.22, hb.GREEN)
         mm.part(); mm.face([(math.cos(a) * 0.15, h + 0.3 + math.sin(a) * 0.11) for a in np.linspace(0, 2 * math.pi, 9)[:-1]], -0.23, st)

@@ -5,6 +5,7 @@ import math
 import numpy as np
 import town
 from forge import Model, M, Mat, RAMPS, m_mottle, m_planks, m_brick, m_ashlar
+import gates
 
 PX = 1 / 16.0
 MOON = ['#263a78', '#3e5ca8', '#6a8cd2', '#9cbcee', '#cfe0ff', '#f4f8ff']        # moonlight you can pick up
@@ -304,7 +305,7 @@ def great_barrow(r=3.0, seed=0):
     for sgn in (-1, 1):
         m.part(); m.box(sgn * 0.82 - 0.2, -0.5, 0, sgn * 0.82 + 0.2, 0.4, 1.5, side, top=M('stone', 4.8))
     m.part(); m.box(-1.14, -0.56, 1.5, 1.14, 0.1, 1.84, M('stone', 3.3, m_ashlar(14, 6)), top=M('stone', 3.6, m_mottle(6, 0.3)))
-    m.part(); m.quad((-0.62, 0.02, 0), (0.62, 0.02, 0), (0.62, 0.02, 1.5), (-0.62, 0.02, 1.5), M('dark', 1.0))
+    gates.passage(m, 0, 0.02, 1.24, 1.5, 'flags', 'stone', first=5.8, fall=8.0, seed=6)
     m.part(); _disc(m, -0.5, -0.57, 1.67, 0.11, M('gold', 4.4), n=8)
     m.part(); m.limb([(0.38, -0.57, 1.74), (0.42, -0.57, 1.63), (0.5, -0.57, 1.6), (0.58, -0.57, 1.63), (0.62, -0.57, 1.74)], [0.01, 0.026, 0.03, 0.026, 0.01], M('limewash', 4.6), n=4)
     m.part(); m.box(-0.62, -0.5, 0, 0.62, 0.0, 0.05, M('stone', 3.6), top=M('stone', 4.3, m_mottle(6, 0.3)))

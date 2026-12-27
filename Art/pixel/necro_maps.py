@@ -13,6 +13,8 @@ import dress
 import dlook as L
 import wild
 import puzzle
+import room4
+import gates
 import town
 import necro
 import kit
@@ -522,8 +524,10 @@ def necropolis():
     m.spawn("door", 384, 138, "down")
     m.spawn("barrow", GB[0], GB[1] + 16, "down")
     m.exit(GB[0] - 10, GB[1] - 22, GB[0] + 10, GB[1] - 9, "barrow", "south")
+    m.markers.append({"kind": "doorway", "x": int(GB[0] - 10), "y": int(GB[1] - 24), "w": 20, "h": 24, "who": "up"})
     m.exit(360, H - 8, 408, H, "necro_road", "north")
     m.exit(366, 88, 402, 106, "tomb_1", "south", need="king_door")
+    m.markers.append({"kind": "doorway", "x": 351, "y": 64, "w": 66, "h": 46, "who": "up", "need": "king_door"})
     m.save()
 
 
@@ -634,8 +638,9 @@ def tomb_3():
     T.put(T.all(), 'basalt', np.zeros((H, W)), 0.0)
     L.floor(T, R0, 'tomb', 321)
     gap = T.rect(W // 2 - 20, H - 16, 40, 16)
-    T.slabs(gap, seed=328, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False)
-    L.rock(T, R0, ~T.rect(24, 64, W - 48, H - 80) & ~gap, gap, 'tomb', 322)
+    L.rock(T, R0, ~T.rect(24, 64, W - 48, H - 80), gap, 'tomb', 322)
+    hall = room4.One(m, R0, door=W // 2, NW=64)                 # its other three walls (room4.py)
+    room4.band(hall, T, R0, 322, room4.LOOKS['tomb'])
     T.contact(0, 0, W, 64, reach=7, strength=1.6); T.contact(0, 64, 24, H, reach=5, strength=1.0)
     for i, (x, y) in enumerate(((66, 128), (W - 66, 128), (58, 330), (W - 58, 330), (140, 100), (W - 140, 100))):
         L.drift(F0, R0, x, y + 4, 25, 8, 5 + i, 'gold', 2.2)
@@ -645,10 +650,12 @@ def tomb_3():
     runner(T, W // 2 - 12, 316, 24, H - 332)
     T.contact(W // 2 - 28, 66, W // 2 + 28, 106, reach=5, strength=1.2)
     g = m.bake()
+    before = hall.before()
     m.set_into_ground(town.tomb_wall(W / 16.0, h=64 / 16.0 - 0.25, d=0.25), 0, 64)
+    hall.stand(room4.LOOKS['tomb'], before, 322)
+    gates.way_out(m, W // 2, H, 16, 'down')
     m.solid(0, 0, W, 60); m.solid(0, 0, 24, H); m.solid(W - 24, 0, W, H)
     m.solid(0, H - 14, W // 2 - 20, H); m.solid(W // 2 + 20, H - 14, W, H)
-    G.cobweb(g, 26, 68); G.cobweb(g, W - 27, 68, flip=True)
     for x, c, k in ((108, 'red', 'eye'), (172, 'fig', 'eye'), (W - 172, 'fig', 'eye'), (W - 108, 'red', 'eye')):
         m.model(f"dr_hanging_{c}_{k}", dress.hanging(c, k), x, 65, box=None, shadow=False)
     m.model("throne", necro.throne(), W // 2, 106, box=(-27, -38, 27, 0), kind="look", data={"id": "throne"})

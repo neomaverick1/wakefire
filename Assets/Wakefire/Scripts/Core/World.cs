@@ -15,10 +15,10 @@ namespace Wakefire
         public static bool Busy;
         bool exitArmed;
 
-        public void Go(string map, string spawn)
+        public void Go(string map, string spawn, MarkerJson by = null)
         {
             if (Busy) return;
-            StartCoroutine(GoRoutine(map, spawn));
+            StartCoroutine(GoRoutine(map, spawn, by));
         }
 
         /// <summary>The insides of a town's houses are a map of their own: rooms, not a place with a name.</summary>
@@ -27,13 +27,17 @@ namespace Wakefire
         /// <summary>The place a map belongs to on the world map: itself, or for the rooms of a town's houses, the town.</summary>
         public static string Outer(string map) => Houses(map) ? map.Substring(0, map.Length - 3) : map;
 
-        IEnumerator GoRoutine(string map, string spawn)
+        IEnumerator GoRoutine(string map, string spawn, MarkerJson by = null)
         {
             Busy = true;
             Passed++;
             var p = Player.I;
             if (p) p.SetState(Player.State.Cutscene);
-            yield return Fade.Out(0.22f);
+            // (in at the doorway, if it is one: he walks through it)
+            var hole = p && by != null ? Doorways.For(by) : null;
+            if (hole != null) yield return Doorways.In(p, hole);
+            else if (p && by != null) yield return Doorways.Leave(p, p.Moved.sqrMagnitude > 0.5f ? p.Moved.normalized : p.Dir);
+            else yield return Fade.Out(0.22f);
             bool newPlace = map != CurrentMap;
             string was = CurrentMap;
             // (going indoors: where the door was, for the world map)
@@ -45,7 +49,12 @@ namespace Wakefire
             if (Houses(map)) { if (Rooms.I && Rooms.I.current != null && !string.IsNullOrEmpty(Rooms.I.current.name)) Notices.Room(Rooms.I.current.name); }
             else if (newPlace && !Houses(was)) Notices.Place(map);
             yield return null;
-            yield return Fade.In(0.22f);
+            hole = p ? Doorways.Behind(p.pos, p.Dir) : null;
+            var rungs = hole == null && p ? Doorways.LadderAt(p.pos) : null;
+            if (rungs != null) yield return Doorways.DownLadder(p, rungs);
+            else if (hole != null) { p.SetState(Player.State.Cutscene); yield return Doorways.Out(p, hole); }
+            else if (p && by != null) yield return Doorways.Arrive(p);
+            else yield return Fade.In(0.22f);
             if (p) { p.SetState(Player.State.Free, "idle"); CameOut(p); }
             Busy = false;
         }
@@ -90,7 +99,7 @@ namespace Wakefire
                 if (!string.IsNullOrEmpty(mk.who) && !ExitOpen(mk.who, p.pos)) continue;
                 if (p.Pushing || Stone.Covers(r)) continue;          // (his weight is on a stone, not on what the stone was standing on)
                 if (warp) StartCoroutine(WarpRoutine(mk));
-                else Go(mk.id, mk.text);
+                else Go(mk.id, mk.text, mk);
                 return;
             }
             if (!inside) exitArmed = true;
@@ -121,9 +130,16 @@ namespace Wakefire
             Busy = true;
             var p = Player.I;
             bool ladder = mk.id == "ladder";
-            p.SetState(Player.State.Cutscene, ladder ? "idle" : "roll");
-            Sfx.Play(ladder ? "step_wood0" : "roll", 0.7f, 0.05f);
-            yield return Fade.Out(0.2f);
+            var rungs = ladder ? Doorways.LadderAt(p.pos) : null;
+            var mouth = ladder ? null : Doorways.For(mk);
+            if (rungs != null) yield return Doorways.UpLadder(p, rungs);
+            else if (mouth != null) { Sfx.Play("roll", 0.6f, 0.05f); yield return Doorways.In(p, mouth); }
+            else
+            {
+                p.SetState(Player.State.Cutscene, ladder ? "idle" : "roll");
+                Sfx.Play(ladder ? "step_wood0" : "roll", 0.7f, 0.05f);
+                yield return Fade.Out(0.2f);
+            }
             var sp = Map.Current.Marker("spawn", mk.text);
             if (sp != null)
             {
@@ -135,9 +151,13 @@ namespace Wakefire
                 View.SnapTo(at);
             }
             exitArmed = false;
-            if (ladder) Sfx.Play("step_wood1", 0.7f, 0.05f);
             yield return null;
-            yield return Fade.In(0.22f);
+            // (up a ladder is up out of a hole in the floor of the room over it; or at the head of one, and down it)
+            var hole = ladder || mouth != null ? Doorways.Behind(p.pos, p.Dir) : null;
+            rungs = ladder && hole == null ? Doorways.LadderAt(p.pos) : null;
+            if (hole != null) yield return Doorways.Out(p, hole);
+            else if (rungs != null) yield return Doorways.DownLadder(p, rungs);
+            else { if (ladder) Sfx.Play("step_wood1", 0.7f, 0.05f); yield return Fade.In(0.22f); }
             p.SetState(Player.State.Free, "idle");
             CameOut(p);
             Busy = false;
@@ -446,12 +466,28 @@ namespace Wakefire
     public partial class Prop
     {
         /// <summary>Doors swing away: the sprite goes, and so does the wall it made.</summary>
-        public void Open()
+        /// <summary>Unlocked: the two leaves of a great door go back on the posts they hang on, and stand there from then on (atOnce: they have
+        /// been standing there since he was last here). Whatever has no picture of itself open is out of the way.</summary>
+        public void Open(bool atOnce = false)
         {
             if (solid != null) { Solids.Remove(solid); solid = null; }
-            sr.enabled = false;
             data.kind = "open";
-            Fx.Dust(basePos, 6);
+            if (!Map.HasSprite(data.s + "_o4")) { sr.enabled = false; if (!atOnce) Fx.Dust(basePos, 6); return; }
+            if (atOnce) Ajar(4);
+            else StartCoroutine(Swing());
+        }
+
+        void Ajar(int k) => SetSprite(data.s + "_o" + k, data.px, data.py);
+
+        System.Collections.IEnumerator Swing()
+        {
+            Fx.Dust(basePos, 5);
+            for (int k = 1; k <= 4; k++)
+            {
+                Ajar(k);
+                yield return new WaitForSeconds(k == 1 ? 0.16f : 0.11f);
+            }
+            Fx.Dust(basePos + new Vector2(-1f, 0), 2); Fx.Dust(basePos + new Vector2(1f, 0), 2);
         }
     }
 }

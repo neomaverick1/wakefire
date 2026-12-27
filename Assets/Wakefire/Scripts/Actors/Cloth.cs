@@ -20,8 +20,14 @@ namespace Wakefire
         (Transform a, Transform b, float r)[] body;
         Vector3[] limbA, limbB;
         bool hung;
+        /// <summary>Pulled up through his belt behind him, where it is out of the way of his feet on a ladder.</summary>
+        public bool tuck;
+        float tucked;
+        Transform hips;
+        Vector3 belt;
+        const int Tucked = 4;                   // (the row of it that goes through the belt: a hand's breadth of it is left loose above)
 
-        public static Cape Make(ModelActor actor, Tailor t, Color colour, Vector3 left, Vector3 right, float length, float hemWidth, string pinBone = "spine_03")
+        public static Cape Make(ModelActor actor, Tailor t, Color colour, Vector3 left, Vector3 right, float length, float hemWidth, string pinBone = "spine_03", Vector3? belt = null)
         {
             var go = new GameObject("Cape");
             go.layer = ModelStage.Layer;
@@ -36,6 +42,8 @@ namespace Wakefire
                 var at = Vector3.Lerp(left, right, i / (float)(c.cols - 1));
                 c.pinLocal[i] = c.pin.InverseTransformPoint(t.rig.TransformPoint(t.FromTailor(at)));
             }
+            c.hips = actor.Bone("pelvis");
+            c.belt = c.hips.InverseTransformPoint(t.rig.TransformPoint(t.FromTailor(belt ?? new Vector3(0, left.y - 0.45f, left.z))));
             float topWidth = (right - left).magnitude * s;
             c.seg = length * s / (c.rows - 1);
             c.across = new float[c.rows];
@@ -106,12 +114,13 @@ namespace Wakefire
         {
             if (!hung) Hang();
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            tucked = Mathf.MoveTowards(tucked, tuck ? 1f : 0f, dt * (tuck ? 5f : 8f));
             if (dt > 0.0001f)
             {
                 int steps = Mathf.Clamp(Mathf.CeilToInt(dt * 90f), 1, 4);
                 float h = dt / steps;
                 var v = Vector2.ClampMagnitude(actor.velocity, 12f);
-                var wind = new Vector3(-v.x, 0, -v.y);
+                var wind = new Vector3(-v.x, 0, -v.y) * (1f - 0.9f * tucked);
                 for (int s = 0; s < steps; s++) Step(h, wind);
             }
             mesh.vertices = p;
@@ -145,13 +154,32 @@ namespace Wakefire
                     for (int j = 0; j < body.Length; j++)
                     {
                         Vector3 pa = limbA[j], ab = limbB[j] - pa;
-                        float rad = body[j].r;
+                        float rad = body[j].r + (j < 2 ? 0.055f * actor.def.scale * tucked : 0f);          // (drawn tight over his back, it lies on his tunic and not in it)
                         float k = Mathf.Clamp01(Vector3.Dot(p[i] - pa, ab) / Mathf.Max(0.0001f, ab.sqrMagnitude));
                         var off = p[i] - (pa + ab * k);
                         float d = off.magnitude;
                         if (d < rad && d > 0.0001f) p[i] += off / d * (rad - d);
                     }
                     if (p[i].y < 0.03f) p[i].y = 0.03f;
+                }
+            }
+            if (tucked > 0)
+            {
+                var at = Local(hips.TransformPoint(belt));
+                float k0 = (cols - 1) * 0.5f, k = Mathf.SmoothStep(0, 1, tucked);
+                // over his back, from the pins to the belt, a little loose (whichever side of him it was on when he turned to the ladder)
+                var back = at - Local(hips.position); back.y = 0; back = back.normalized * (0.05f * actor.def.scale);
+                for (int i = cols; i < Tucked * cols; i++)
+                {
+                    float f = (i / cols) / (float)Tucked;
+                    var to = Vector3.Lerp(p[i % cols], at + new Vector3((i % cols - k0) * across[0] * 0.62f, 0, 0), f) + back * Mathf.Sin(f * Mathf.PI);
+                    p[i] = Vector3.Lerp(p[i], to, k * 0.4f);
+                }
+                for (int i = Tucked * cols; i < p.Length; i++)
+                {
+                    int down = i / cols - Tucked;
+                    var to = at + new Vector3((i % cols - k0) * across[0] * (0.62f + 0.10f * down), -0.42f * seg * down, -0.012f * down);
+                    prev[i] = p[i] = Vector3.Lerp(p[i], to, k);
                 }
             }
         }
@@ -178,12 +206,19 @@ namespace Wakefire
         public float length = 0.3f, drag = 2.2f, gravity = 9.8f, damping = 0.99f;
         Vector3 bob, prev;
         bool hung;
+        /// <summary>Hung at his belt and not from his hand.</summary>
+        public bool belt;
+        float belted;
 
         void OnEnable() => hung = false;
 
         void LateUpdate()
         {
-            var top = actor.anchor.InverseTransformPoint(hand.TransformPoint(grip));
+            // (from his fist, or from the ring on his belt while he has both hands on a ladder: it swings from the one to the other)
+            belted = Mathf.MoveTowards(belted, belt && actor.marks.ContainsKey("belt") ? 1f : 0f, Time.deltaTime * 6f);
+            var from = hand.TransformPoint(grip);
+            if (belted > 0) { var (bone, at) = actor.marks["belt"]; from = Vector3.Lerp(from, bone.TransformPoint(at), Mathf.SmoothStep(0, 1, belted)); }
+            var top = actor.anchor.InverseTransformPoint(from);
             if (!hung) { bob = prev = top + Vector3.down * length; hung = true; }
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt > 0.0001f)

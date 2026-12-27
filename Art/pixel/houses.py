@@ -9,6 +9,7 @@ import numpy as np
 from forge import (Model, M, Mat, RAMPS, hash2, vnoise, fbm, m_brick, m_ashlar, m_plaster, m_planks, m_mottle,
                    m_stripes, m_reeds, m_glazed, m_clumps)
 import town
+import gates
 from town import Mats, PX, rnd, door, window, beam_ends, parapet, jar, stairs, ladder, cloth, merlons
 
 
@@ -125,7 +126,7 @@ def big_door(m, mt, x, y, w=1.5, h=2.0, mat=None, arch=True, bands=3, frame=None
     m.part(); m.quad((x - w / 2, y - 0.02, 0), (x + w / 2, y - 0.02, 0), (x + w / 2, y - 0.02, h), (x - w / 2, y - 0.02, h), mt.dark)
     leaf = mat or M('cedar', 4.1, m_studs(5), ramp2='bronze')
     if ajar:
-        m.part(); m.quad((x - w / 2, y - 0.04, 0), (x - w / 2 + w * 0.34, y - 0.04, 0), (x - w / 2 + w * 0.34, y - 0.04, h), (x - w / 2, y - 0.04, h), leaf)
+        gates.opening(m, x, y, w, h, 'tiles', True, rug=True, seed=5); gates.way(m, x, y, w, h, kind='big', look='cedar', tone=4.2)
     else:
         m.part(); m.quad((x - w / 2, y - 0.04, 0), (x + w / 2, y - 0.04, 0), (x + w / 2, y - 0.04, h), (x - w / 2, y - 0.04, h), leaf)
         m.part(); m.box(x - PX / 2, y - 0.05, 0, x + PX / 2, y - 0.04, h, mt.dark)
@@ -139,15 +140,12 @@ def big_door(m, mt, x, y, w=1.5, h=2.0, mat=None, arch=True, bands=3, frame=None
 
 
 def doorway(m, mt, x, y, w=1.0, h=1.75, glow=True, ajar=0.38, leaf=None):
-    """A door standing open: the dark of the room, the light of it if anybody is home, the leaf swung back."""
-    m.part(); m.quad((x - w / 2 - PX, y - 0.02, 0), (x + w / 2 + PX, y - 0.02, 0), (x + w / 2 + PX, y - 0.02, h + PX), (x - w / 2 - PX, y - 0.02, h + PX), mt.dark)
-    if glow:
-        m.part(); m.quad((x - w / 2, y - 0.03, 0), (x + w / 2, y - 0.03, 0), (x + w / 2, y - 0.03, h * 0.6), (x - w / 2, y - 0.03, h * 0.6), mt.glow_dim)
-        m.light(x, y - 0.4, 0.9, 2.6, (1.0, 0.72, 0.4), 0.6)
-    if ajar:
-        m.part(); m.quad((x - w / 2, y - 0.05, 0), (x - w / 2 + w * ajar, y - 0.05, 0), (x - w / 2 + w * ajar, y - 0.05, h), (x - w / 2, y - 0.05, h), leaf or mt.door)
-    m.part(); m.box(x - w / 2 - 3 * PX, y - 0.10, h, x + w / 2 + 3 * PX, y, h + 3 * PX, mt.beam)
-    m.part(); m.box(x - w / 2 - 2 * PX, y - 0.34, 0, x + w / 2 + 2 * PX, y, 2 * PX, mt.stone)
+    """A door somebody has left ajar: what is behind it (gates.opening), and the leaf on its hinge as a thing of its own (gates.way)."""
+    look = leaf.name if leaf is not None and leaf.name else 'cedar'
+    big = w > 1.3
+    gates.opening(m, x, y, w, h, 'tiles' if big else 'boards', glow, rug=big, seed=int(abs(x) * 5) + 1)
+    gates.frame(m, x, y, w, h)
+    gates.way(m, x, y, w, h, kind='big' if big else 'plain', look=look, tone=4.3 if look == 'cedar' else 3.9, lit=glow, hang=bool(ajar))
 
 
 def leaf(kind='plain', w=1.0, h=1.75, bands=3, seed=0):
@@ -387,7 +385,7 @@ def bakery():
     parapet(m, mt, ux0, d - ud, ux1, d, h + uh, h=0.19)
     beam_ends(m, mt, ux0 + 0.3, ux1 - 0.3, d - ud, h + uh - 0.36)
     m.push((0, 0, h))
-    door(m, mt, ux0 + 3.2, d - ud, w=0.8, h=1.5)
+    door(m, mt, ux0 + 3.2, d - ud, w=0.8, h=1.5, opens=True)
     window(m, mt, ux0 + 1.4, d - ud, 0.8, 0.5, 0.5, lit=True)
     m.pop()
     # the chimney, and what forty nights of it have done to the wall
@@ -460,7 +458,7 @@ def oracle_house():
     m.part(); m.box(dx - 0.74, -0.1, 0, dx - 0.56, 0, 1.78, M('lapis', 3.8))
     m.box(dx + 0.56, -0.1, 0, dx + 0.74, 0, 1.78, M('lapis', 3.8))
     arched(m, mt, dx, 0, 1.12, (0.0, 1.78), mt.dark, rise=0.5)
-    curtain(m, dx, 0, 1.0, 1.5, colours=('fig', 'blue'), z0=0.1)
+    gates.opening(m, dx, 0, 1.0, 1.5, 'tiles', 'fig', rug=True, seed=8); gates.way(m, dx, 0, 1.0, 1.5, kind='curtain', lit='fig')
     m.part(); m.box(dx - 0.8, -0.36, 0, dx + 0.8, 0, 2 * PX, mt.stone)
     for sx in (-1.5, 1.5):
         m.part(); m.box(sx - 0.14, -0.08, 0.9, sx + 0.14, 0, 1.3, mt.dark)
@@ -539,8 +537,7 @@ def beer_house():
     m.part(); m.box(dx - 1.0, -0.08, 0, dx - 0.82, 0, 2.0, mt.beam)
     m.box(dx + 0.82, -0.08, 0, dx + 1.0, 0, 2.0, mt.beam)
     m.box(dx - 1.06, -0.1, 2.0, dx + 1.06, 0, 2.14, mt.beam)
-    m.part(); m.quad((dx - 0.82, -0.02, 0), (dx + 0.82, -0.02, 0), (dx + 0.82, -0.02, 2.0), (dx - 0.82, -0.02, 2.0), mt.dark)
-    m.part(); m.quad((dx - 0.8, -0.025, 0), (dx + 0.8, -0.025, 0), (dx + 0.8, -0.025, 1.3), (dx - 0.8, -0.025, 1.3), mt.glow_dim)
+    gates.opening(m, dx, 0, 1.64, 2.0, 'boards', True, seed=3, spill=False); gates.way(m, dx, 0, 1.64, 2.0, kind='big', look='cedar', tone=4.0)
     m.light(dx, -0.6, 0.9, 4.2, (1.0, 0.72, 0.4), 0.8)
     m.part(); m.box(dx - 1.1, -0.4, 0, dx + 1.1, 0, 2 * PX, mt.stone)
     for wx in (-1.6, 2.7, 3.9):
@@ -673,9 +670,7 @@ def net_loft():
     m.part(); m.box(x0 - 0.36, cy - PX, h + 1.2, x1 + 0.36, cy + PX, h + 1.34, M('wood', 4.6))
     # the doors: two leaves, one of them never shut since the hinge went
     dx = -1.2
-    m.part(); m.quad((dx - 1.0, -0.02, 0), (dx + 1.0, -0.02, 0), (dx + 1.0, -0.02, 1.8), (dx - 1.0, -0.02, 1.8), mt.dark)
-    m.part(); m.quad((dx - 1.0, -0.04, 0), (dx - 0.05, -0.04, 0), (dx - 0.05, -0.04, 1.8), (dx - 1.0, -0.04, 1.8), M('wood', 3.6, m_planks(4, 'v')))
-    m.part(); m.quad((dx + 1.0, -0.04, 0), (dx + 1.55, -0.3, 0), (dx + 1.55, -0.3, 1.8), (dx + 1.0, -0.04, 1.8), M('wood', 3.9, m_planks(4, 'v')), two=True)
+    gates.opening(m, dx, 0, 2.0, 1.8, 'boards', False, seed=6); gates.way(m, dx, 0, 2.0, 1.8, kind='big', look='wood', tone=3.7, lit=False)
     m.part(); m.box(dx - 1.1, -0.1, 1.8, dx + 1.1, 0, 1.92, mt.beam)
     bracket_sign(m, mt, dx + 2.2, 0, 1.9, 'fish', out=0.6)
     # nets over a rail at the east end, oars, floats
@@ -890,8 +885,7 @@ def ilta_house():
     m.part(); m.box(dx - 0.66, -0.08, 0, dx - 0.52, 0, 1.84, M('blue', 2.8))
     m.box(dx + 0.52, -0.08, 0, dx + 0.66, 0, 1.84, M('blue', 2.8))
     m.box(dx - 0.66, -0.1, 1.84, dx + 0.66, 0, 1.96, M('blue', 2.8))
-    m.part(); m.quad((dx - 0.52, -0.02, 0), (dx + 0.52, -0.02, 0), (dx + 0.52, -0.02, 1.84), (dx - 0.52, -0.02, 1.84), mt.dark)
-    m.part(); m.quad((dx - 0.5, -0.025, 0), (dx + 0.5, -0.025, 0), (dx + 0.5, -0.025, 0.9), (dx - 0.5, -0.025, 0.9), mt.glow_dim)
+    gates.opening(m, dx, 0, 1.04, 1.84, 'boards', True, rug=True, seed=4, spill=False); gates.way(m, dx, 0, 1.04, 1.84, hang=False)
     m.light(dx, -0.5, 0.8, 2.6, (1.0, 0.74, 0.42), 0.5)
     # the door itself, swung right out into the street
     m.part(); m.quad((dx + 0.52, -0.04, 0), (dx + 0.98, -0.78, 0), (dx + 0.98, -0.78, 1.8), (dx + 0.52, -0.04, 1.8), blue, two=True)

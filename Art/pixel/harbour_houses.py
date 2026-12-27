@@ -10,6 +10,7 @@ sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
 from forge import Model, M, Mat, RAMPS, hash2, fbm, m_brick, m_ashlar, m_plaster, m_planks, m_mottle, m_stripes, m_reeds
 import town
+import gates
 from town import Mats, PX, rnd, door, window, beam_ends, parapet, jar, stairs, ladder, cloth, merlons
 import houses
 from houses import Building, shell, big_door, doorway, shade, bracket_sign, lamp, shutters, sacks, rack, trapdoor
@@ -147,8 +148,7 @@ def slack_tide():
     m.part(); m.box(dx - 0.9, -0.08, 0, dx - 0.74, 0, 2.0, mt.beam)
     m.box(dx + 0.74, -0.08, 0, dx + 0.9, 0, 2.0, mt.beam)
     m.box(dx - 0.96, -0.1, 2.0, dx + 0.96, 0, 2.14, mt.beam)
-    m.part(); m.quad((dx - 0.74, -0.02, 0), (dx + 0.74, -0.02, 0), (dx + 0.74, -0.02, 2.0), (dx - 0.74, -0.02, 2.0), mt.dark)
-    m.part(); m.quad((dx - 0.72, -0.025, 0), (dx + 0.72, -0.025, 0), (dx + 0.72, -0.025, 1.3), (dx - 0.72, -0.025, 1.3), mt.glow_dim)
+    gates.opening(m, dx, 0, 1.48, 2.0, 'boards', True, seed=9, spill=False); gates.way(m, dx, 0, 1.48, 2.0, kind='big', look='cedar', tone=3.9)
     m.light(dx, -0.6, 0.9, 4.4, (1.0, 0.72, 0.4), 0.85)
     m.part(); m.box(dx - 1.0, -0.4, 0, dx + 1.0, 0, 2 * PX, mt.stone)
     for wx in (-3.4, 1.4, 2.6):
@@ -225,9 +225,7 @@ def ship_shed():
         m.part(); m.tri([(gx, 0, h), (gx, d, h), (gx, d / 2, ridge)], TARRED, two=True)
     # the doors: two leaves a mast high, one swung right back
     dx = -1.5
-    m.part(); m.quad((dx - 1.0, -0.02, 0), (dx + 1.0, -0.02, 0), (dx + 1.0, -0.02, 1.9), (dx - 1.0, -0.02, 1.9), mt.dark)
-    m.part(); m.quad((dx - 1.0, -0.04, 0), (dx - 0.04, -0.04, 0), (dx - 0.04, -0.04, 1.9), (dx - 1.0, -0.04, 1.9), M('wood', 3.8, m_planks(4, 'v')))
-    m.part(); m.quad((dx + 1.0, -0.04, 0), (dx + 1.7, -0.36, 0), (dx + 1.7, -0.36, 1.9), (dx + 1.0, -0.04, 1.9), M('wood', 4.1, m_planks(4, 'v')), two=True)
+    gates.opening(m, dx, 0, 2.0, 1.9, 'boards', False, seed=7); gates.way(m, dx, 0, 2.0, 1.9, kind='big', look='wood', tone=3.8, lit=False)
     m.part(); m.box(dx - 1.1, -0.1, 1.9, dx + 1.1, 0, 2.02, mt.beam)
     # timber, seen in the dark of the door
     m.part()

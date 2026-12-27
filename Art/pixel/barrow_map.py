@@ -23,6 +23,7 @@ import town
 import dlook as L
 import bprops
 import dkit
+import room4
 from dkit import Floor, NW, DW, DH, PX
 from forge import Model, M, m_brick, m_mottle
 
@@ -68,6 +69,9 @@ class Barrow(Floor):
 
     def wall_model(self, rm, length, doors, clear=()):
         return wall(length, doors, {'red': ['red'], 'blue': ['blue']}.get(rm.id, ['red', 'blue']), clear=clear)
+
+    def look4(self, rm):
+        return dict(room4.LOOKS['barrow'], sides={'red': ('red',), 'blue': ('blue',)}.get(rm.id, ('red', 'blue')))
 
     def pillar(self, rm, x, y, kind=None):
         X, Y = rm.p(x, y)

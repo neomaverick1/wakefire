@@ -85,7 +85,10 @@ namespace Wakefire
         /// <summary>How many pixels of the picture change when there is snow on him, with everything else held still.</summary>
         static IEnumerator OnHim(System.Action<int> got)
         {
-            yield return new WaitForSeconds(1.6f);         // (the picture comes to rest on him first: it goes on easing while the game stands still)
+            // (the picture comes to rest on him first: it goes on easing while the game stands still, and on a slow machine it takes its time)
+            var was = new Vector2(1e6f, 0); int still = 0;
+            for (int i = 0; i < 400 && still < 6; i++) { yield return null; still = Vector2.Distance(was, PixelView.I.focus) < 0.002f ? still + 1 : 0; was = PixelView.I.focus; }
+            yield return new WaitForSeconds(0.6f);
             var sr = Player.I.anim.sr; var block = new MaterialPropertyBlock();
             void Lie(float k) { sr.GetPropertyBlock(block); block.SetFloat("_Settled", k); sr.SetPropertyBlock(block); }
             Sky.I.enabled = false;                         // (the wind does not stand still with the game, and it moves the palms beside him)

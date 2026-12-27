@@ -281,6 +281,22 @@ namespace Wakefire
                 m.marks["blade0"] = (handBone, Mark(grip + along * 0.10f));
                 m.marks["blade1"] = (handBone, Mark(grip + along * 0.84f + edge * 0.13f));
                 Trail.Make(m);
+                // and through his belt, down the left hip with the hook of it behind him, for when he needs both hands
+                if (look.hasLantern)
+                {
+                    var wk = new Kit(t);
+                    wk.On("pelvis").Frame(new Vector3(-(f.hipX + 0.085f), f.waistY + 0.03f, f.waist.z - 0.02f), new Vector3(-0.10f, -0.90f, -0.42f).normalized, new Vector3(0, -0.42f, 0.90f), Vector3.left);
+                    wk.Paint(look.leather).Ribbon(new[] { new Vector2(-0.12f, 0), new Vector2(0.03f, 0) }, new[] { 0.042f, 0.042f }, 0.042f);
+                    wk.Paint(look.bronze, look.metal).Box(new Vector3(-0.145f, 0, 0), new Vector3(0.055f, 0.066f, 0.06f));
+                    wk.Paint(look.blade, 1).Ribbon(
+                    new[] { new Vector2(0.03f, 0), new Vector2(0.21f, 0), new Vector2(0.32f, 0.03f), new Vector2(0.43f, 0.09f), new Vector2(0.54f, 0.15f), new Vector2(0.65f, 0.178f), new Vector2(0.75f, 0.162f), new Vector2(0.82f, 0.118f) },
+                    new[] { 0.07f, 0.07f, 0.085f, 0.105f, 0.11f, 0.10f, 0.078f, 0.04f }, 0.05f);
+                    wk.Frame();
+                    m.props["belted"] = wk.Wear("Belted").transform;
+                    m.props["belted"].gameObject.SetActive(false);
+                    var hips = m.Bone("pelvis");
+                    m.marks["belt"] = (hips, hips.InverseTransformPoint(t.rig.TransformPoint(t.FromTailor(new Vector3(f.hipX + 0.09f, f.waistY - 0.02f, f.waist.z - 0.03f)))));
+                }
             }
             // ---- or a spear, held along the arm: upright at a guard's side, levelled when the arm comes up
             if (look.hasSpear)
@@ -338,7 +354,8 @@ namespace Wakefire
             if (look.hasCape)
             {
                 float y = f.neck.y - 0.02f, z = f.trunk.z - (f.chestX + 0.05f) * f.deepChest - 0.02f;
-                Cape.Make(m, t, look.cape, new Vector3(-f.shoulderX * 0.95f, y, z), new Vector3(f.shoulderX * 0.95f, y, z), 1.0f, 0.80f);
+                Cape.Make(m, t, look.cape, new Vector3(-f.shoulderX * 0.95f, y, z), new Vector3(f.shoulderX * 0.95f, y, z), 1.0f, 0.80f,
+                    belt: new Vector3(0, f.waistY + 0.02f, f.waist.z - (f.wx + 0.06f) * f.deep - 0.045f));
             }
         }
 

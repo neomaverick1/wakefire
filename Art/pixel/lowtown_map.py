@@ -235,6 +235,7 @@ def build():
     o["y"] -= 18; o["py"] -= 18
     m.solid(229, 314, 232, 334); m.solid(248, 314, 251, 334); m.solid(229, 312, 251, 316)
     m.exit(233, 318, 247, 328, IN, "lt_beer_cellar_in")
+    m.markers.append({"kind": "doorway", "x": 230, "y": 317, "w": 20, "h": 16, "who": "into"})
     m.spawn("lt_beer_cellar", 240, 344, "down")
     # ---- the bakery: the oven and its yard, herbs, the hen house, the washing
     m.model("oven", town.oven, 296, 600, box=(-14, -22, 14, 0), frames=3)

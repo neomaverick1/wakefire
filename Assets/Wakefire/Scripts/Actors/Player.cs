@@ -60,6 +60,8 @@ namespace Wakefire
         /// <summary>The khopesh and the Wakefire are found, not given: until then there is no blade to swing and no light to carry.</summary>
         public bool hasSword = true, hasLantern = true;
         public LightBlob lantern;
+        Dangle swing;                   // the light, on its handle
+        Cape cloak;
         /// <summary>While something else is moving him (a doorway between two rooms): the way and the pace.</summary>
         public Vector2 march;
         LightBlob mirror;               // the Wakefire's light thrown forward off the raised shield
@@ -257,17 +259,27 @@ namespace Wakefire
             var stepFrom = pos;                 // (after any shove out of a wall he came to inside: that is not a step of his)
             // (a thumb is never dead straight: near enough to a doorway is good enough. Not while he has his weight on something)
             float round = state == State.Cutscene && march.sqrMagnitude > 0.01f ? 0.62f : state == State.Free && !Leant ? 0.42f : 0f;
-            pos = Solids.Move(pos, vel * (hooks > 0 ? Holdfast.Drag(hooks) : 1f) * dt, half, this, round);
+            if (Passing != null) pos += march * dt;                   // (he is being taken through a doorway: the wall it is in is not in his way)
+            else pos = Solids.Move(pos, vel * (hooks > 0 ? Holdfast.Drag(hooks) : 1f) * dt, half, this, round);
             Moved = dt > 0.0001f ? (pos - stepFrom) / dt : Vector2.zero;
-            CheckGround();
+            if (Passing == null) CheckGround();
             if (anim.model)
             {
                 var m = anim.model;
                 m.ownVelocity = true;
                 m.velocity = dt > 0.0001f ? (pos - before) / dt : Vector2.zero;
                 if (m.props.TryGetValue("shield", out var mirror) && mirror.gameObject.activeSelf != hasShield) mirror.gameObject.SetActive(hasShield);
-                if (m.props.TryGetValue("blade", out var blade) && blade.gameObject.activeSelf != hasSword) blade.gameObject.SetActive(hasSword);
-                if (m.props.TryGetValue("lantern", out var lamp) && lamp.gameObject.activeSelf != hasLantern) lamp.gameObject.SetActive(hasLantern);
+                bool put = HandsFull && climb.weight > 0.25f;          // (both hands on a ladder: the blade is through his belt, and the light hangs from it)
+                if (m.props.TryGetValue("blade", out var blade) && blade.gameObject.activeSelf != (hasSword && !put)) blade.gameObject.SetActive(hasSword && !put);
+                if (m.props.TryGetValue("belted", out var sheathed) && sheathed.gameObject.activeSelf != (hasSword && put)) sheathed.gameObject.SetActive(hasSword && put);
+                if (m.props.TryGetValue("lantern", out var lamp))
+                {
+                    if (lamp.gameObject.activeSelf != hasLantern) lamp.gameObject.SetActive(hasLantern);
+                    if (!swing) swing = lamp.GetComponent<Dangle>();
+                    if (swing) swing.belt = put;
+                }
+                if (!cloak) cloak = m.anchor.GetComponentInChildren<Cape>(true);
+                if (cloak) cloak.tuck = put;
                 if (lantern && lantern.gameObject.activeSelf != hasLantern) lantern.gameObject.SetActive(hasLantern);
                 // the body points where it's going, not just four ways, and tips into its own acceleration
                 if (state == State.Free && vel.sqrMagnitude > 0.5f) m.Aim(vel);
@@ -282,6 +294,7 @@ namespace Wakefire
                 view.lookAhead = Vector2.Lerp(view.lookAhead, state == State.Free || state == State.Roll ? vel * 0.14f : Vector2.zero, 1f - Mathf.Exp(-2.5f * dt));
             anim.Tick(dt);
             Place();
+            Pass();
 
             if (anim.model) anim.model.frozen = state == State.Stone;
             float stoneWant = state == State.Stone ? 1f : 0f;
@@ -853,9 +866,11 @@ namespace Wakefire
         void Place()
         {
             transform.position = new Vector3(pos.x, pos.y, 0);
-            anim.sr.sortingOrder = Map.Order(pos.y);
-            shadow.sortingOrder = Map.Order(pos.y) - 1;
-            shadow.transform.localPosition = new Vector3(0, 0.02f, 0);
+            // (on a ladder, or a stair along a wall, he is out in front of the wall: as near to us as the foot of it is)
+            float near = RailNear0;
+            anim.sr.sortingOrder = Map.Order(near) + (rail != null ? 2 : 0);
+            shadow.sortingOrder = Map.Order(near) - 1;
+            shadow.transform.localPosition = new Vector3(0, 0.02f + RailUnder, 0);
             Vector2 lo = facing == Facing.Left ? new Vector2(-0.35f, 0.5f) : facing == Facing.Right ? new Vector2(0.35f, 0.5f) : new Vector2(0.45f, 0.55f);
             // the Bronze Mirror up: it catches the Wakefire and throws it ahead of him, so there is no
             // doubting which way is covered

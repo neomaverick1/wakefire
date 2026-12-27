@@ -189,6 +189,7 @@ def temple_yard():
     m.spawn("door", 320, 80, "down")
     m.exit(296, H - 8, 344, H, "ashkel", "gate")
     m.exit(306, 56, 334, 64, "zig_1", "south")
+    m.markers.append({"kind": "doorway", "x": int(303), "y": int(30), "w": 34, "h": 34, "who": "up", "text": "lit"})
     # the south wall, seen from inside: its walk and merlons either side of the gate passage
     m.model("yard_south_w", town.parapet_ew((296 - 32) / 16.0), 32, H - 2, box=None)
     m.model("yard_south_e", town.parapet_ew((W - 32 - 344) / 16.0), 344, H - 2, box=None)

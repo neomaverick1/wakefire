@@ -81,6 +81,7 @@ namespace Wakefire
             Fog.Hang(m, map);
             Populate(m);
             Mech.Setup(m);
+            StreetDoor.Setup(m);
             Smoke.Setup(m);
             Mist.Setup(m);
             Pocket.Setup(m);

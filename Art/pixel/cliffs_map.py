@@ -108,6 +108,7 @@ def build():
     m.solid(0, 380, 112, 414); m.solid(128, 380, 240, 414); m.solid(112, 380, 128, 404); m.solid(282, 380, 520, 414)
     m.model("cave_mouth", hkit.cave_mouth(3), 120, 415, box=None, shadow=False, lights=False)
     m.exit(114, 404, 126, 411, "lowtown_in", "beer_cave_in")
+    m.markers.append({"kind": "doorway", "x": int(112), "y": int(397), "w": 16, "h": 18, "who": "up"})
     m.spawn("beer_cave", 120, 428, "down")
     m.solid(520, 0, W, 96)
     m.solid(520, 96, 560, 414)     # the clifftop ends at the sea

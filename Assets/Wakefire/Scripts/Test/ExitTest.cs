@@ -77,6 +77,8 @@ namespace Wakefire
                 var exits = System.Array.FindAll(Map.Current.data.markers, m => m.kind == "exit");
                 foreach (var ex in exits)
                 {
+                    // (whatever he was still going through comes to its end there: it would carry him off this map)
+                    for (float s = 0; s < 20f && Game.Busy; s += Time.deltaTime) yield return null;
                     Game.I.EnterMap(map);
                     Fade.Set(0);
                     yield return new WaitForSeconds(0.25f);
@@ -110,6 +112,7 @@ namespace Wakefire
                     }
                     Controls.Fake = Vector2.zero;
                     yield return new WaitForSeconds(0.6f);
+                    for (float s = 0; s < 20f && Game.Busy; s += Time.deltaTime) yield return null;
                     Dream.I.SetInstant(false);
                     string arrived = Game.I.CurrentMap, spawn = Game.I.CurrentSpawn;
                     var want = Map.Current.Marker("spawn", ex.text);

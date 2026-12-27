@@ -65,6 +65,7 @@ BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
 
 class Ship(Floor):
     """The Prompt. Her rooms are cut out of her own outline, not out of boxes."""
+    four = False
 
     def setup(self):
         H, W = self.H, self.W
@@ -350,7 +351,7 @@ class Ship(Floor):
         # the way through the sail, let down and laced: it answers to a rope cut on its far side, as a grille answers to a flag
         m = self.m
         dx, y = self.door_x(l), l["r"] * CH
-        self._overlay(f"{self.name}_lintel_{i}", dx - 26, y, dx + 26, y + NW - 33, y + NW)
+        self._overlay(f"{self.name}_lintel_{i}", dx - 26, y, dx + 26, y + NW - 30, y + NW)
         data = {"id": l["id"], "text": l.get("when", ""), "who": ""}
         m.model("pr_flap", sp.flap(), dx, y + NW + 3, box=(-20, -7, 20, 0), kind="bars", data=data, shadow=False)
         m.model("pr_flap_back", sp.flap(h=1.2), dx, y - 3, box=(-20, -11, 20, 0), kind="bars", data=data, shadow=False)

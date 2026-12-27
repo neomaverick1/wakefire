@@ -61,9 +61,12 @@ namespace Wakefire
             int n = 0, bounced = 0, stuck = 0, noBack = 0, never = 0;
             foreach (var map in Mine(ExitTest.Maps))
             {
+                // (whatever he was still going through on the last map comes to its end there: it would carry him off this one)
+                for (float s = 0; s < 20f && Game.Busy; s += Time.deltaTime) yield return null;
                 Game.I.EnterMap(map);
                 foreach (var ex in System.Array.FindAll(Map.Current.data.markers, m => m.kind == "exit"))
                 {
+                    for (float s = 0; s < 20f && Game.Busy; s += Time.deltaTime) yield return null;
                     var dir = ExitTest.WayIn(map, ex, out var inside);
                     Game.I.EnterMap(map);
                     Fade.Set(0);
@@ -93,7 +96,7 @@ namespace Wakefire
                         if (Game.Passed != at) { through++; at = Game.Passed; }
                     }
                     if (through == 0) { Controls.Fake = Vector2.zero; never++; t.Note($"FAIL {what}: he never went through ({p.state}, {(p.pos - Map.ToWorld(inside.x, inside.y)).magnitude:0.0} tiles on, in something {InSomething()})"); continue; }
-                    for (float s = 0; s < 3f && Game.Busy; s += Time.deltaTime) yield return null;
+                    for (float s = 0; s < 12f && Game.Busy; s += Time.deltaTime) yield return null;
                     Empty();
                     var facing = p.Dir;
                     for (float s = 0; s < 1.6f; s += Time.deltaTime)
@@ -103,7 +106,7 @@ namespace Wakefire
                         if (Game.Passed != at)
                         {
                             through++; at = Game.Passed; soonest = Mathf.Min(soonest, since);
-                            for (float w = 0; w < 3f && Game.Busy; w += Time.deltaTime) yield return null;
+                            for (float w = 0; w < 12f && Game.Busy; w += Time.deltaTime) yield return null;
                             since = 0;
                         }
                     }
@@ -133,7 +136,7 @@ namespace Wakefire
                             bool gone = false;
                             for (float s = 0; s < 1.4f && !gone; s += Time.deltaTime) { Controls.Fake = -facing; yield return null; gone = Game.Busy || Game.Passed != here; }
                             Controls.Fake = Vector2.zero;
-                            for (float s = 0; s < 3f && Game.Busy; s += Time.deltaTime) yield return null;
+                            for (float s = 0; s < 12f && Game.Busy; s += Time.deltaTime) yield return null;
                             if (!gone) { noBack++; t.Note($"note {what}: turned round, there is no way back there"); }
                         }
                     }
@@ -154,6 +157,8 @@ namespace Wakefire
             foreach (var map in Mine(Floors))
             {
                 if (!Resources.Load<TextAsset>("Maps/" + map)) continue;
+                // (whatever the last floor was still in the middle of, a fall, a stair, comes to its end there and not on this one)
+                for (float s = 0; s < 6f && Game.Busy; s += Time.deltaTime) yield return null;
                 Game.I.EnterMap(map);
                 Fade.Set(0);
                 yield return new WaitForSeconds(0.3f);
@@ -187,6 +192,12 @@ namespace Wakefire
                             yield return null;
                             yield return Settle(15f);
                             p.pos = start;
+                            if (!Rooms.I || Rooms.I.current == null || Map.Current.data.name != map)
+                            {
+                                bad++; t.Note($"FAIL {map}: {from} -> {to}: before he set out he was on {Map.Current.data.name}, in no room at all");
+                                Game.I.EnterMap(map); Fade.Set(0); yield return new WaitForSeconds(0.3f); yield return Settle(15f); p = Player.I;
+                                continue;
+                            }
                             if (Rooms.I.current.id != from) continue;
                             n++;
                             string what = $"{map}: {from} -> {to}, " + (how == 0 ? "the middle, the game stumbling" : how == 1 ? "along one side, on a slant" : how == 2 ? "along the other" : "turned round at once");

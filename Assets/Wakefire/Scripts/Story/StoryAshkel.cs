@@ -295,9 +295,7 @@ namespace Wakefire
             Sfx.Play("gate_open", 1f, 0f);
             PixelView.I.Shake(2, 0.6f);
             Set("gate_open");
-            if (gate.solid != null) { Solids.Remove(gate.solid); gate.solid = null; }
-            foreach (var o in Map.Current.data.objects)
-                if (o.s == "gate_temple_open") { gate.data.px = o.px; gate.data.py = o.py; gate.SetSprite(o.s, o.px, o.py); }
+            SwingOpen(gate, "gate_temple_open", 0.75f);
             Fx.Dust(gate.basePos + new Vector2(-1, 0.2f), 6);
             Fx.Dust(gate.basePos + new Vector2(1, 0.2f), 6);
             yield return Wait(0.8f);

@@ -19,6 +19,8 @@ import numpy as np
 from px import Canvas, R
 import region_art as G
 import town
+import gates
+import room4
 import kit
 import mapkit
 import forge
@@ -345,6 +347,8 @@ class Room:
 class Floor:
     """One floor of a dungeon. style is 'temple' or 'tomb'."""
 
+    cheek = ('limewash', 4.2)        # what the low walls beside a flight of steps are faced with
+
     def __init__(self, name, cols, rows, style, dungeon, label, order, music, seed=0):
         self.name, self.cols, self.rows, self.style = name, cols, rows, style
         self.dungeon, self.label, self.order, self.seed = dungeon, label, order, seed
@@ -463,28 +467,12 @@ class Floor:
             tops = (T.rect(rm.ox, rm.oy + NW, EW, rm.h - NW) | T.rect(rm.ox + rm.w - EW, rm.oy + NW, EW, rm.h - NW)
                     | T.rect(rm.ox + EW, rm.oy + rm.h - SW, rm.w - 2 * EW, SW))
             gaps = T.none()
-            for l in self._south(rm):
-                if l["kind"] not in SECRET:
-                    gaps |= T.rect(self.door_x(l) - DOOR // 2, rm.oy + rm.h - SW, DOOR, SW)
-            for l in self._west(rm):
-                if l["kind"] not in SECRET:
-                    gaps |= T.rect(rm.ox, l["r"] * CH + SIDE0, EW, SIDE1 - SIDE0)
-            for l in self._east(rm):
-                if l["kind"] not in SECRET:
-                    gaps |= T.rect(rm.ox + rm.w - EW, l["r"] * CH + SIDE0, EW, SIDE1 - SIDE0)
             if fm is not None:
                 tops = whole & ~fm                 # everything in the room that is not floor is the top of a wall
-            tops &= ~gaps
             rm._sd = sd
-            if self.tops_look(T, rm, sd, tops, gaps):
-                pass
-            else:
-                r_, b_ = {'temple': ('pale', 4.0), 'crypt': ('flag', 3.9), 'barrow': ('pale', 3.0)}.get(self.style, ('pale', 3.2))
-                T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp=r_, base=b_, whole=False)
-                dlook.rock(T, rm, tops, gaps, self.style, sd + 1)
-            if fm is not None and self.style not in dlook.ROCK:
-                # an inlaid line round the edge of the rock
-                T.put(tops & T.grow(fm, 2), 'flag', np.full((H, W), 2.2), 3.0)
+            # what the room is cut out of, and in front of it its other three walls, leaning away from us (room4.py)
+            self.tops_look(T, rm, sd, tops, gaps)
+            room4.band(self, T, rm, sd + 1, self.look4(rm))
             if fm is not None:
                 # the shade of the rock on the floor at the foot of every face
                 for (x0, y0, x1, y1) in rm.floor:
@@ -525,8 +513,38 @@ class Floor:
         return False
 
     def tops_look(self, T, rm, sd, tops, gaps):
-        """...and gives its wall tops and doorway sills their own stone."""
-        return False
+        """...and gives what is behind its walls a look of its own."""
+        dlook.rock(T, rm, tops, gaps, self.style, sd + 1)
+
+    four = True                              # its rooms have all four walls, as boxes have (a ship's have her sides)
+
+    def look4(self, rm):
+        """What the other three walls of a room are made of (room4.LOOKS)."""
+        return room4.LOOKS[self.style]
+
+    def gaps_of(self, rm):
+        """The doorways in a room's west, east and south walls: (which wall, the middle of it on the map, half as wide as it is)."""
+        return ([('w', l["r"] * CH + (SIDE0 + SIDE1) // 2, 16) for l in self._west(rm)] + [('e', l["r"] * CH + (SIDE0 + SIDE1) // 2, 16) for l in self._east(rm)]
+                + [('s', self.door_x(l), DOOR // 2) for l in self._south(rm)])
+
+    def face_runs(self, rm):
+        """Where a shaped room has a north wall: (the row of its foot, [where it begins, where it ends]), in the room's own pixels."""
+        faces = []
+        for (x0, y0, x1, y1) in rm.floor:
+            # the parts of this rectangle's top edge that have rock above them
+            xs = [x0, x1]
+            for (a0, b0, a1, b1) in rm.floor:
+                if b0 <= y0 - 1 < b1:
+                    xs += [max(x0, min(x1, a0)), max(x0, min(x1, a1))]
+            xs = sorted(set(xs))
+            run = None
+            for xa, xb in zip(xs, xs[1:]):
+                rock = not self._covered(rm, (xa + xb) // 2, y0 - 1)
+                if rock and run is not None and run[1] == xa:
+                    run[1] = xb
+                elif rock:
+                    run = [xa, xb]; faces.append((y0, run))
+        return sorted(faces, key=lambda q: q[0])
 
     # ---- walls, doors and everything that stands, after the bake
     def bake(self):
@@ -539,11 +557,12 @@ class Floor:
                 self._bake_shaped(rm, holes)
                 self._mark(rm)
                 continue
+            before = self._before(rm, NW)
             shown = [self.door_x(l) for l in holes if l["kind"] not in SECRET]
             hidden = [self.door_x(l) for l in holes if l["kind"] in SECRET] + [rm.ox + b["x"] for b in self.burrows if b["rm"] is rm]
-            m.set_into_ground(self.wall_model(rm, rm.w / 16.0, [(x - rm.ox) / 16.0 for x in shown], clear=[(x - rm.ox) / 16.0 for x in hidden]), rm.ox, rm.oy + NW)
+            m.set_into_ground(self._stairs_in(self.wall_model(rm, rm.w / 16.0, [(x - rm.ox) / 16.0 for x in shown], clear=[(x - rm.ox) / 16.0 for x in hidden]), rm, rm.ox), rm.ox, rm.oy + NW)
             rm._faces.append((rm.ox, rm.oy + NW, rm.w, shown))
-            G.cobweb(g, rm.ox + EW + 2, rm.oy + NW + 4); G.cobweb(g, rm.ox + rm.w - EW - 3, rm.oy + NW + 4, flip=True)
+            self._ends(rm, NW, (EW, rm.w - EW), (0, rm.w), before)
             # the north wall, solid but for its doorways (a stair is climbed to its foot, not walked through)
             x = rm.ox
             for l in sorted(holes, key=self.door_x):
@@ -569,6 +588,10 @@ class Floor:
                     y = gy + SIDE1
                 m.solid(x0, y, x0 + EW, rm.oy + rm.h)
             self._mark(rm)
+        for l in self.links:
+            self._through(l)
+        for l in self.links:
+            self._cut(l)
         for i, l in enumerate(self.links):
             self._door(i, l)
         for pf in self.platforms:
@@ -577,8 +600,47 @@ class Floor:
             X, Y = b["rm"].p(b["x"], NW)
             m.model("burrow_mouth", burrow_mouth(), X, Y + 1, box=None, shadow=False, lights=False)
             m.marker("warp", X - 8, Y - 8, w=16, h=8, id="burrow", text=b["to"])
+            self._hole(X - 11, Y - 13, X + 11, Y + 4, "up")
             m.spawn(b["name"], X, Y + 12, "down")
         return g
+
+    # ---- the corners of a room, and the doorways in the walls that lean away from us (room4.py)
+    def _before(self, rm, y0):
+        a, n = self.m.ground.a, self.m.ground_n
+        y = rm.oy + y0 - NW
+        above = (a[y - 1, rm.ox:rm.ox + rm.w].copy(), n[y - 1, rm.ox:rm.ox + rm.w].copy()) if y > 0 else None      # (the row the wall's own outline is drawn on)
+        return a[max(0, y):y + NW + 3, rm.ox:rm.ox + rm.w].copy(), n[max(0, y):y + NW + 3, rm.ox:rm.ox + rm.w].copy(), rm.ox, above
+
+    def _ends(self, rm, y0, ends, drawn, before):
+        """The two ends of the north wall that has its foot at y0: at a corner of the room it widens as it goes up; where the rock comes out into the room it narrows."""
+        look = self.look4(rm)
+        for side, x, mirror in ((-1, ends[0], drawn[0] == ends[0]), (1, ends[1] - 1, drawn[1] == ends[1])):
+            out = not (rm.floor and self._covered(rm, x + side, y0 - 1))
+            room4.corner(self, rm.ox + x, rm.oy + y0, side, out, before, look, mirror, NW)
+
+    def _cut(self, l):
+        """A doorway through a west, east or south wall, painted into it."""
+        if l["kind"] in SECRET or l["kind"] == 'wall' or not self.four:
+            return
+        if l["side"] == 'n':
+            upper, lower = self.cells.get((l["c"], l["r"] - 1)), self.cells.get((l["c"], l["r"]))
+            if upper is None:
+                return
+            y = l["r"] * CH
+            self._put4(*room4.doorway(self.look4(upper), DOOR, 's', upper._sd, out=lower is None), self.door_x(l) - DOOR // 2 - room4.JAMB, y - SW)
+        else:
+            bx, gy = l["c"] * CW, l["r"] * CH
+            east, west = self.cells.get((l["c"], l["r"])), self.cells.get((l["c"] - 1, l["r"]))
+            if west is not None and east is not None:
+                self._put4(*room4.doorway(self.look4(west), SIDE1 - SIDE0, 'e', west._sd), bx - EW, gy + SIDE0 - room4.JAMB)
+                self._put4(*room4.doorway(self.look4(east), SIDE1 - SIDE0, 'w', east._sd), bx, gy + SIDE0 - room4.JAMB)
+
+    def _put4(self, rgba, nm, x, y):
+        a, n = self.m.ground.a, self.m.ground_n
+        h, w = rgba.shape[:2]
+        on = rgba[..., 3] > 0
+        a[y:y + h, x:x + w][on] = rgba[on]
+        n[y:y + h, x:x + w][on] = nm[on]
 
     def _mark(self, rm):
         opts = (rm.opts + " secret").strip() if rm.secret else rm.opts
@@ -589,31 +651,19 @@ class Floor:
         where rock stands north of floor (its doorways, where that stretch is the room's own north
         wall), and everything that is not floor or a doorway made solid."""
         m = self.m
-        faces = []
-        for (x0, y0, x1, y1) in rm.floor:
-            # the parts of this rectangle's top edge that have rock above them
-            xs = [x0, x1]
-            for (a0, b0, a1, b1) in rm.floor:
-                if b0 <= y0 - 1 < b1:
-                    xs += [max(x0, min(x1, a0)), max(x0, min(x1, a1))]
-            xs = sorted(set(xs))
-            run = None
-            for xa, xb in zip(xs, xs[1:]):
-                rock = not self._covered(rm, (xa + xb) // 2, y0 - 1)
-                if rock and run is not None and run[1] == xa:
-                    run[1] = xb
-                elif rock:
-                    run = [xa, xb]; faces.append((y0, run))
-        for y0, (xa, xb) in sorted(faces, key=lambda q: q[0]):
+        for y0, (xa, xb) in self.face_runs(rm):
             if xb - xa < 8:
                 continue
+            ends = (xa, xb)
             if xa <= EW: xa = 0
             if xb >= rm.w - EW: xb = rm.w
             here = [l for l in holes if y0 <= NW and xa <= self.door_x(l) - rm.ox <= xb]
             shown = [self.door_x(l) for l in here if l["kind"] not in SECRET]
             hidden = [self.door_x(l) for l in here if l["kind"] in SECRET]
-            m.set_into_ground(self.wall_model(rm, (xb - xa) / 16.0, [(x - rm.ox - xa) / 16.0 for x in shown],
-                                              clear=[(x - rm.ox - xa) / 16.0 for x in hidden]), rm.ox + xa, rm.oy + y0)
+            wall_ = self.wall_model(rm, (xb - xa) / 16.0, [(x - rm.ox - xa) / 16.0 for x in shown], clear=[(x - rm.ox - xa) / 16.0 for x in hidden])
+            before = self._before(rm, y0)
+            m.set_into_ground(self._stairs_in(wall_, rm, rm.ox + xa) if y0 <= NW else wall_, rm.ox + xa, rm.oy + y0)
+            self._ends(rm, y0, ends, (xa, xb), before)
             rm._faces.append((rm.ox + xa, rm.oy + y0, xb - xa, shown))
             for l in holes:
                 if y0 <= NW and xa <= self.door_x(l) - rm.ox <= xb:
@@ -657,11 +707,13 @@ class Floor:
         for (a, b), y_from in open_runs.items():
             m.solid(rm.ox + a, rm.oy + y_from, rm.ox + b, rm.oy + rm.h)
 
-    def _overlay(self, key, x0, y0, x1, y1, base_y):
+    def _overlay(self, key, x0, y0, x1, y1, base_y, clear=()):
         """What stands over a doorway (its lintel, the wall top beside a side door) as a prop of its
         own, cut from the ground picture, so Azar passes under it."""
         m = self.m
         crop = m.ground.a[y0:y1, x0:x1].copy()
+        for (a0, b0, a1, b1) in clear:                  # (what is open in it: he is seen there)
+            crop[b0 - y0:b1 - y0, a0 - x0:a1 - x0] = 0
 
         def draw(cv, ax, ay, fi):
             cv.a[0:y1 - y0, 0:x1 - x0] = crop
@@ -670,6 +722,49 @@ class Floor:
         from PIL import Image
         Image.fromarray(m.ground_n[y0:y1, x0:x1].copy()).save(f"{mapkit.RES}/Objects/{key}_lin.png")
         o["n"] = 1
+
+    def _stairs_in(self, model, rm, X):
+        """In every opening of a room's north wall that is a stair's: the flight, going on up into the dark. X: where the wall begins on the map."""
+        for l in self._north(rm):
+            if l["kind"] in ('stairs', 'out') and self.cells.get((l["c"], l["r"] - 1)) is None:
+                gates.stair_up(model, (self.door_x(l) - X) / 16.0, -0.214, DW, DH)
+        return model
+
+    def _through(self, l):
+        """What is seen in the opening of a north wall: a flight going on up into the dark, or the floor going on through."""
+        if l["side"] != 'n' or l["kind"] in SECRET or l["kind"] == 'wall':
+            return
+        dx, foot = self.door_x(l), l["r"] * CH + NW
+        lower, upper = self.cells.get((l["c"], l["r"])), self.cells.get((l["c"], l["r"] - 1))
+        if lower is None:
+            return
+        if upper is None:
+            return                      # (a stair: it is in the wall's own picture, _stairs_in)
+        a, n = self.m.ground.a, self.m.ground_n
+        # (its frame stands three pixels out from the wall, so its opening is three lower on the picture than the wall's own foot)
+        end = foot + 3; top, x0, x1 = end - int(round(DH * 16)), dx - DOOR // 2, dx + DOOR // 2
+        for y in range(top, end):
+            src = end + 2 + (end - 1 - y) % 26                        # the floor in front of it, carried on
+            k = (end - 1 - y) / float(end - 1 - top)                   # 0 at the sill, 1 under the lintel
+            f = np.full(x1 - x0, 0.90 - 0.52 * k)
+            edge = np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1])
+            f = f * np.clip(0.55 + edge * 0.15, 0, 1)
+            if y > end - 4: f = f * 1.12                               # the sill, worn and a little lighter
+            cool = np.array([0.94, 0.95, 1.06])
+            a[y, x0:x1, :3] = np.clip(a[src, x0:x1, :3].astype(float) * f[:, None] * cool, 0, 255).astype(np.uint8)
+            a[y, x0:x1, 3] = 255
+            if n is not None: n[y, x0:x1] = n[src, x0:x1]
+        g = self.g
+        # (a joint across it where the wall is, the colour of whatever lies there)
+        a[end - 1, x0:x1, :3] = (a[end + 2, x0:x1, :3] * 0.72).astype(np.uint8)
+        for y in (end, end + 1):                                      # (and the line that runs along the foot of the wall stops at the doorway)
+            a[y, x0:x1] = a[end + 2, x0:x1]
+            if n is not None: n[y, x0:x1] = n[end + 2, x0:x1]
+
+    def _hole(self, x0, y0, x1, y1, who, **kw):
+        """Tell the game where an opening is on the picture: its left, its lintel, its right, its foot."""
+        d = {"kind": "doorway", "x": int(x0), "y": int(y0), "w": int(x1 - x0), "h": int(y1 - y0), "who": who}
+        d.update(kw); self.m.markers.append(d)
 
     def _door(self, i, l):
         m = self.m
@@ -682,11 +777,10 @@ class Floor:
             if kind == 'stairs' or kind == 'out':
                 if lower is not None and upper is None:
                     # up the steps into the doorway
-                    run = 32 / 16.0
-                    rise = min(1.25, run * 0.42)
-                    m.set_into_ground(town.steps(2.5, n=6, rise=rise, run=run - rise), dx - 20, y + NW + 32)
+                    m.set_into_ground(gates.flight(2.5, 6, cheek=self.cheek), dx - 20, y + NW + 32)
                     m.exit(dx - 16, y + NW - 4, dx + 16, y + NW + 10, l["to"], l["spawn"], need=l.get("need"))
                     m.spawn(l["name"], dx, y + NW + 44, "down")
+                    self._hole(dx - 20, y + NW + 3 - int(round(DH * 16)), dx + 20, y + NW + 3, "up", id="stair")
                     if l.get("door") == 'sun':
                         # the king's own door: a bronze sun that only the story opens (a 'gate', by its id)
                         m.model("sealdoor", town.bronze_door(2.5, 2.0, 'sun'), dx, y + NW + 34, box=(-20, -26, 20, 0), kind="gate", data={"id": uid})
@@ -700,14 +794,16 @@ class Floor:
                                 dx, y + NW + 34, box=(-20, -26, 20, 0), kind="bigdoor" if dk == 'big' else "lockdoor", data={"id": uid})
                 elif upper is not None and lower is None:
                     # down through the gap in the south wall
-                    self._steps_down(dx, y)
+                    self._steps_down(l, dx, y)
                     m.exit(dx - 20, y - 8, dx + 20, y, l["to"], l["spawn"], need=l.get("need"))
+                    self._hole(dx - 20, y - SW, dx + 20, y, "down")
                     m.spawn(l["name"], dx, y - 26, "up")
                 return
             if lower is None or upper is None:
                 return
             # the lintel hangs over whoever walks through
-            self._overlay(f"{self.name}_lintel_{i}", dx - 26, y, dx + 26, y + NW - 33, y + NW)
+            # (and over his head on the other side of it, the lintel of the south wall he goes under and its rim)
+            self._overlay(f"{self.name}_lintel_{i}", dx - 26, y - SW + room4.OPEN if self.four else y, dx + 26, y + NW - 30, y + NW)
             if kind in SECRET:
                 self._secret_n(i, l, lower, upper, uid)
             elif kind == 'lock' or kind == 'big':
@@ -715,7 +811,7 @@ class Floor:
                 # (a doorway's door is taller than the ones at the foot of a stair: its own name, its own picture)
                 m.model("bigdoor_n" if big else "lockdoor_n", town.bronze_door(2.5, 2.1, 'bull' if big else 'lock'), dx, y + NW + 3,
                         box=(-20, -8, 20, 0), kind="bigdoor" if big else "lockdoor", data={"id": uid})
-                m.model("lowdoor", low_door(), dx, y - 2, box=(-20, -12, 20, 0), kind="bigdoor" if big else "lockdoor", data={"id": uid})
+                self._shut4(f"{self.style}_lowbig" if big else f"{self.style}_lowdoor", 's', dx, y, 'big' if big else 'lock', "bigdoor" if big else "lockdoor", {"id": uid})
             elif kind == 'bars':
                 data = {"id": uid, "text": l.get("when", ""), "who": l.get("opts", "")}
                 if l.get("say"):
@@ -725,46 +821,52 @@ class Floor:
                 if far:
                     # 'far': what the grille on the upper room's side answers to, when it is not the same thing
                     data = {"id": far["id"], "text": far.get("when", ""), "who": far.get("opts", "")}
-                m.model("bars_gap", town.bars(2.5, 1.2), dx, y - 3, box=(-20, -11, 20, 0), kind="bars", data=data)
+                if self.four: self._shut4("bars_gap", 's', dx, y, None, "bars", data)
+                else: m.model("bars_deck", town.bars(2.5, 1.2), dx, y - 3, box=(-20, -11, 20, 0), kind="bars", data=data)
         else:
             bx, gy = l["c"] * CW, l["r"] * CH
             if self.cells.get((l["c"], l["r"])) is None or self.cells.get((l["c"] - 1, l["r"])) is None:
                 return
-            self._overlay(f"{self.name}_jamb_{i}", bx - EW, gy + SIDE0 - 18, bx + EW, gy + SIDE0, gy + SIDE1 + 2)
+            # what hangs over whoever goes through: the lintels and the rims of the two walls, and north of the way the wall he is inside of
+            self._overlay(f"{self.name}_jamb_{i}", bx - EW, gy + SIDE0 - 30, bx + EW, gy + SIDE1, gy + SIDE1 + 2,
+                          clear=((bx - EW, gy + SIDE0, bx - EW + room4.OPEN, gy + SIDE1), (bx + EW - room4.OPEN, gy + SIDE0, bx + EW, gy + SIDE1)))
             if kind in SECRET:
                 self._secret_w(i, l, uid)
             elif kind == 'lock':
-                # a grille with a lock in it across the way through: a small key, and it is a doorway again
-                m.model("bars_ns", bars_ns(2.0, 1.4), bx - EW + 3, gy + SIDE1, box=(-3, -(SIDE1 - SIDE0), 3, 0), kind="lockdoor", data={"id": uid})
+                # a door with a lock in it across the way through, on either side: a small key, and it is a doorway again
+                self._shut4(f"{self.style}_lock_e", 'e', bx, gy, 'lock', "lockdoor", {"id": uid})
+                self._shut4(f"{self.style}_lock_w", 'w', bx, gy, 'lock', "lockdoor", {"id": uid})
             elif kind == 'bars':
                 data = {"id": uid, "text": l.get("when", ""), "who": l.get("opts", "")}
                 if l.get("say"):
                     data["say"] = l["say"]
                 # 'far': what the grille at the west end answers to, when it is not the same thing
                 far = dict(l["far"]) if l.get("far") else None
-                for sx in (bx - EW + 3, bx + EW - 3):
+                for wall_ in 'ew':                      # (the west room's east wall, then the east room's west wall)
                     dd = data
-                    if far and sx < bx:
+                    if far and wall_ == 'e':
                         dd = {"id": far["id"], "text": far.get("when", ""), "who": far.get("opts", "")}
-                    m.model("bars_ns", bars_ns(2.0, 1.4), sx, gy + SIDE1, box=(-3, -(SIDE1 - SIDE0), 3, 0), kind="bars", data=dd)
+                    self._shut4("bars_" + wall_, wall_, bx, gy, None, "bars", dd)
 
-    def _steps_down(self, dx, y):
-        """Steps going out of sight through a south gap: down to the yard from the temple, up to the
-        night from anything dug into a hill."""
-        g = self.g
-        if self.style == 'temple':
-            lime = R['lime']; gd = R['gold']
-            edge, tread, deep, far, side0, side1, side2 = lime[3], lime[2], lime[1], (14, 10, 24, 255), gd[3], gd[4], gd[2]
+    def _shut4(self, key, side, x, y, lock, kind, data):
+        """What shuts a doorway in one of the three walls: a grille (lock None) or a door. side 's': x its middle, y the edge of the room;
+        'e' / 'w': x the edge between the two rooms, y the top of the cell."""
+        n = SIDE1 - SIDE0
+        a, nm = room4.grille(DOOR if side == 's' else n, side, lock)
+        if lock:
+            for k, (b, bn) in enumerate(room4.leaves(DOOR if side == 's' else n, side, lock)):
+                Image.fromarray(b).save(f"{mapkit.RES}/Objects/{key}_o{k + 1}.png"); Image.fromarray(bn).save(f"{mapkit.RES}/Objects/{key}_o{k + 1}_lin.png")
+        if side == 's':
+            self._raw(key, a, nm, x, y - SW + room4.OPEN, DOOR // 2, room4.OPEN, kind=kind, data=data, box=(-DOOR // 2, -room4.OPEN - 4, DOOR // 2, 2))
+        elif side == 'e':
+            self._raw(key, a, nm, x - EW, y + SIDE1, 0, n, kind=kind, data=data, box=(-2, -n, room4.OPEN + 1, 0))
         else:
-            # worn stone, and moonlight coming down it from outside
-            edge, tread, deep, far = (150, 150, 178, 255), (96, 92, 118, 255), (62, 58, 80, 255), (120, 124, 160, 255)
-            side0, side1, side2 = (60, 52, 66, 255), (84, 72, 84, 255), (40, 34, 46, 255)
-        for k in range(y - SW, y):
-            t = (k - (y - SW)) / SW
-            c = edge if (k - (y - SW)) % 4 == 0 else tread if t < 0.45 else deep if t < 0.8 else far
-            g.hline(dx - 18, dx + 17, k, c)
-        for sx in (dx - 20, dx + 18):
-            g.vline(sx, y - SW, y - 1, side0); g.vline(sx + 1, y - SW, y - 1, side1 if sx < dx else side2)
+            self._raw(key, a, nm, x + EW, y + SIDE1, room4.OPEN, n, kind=kind, data=data, box=(-room4.OPEN - 1, -n, 2, 0))
+
+    def _steps_down(self, l, dx, y):
+        """The way out in a south wall: out of a house over its sill into the street; out of a temple or a hill, by its steps."""
+        down = l["kind"] == 'stairs' and not hasattr(self, 'outside')            # (to another floor of the same place)
+        gates.way_out(self.m, dx, y, SW, ('down_pale' if self.style == 'temple' else 'down') if down else self.outside if hasattr(self, 'outside') else 'yard' if self.style == 'temple' else 'night')
 
     # ---- ways the wall does not show
     def _raw(self, key, rgba, nm, x, y, px, py, layer=0, kind=None, data=None, box=None):
@@ -820,13 +922,15 @@ class Floor:
         c0 = d.ax + (dx - X) - 26
         self._raw(f"{self.name}_way_{i}", d.rgba[:, c0:c0 + 52].copy(), d.normal[:, c0:c0 + 52].copy(), dx - 26, y, 0, d.ay - NW,
                   layer=layer, kind=show, data={"id": uid})
-        # ...and the same doorway from the room above: its floor, across the top of that room's south wall
-        rgba, nm = self._sill(DOOR, SW, upper._sd)
-        self._raw(f"{self.name}_way_{i}_s", rgba, nm, dx - DOOR // 2, y - SW, 0, 0, layer=layer, kind=show, data={"id": uid})
+        # ...and the same doorway from the room above, in that room's south wall
+        rgba, nm = room4.doorway(self.look4(upper), DOOR, 's', upper._sd)
+        self._raw(f"{self.name}_way_{i}_s", rgba, nm, dx - DOOR // 2 - room4.JAMB, y - SW, 0, 0, layer=layer, kind=show, data={"id": uid})
+        rgba = rgba.copy(); rgba[:room4.OPEN, room4.JAMB:room4.JAMB + DOOR] = 0        # (and what of it is over his head, over what hangs there: _overlay)
+        self._raw(f"{self.name}_way_{i}_t", rgba, nm, dx - DOOR // 2 - room4.JAMB, y + NW + 1, 0, SW + NW + 1, layer=layer, kind=show, data={"id": uid})
         if kind == 'crack':
             data = {"id": uid, "text": l.get("text", "")}
             m.model(f"{self.style}_crack_n", crack_face(self.seed), dx, y + NW + 1, box=(-20, -NW - 1, 20, -5), kind="crack", data=data, shadow=False, lights=False)
-            m.model(f"{self.style}_crack_s", crack_top(1.0, 'ns', self.seed), dx, y, box=(-20, -SW + 2, 20, 0), kind="crack", data=data, shadow=False, lights=False)
+            self._raw(f"{self.style}_crack_s", room4.cracks(DOOR, 's', self.seed), None, dx, y, DOOR // 2, SW, kind="crack", data=data, box=(-20, -SW + 2, 20, 0))
         else:
             m.solid(dx - 20, y - SW + 2, dx + 20, y + NW - 4, 1)
 
@@ -838,11 +942,18 @@ class Floor:
         bx, gy = l["c"] * CW, l["r"] * CH
         layer = 2 if kind == 'dream' else 0
         west = self.cells.get((l["c"] - 1, l["r"]))
-        rgba, nm = self._sill(2 * EW, SIDE1 - SIDE0, west._sd)
-        self._raw(f"{self.name}_way_{i}", rgba, nm, bx - EW, gy + SIDE0, 0, 0, layer=layer, kind=None if kind == 'dream' else "breach", data={"id": uid})
+        n = SIDE1 - SIDE0 + 2 * room4.JAMB
+        rgba = np.zeros((n, 2 * EW, 4), np.uint8); nm = np.zeros((n, 2 * EW, 4), np.uint8); nm[:] = (128, 128, 255, 1)
+        rgba[:, :EW], nm[:, :EW] = room4.doorway(self.look4(west), SIDE1 - SIDE0, 'e', west._sd)
+        rgba[:, EW:], nm[:, EW:] = room4.doorway(self.look4(self.cells[(l["c"], l["r"])]), SIDE1 - SIDE0, 'w', self.cells[(l["c"], l["r"])]._sd)
+        show = None if kind == 'dream' else "breach"
+        self._raw(f"{self.name}_way_{i}", rgba, nm, bx - EW, gy + SIDE0 - room4.JAMB, 0, 0, layer=layer, kind=show, data={"id": uid})
+        rgba = rgba.copy(); J = room4.JAMB                                             # (and what of it is over his head, over what hangs there: _overlay)
+        rgba[J:n - J, :room4.OPEN] = 0; rgba[J:n - J, 2 * EW - room4.OPEN:] = 0
+        self._raw(f"{self.name}_way_{i}_t", rgba, nm, bx - EW, gy + SIDE1 + 3, 0, SIDE1 - SIDE0 + J + 3, layer=layer, kind=show, data={"id": uid})
         if kind == 'crack':
-            m.model(f"{self.style}_crack_w", crack_top(1.0, 'ew', self.seed), bx, gy + SIDE1, box=(-EW, -(SIDE1 - SIDE0), EW, 0), kind="crack",
-                    data={"id": uid, "text": l.get("text", "")}, shadow=False, lights=False)
+            ck = np.concatenate((room4.cracks(SIDE1 - SIDE0, 'e', self.seed), room4.cracks(SIDE1 - SIDE0, 'w', self.seed)), axis=1)
+            self._raw(f"{self.style}_crack_w", ck, None, bx, gy + SIDE1, EW, SIDE1 - SIDE0, kind="crack", data={"id": uid, "text": l.get("text", "")}, box=(-EW, -(SIDE1 - SIDE0), EW, 0))
         else:
             m.solid(bx - EW, gy + SIDE0, bx + EW, gy + SIDE1, 1)
 
@@ -856,9 +967,10 @@ class Floor:
         data = {"id": uid, "text": when or "", "who": name}
         if say:
             data["say"] = say
-        self.m.prop(key, lambda cv, ax, ay, fi: stairwell(cv, w, d, self.style), X - w // 2, Y - d, size=(w, d), anchor=(0, 0), pad=0, kind="hatch", data=data)
+        self.m.prop(key, lambda cv, ax, ay, fi: gates.well(cv, w, d, self.style), X - w // 2, Y - d, size=(w, d), anchor=(0, 0), pad=0, kind="hatch", data=data)
         self.m.exit(X - w // 2 + 5, Y - d + 3, X + w // 2 - 5, Y - 6, to, spawn, need=f"open_{uid}" if when else None)
         self.m.spawn(name, X, Y + 9, "down")
+        self._hole(X - w // 2 + 2, Y - d + 2, X + w // 2 - 2, Y, "into", id="stair")
 
     def burrow(self, rm, x, name, to):
         """A hole dug through the foot of a room's north wall, x pixels from its west side (say so before
@@ -874,6 +986,7 @@ class Floor:
         # it lies on the floor: whoever stands by it is drawn over it
         o["y"] -= 14; o["py"] -= 14
         self.m.marker("warp", X - 6, Y - 6, w=12, h=8, id="burrow", text=to)
+        self._hole(X - 7, Y - 5, X + 7, Y + 4, "into")
         self.m.spawn(name, X, Y + 12, "down")
 
     def drop(self, rm, x0, y0, x1, y1, to, spawn, seed=5, glow=(1.0, 0.72, 0.4), **pit):

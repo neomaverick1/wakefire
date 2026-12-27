@@ -101,6 +101,18 @@ namespace Wakefire
             return s;
         }
 
+        /// <summary>Is there a picture of this name? (Asked before it is asked for: a missing one is a fault everywhere else.)</summary>
+        public static bool HasSprite(string name)
+        {
+            if (known.TryGetValue(name, out var yes)) return yes;
+            return known[name] = Resources.Load<Texture2D>("Objects/" + name);
+        }
+        static readonly Dictionary<string, bool> known = new Dictionary<string, bool>();
+
+        float born;
+        /// <summary>It has been there long enough for somebody to have seen it as it is.</summary>
+        public static bool Settled => Current && Time.time - Current.born > 0.3f;
+
         public static Map Load(string name)
         {
             if (Current) Destroy(Current.gameObject);
@@ -114,6 +126,7 @@ namespace Wakefire
 
         void Build(string name)
         {
+            born = Time.time;
             data = JsonUtility.FromJson<MapJson>(Resources.Load<TextAsset>("Maps/" + name).text);
             bounds = new Rect(0, -data.h / 16f, data.w / 16f, data.h / 16f);
             if (data.surface != null) foreach (var row in data.surface) if (row.IndexOf('a') >= 0) { water = true; break; }
@@ -403,6 +416,16 @@ namespace Wakefire
             sr.sprite = frames[0];
         }
 
+        /// <summary>One of its pictures, and it stays on that one.</summary>
+        public void ShowFrame(int i)
+        {
+            var f = data.frames;
+            if (f == null || f.Length == 0) return;
+            frames = null;
+            i = Mathf.Clamp(i, 0, f.Length - 1);
+            sr.sprite = Map.GetSprite(f[i], data.px, data.py);
+        }
+
         public void SetSprite(string name, int px, int py)
         {
             frames = null;
@@ -422,9 +445,60 @@ namespace Wakefire
         public void Bar(bool on)
         {
             if (!barKnown) { barKnown = true; if (solid != null) barRect = solid.r; }
-            sr.enabled = on;
+            if (on != (Leaves ? slid < 0.5f : sr.enabled) || sliding != null) Slide(on);
             if (on && solid == null && barRect.width > 0) solid = Solids.Add(barRect, (WorldLayer)data.layer, this);
             else if (!on && solid != null) { Solids.Remove(solid); solid = null; }
+        }
+
+        Coroutine sliding;
+        float slid;                 // 0 down and shut, 1 out of the way
+        /// <summary>Not a grille but a pair of doors: it turns on its hinges, and stands there open (Art/pixel/gates.py, open_pictures).</summary>
+        bool Leaves { get { if (leaves == 0) leaves = Map.HasSprite(data.s + "_o4") ? 2 : 1; return leaves == 2; } }
+        int leaves;
+        static MaterialPropertyBlock cut;
+        static readonly int CutId = Shader.PropertyToID("_Cut");
+
+        /// <summary>A grille does not come and go: in a doorway it goes up behind the lintel, and out on the floor it goes down into its slot.
+        /// (Whoever put it there before anybody could see it has it where it belongs at once.)</summary>
+        void Slide(bool on)
+        {
+            if (sliding != null) { StopCoroutine(sliding); sliding = null; }
+            bool seen = Kind == "bars" && Time.timeSinceLevelLoad > 1f && Map.Settled && sr.isVisible;
+            if (!seen) { slid = on ? 0 : 1; sr.enabled = on || Leaves; At(slid); return; }
+            // (the door of a house does not sink into its step: what held it shut is gone, and the door that hangs there goes in)
+            if (Player.HouseDoor(this)) { slid = on ? 0 : 1; sr.enabled = on; At(0); if (!on) StreetDoor.Hold(basePos, 1.6f); return; }
+            sr.enabled = true;
+            sliding = StartCoroutine(Sliding(on));
+        }
+
+        System.Collections.IEnumerator Sliding(bool on)
+        {
+            float to = on ? 0f : 1f;
+            while (!Mathf.Approximately(slid, to))
+            {
+                slid = Mathf.MoveTowards(slid, to, Time.deltaTime * (on ? 5.5f : Leaves ? 1.9f : 2.6f));
+                At(slid);
+                yield return null;
+            }
+            sr.enabled = on || Leaves;
+            At(on ? 0 : 1);
+            sliding = null;
+        }
+
+        void At(float k)
+        {
+            if (Leaves) { SetSprite(k < 0.02f ? data.s : data.s + "_o" + Mathf.Clamp(Mathf.CeilToInt(k * 4f), 1, 4), data.px, data.py); return; }
+            // in one of the three walls that lean away from us it goes up as well: out from the room, and under the lintel (Art/pixel/room4.py)
+            var lean = data.s == "bars_gap" ? Vector2.down : data.s == "bars_e" ? Vector2.right : data.s == "bars_w" ? Vector2.left : Vector2.zero;
+            if (lean != Vector2.zero) { transform.position = basePos + lean * (Mathf.Round(k * 9f) / 16f); return; }
+            float tall = data.py / 16f, low = basePos.y - (data.h - data.py) / 16f;
+            bool up = data.s == "bars_door";
+            float by = Mathf.Round(k * tall * 16f) / 16f * (up ? 1f : -1f);
+            transform.position = new Vector3(basePos.x, basePos.y + by, 0);
+            if (cut == null) cut = new MaterialPropertyBlock();
+            sr.GetPropertyBlock(cut);
+            cut.SetVector(CutId, k > 0.001f ? new Vector4(low, basePos.y + tall, 0, 0) : Vector4.zero);
+            sr.SetPropertyBlock(cut);
         }
 
         /// <summary>Light a brazier with the Wakefire.</summary>

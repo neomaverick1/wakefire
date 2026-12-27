@@ -8,6 +8,7 @@ from forge import Model, Mat, M, RAMPS, m_brick, m_ashlar, m_mottle, m_planks, m
 import town
 from town import Mats, PX, rnd, merlons, parapet, stairs, m_niches, m_cuneiform
 import houses
+import gates
 from houses import Building, shell, big_door, trapdoor
 import necro
 
@@ -77,18 +78,16 @@ def vault(m, xa, xb, ya, yb, z, rise, mat, gable, rim):
 
 
 def door(m, mt, x, w=0.9, h=1.5, glow=True, ajar=0.34):
-    """The door of a house of the dead: a frame of dressed stone, and if somebody is home, the light they keep."""
+    """The door of a house of the dead: a frame of dressed stone, a floor of flags behind it, and if somebody is home, the light they keep."""
+    import gates
     fr = M('stone', 4.3, m_mottle(7, 0.3))
-    m.part(); m.box(x - w / 2 - 0.16, -0.08, 0, x - w / 2, 0, h + 0.08, fr)
-    m.box(x + w / 2, -0.08, 0, x + w / 2 + 0.16, 0, h + 0.08, fr)
-    m.part(); m.box(x - w / 2 - 0.24, -0.1, h + 0.08, x + w / 2 + 0.24, 0, h + 0.26, M('stone', 4.8))
-    m.part(); m.quad((x - w / 2, -0.02, 0), (x + w / 2, -0.02, 0), (x + w / 2, -0.02, h + 0.08), (x - w / 2, -0.02, h + 0.08), mt.dark)
-    if glow:
-        m.part(); m.quad((x - w / 2, -0.03, 0), (x + w / 2, -0.03, 0), (x + w / 2, -0.03, h * 0.55), (x - w / 2, -0.03, h * 0.55), Mat(RAMPS['ghost'], 1.6, glow=True))
-        m.light(x, -0.4, 0.8, 2.4, GHOST, 0.45)
-    if ajar:
-        m.part(); m.quad((x - w / 2, -0.05, 0), (x - w / 2 + w * ajar, -0.05, 0), (x - w / 2 + w * ajar, -0.05, h), (x - w / 2, -0.05, h), M('cedar', 3.6, m_planks(3, 'v', knots=False)))
-    m.part(); m.box(x - w / 2 - 0.2, -0.36, 0, x + w / 2 + 0.2, 0, 2 * PX, M('stone', 4.7, m_mottle(6, 0.25)))
+    m.part(); m.box(x - w / 2 - 0.16, -0.12, 0, x - w / 2, 0, h + 0.08, fr)
+    m.box(x + w / 2, -0.12, 0, x + w / 2 + 0.16, 0, h + 0.08, fr)
+    gates.opening(m, x, 0, w, h, 'flags', 'dead' if glow else False, seed=int(abs(x) * 9) + 2, stone=M('stone', 4.6, m_mottle(6, 0.3)))
+    m.part(); m.quad((x - w / 2, -0.058, h - 1.6 * PX), (x + w / 2, -0.058, h - 1.6 * PX), (x + w / 2, -0.058, h), (x - w / 2, -0.058, h), M('dark', 1.2))
+    m.part(); m.box(x - w / 2 - 0.24, -0.15, h, x + w / 2 + 0.24, 0, h + 0.24, M('stone', 4.8))
+    gates.way(m, x, 0, w, h, look='cedar', tone=3.7, lit='dead' if glow else False)
+    m.part(); m.box(x - w / 2 - 0.2, -0.40, 0, x + w / 2 + 0.2, 0, 2 * PX, M('stone', 4.7, m_mottle(6, 0.25)))
 
 
 def slit(m, mt, x, z, w=0.16, h=0.5, lit=True):
@@ -274,7 +273,7 @@ def pillow():
     for sx in (-0.62, 0.62):
         m.part(); m.box(sx - 0.1, -0.1, 0, sx + 0.1, 0.34, 1.58, M('stone', 4.3, m_mottle(7, 0.3)), top=M('stone', 4.8))
     m.part(); m.box(-0.78, -0.12, 1.58, 0.78, 0.34, 1.78, M('stone', 4.8, m_cuneiform(4)), top=M('stone', 5.0))
-    m.part(); m.quad((-0.52, -0.02, 0), (0.52, -0.02, 0), (0.52, -0.02, 1.58), (-0.52, -0.02, 1.58), mt.dark)
+    gates.opening(m, 0, 0, 1.04, 1.54, 'tiles', 'dead', rug=True, seed=11, stone=M('stone', 4.6, m_mottle(6, 0.3))); gates.way(m, 0, 0, 1.04, 1.54, look='cedar', tone=3.9, lit='dead')
     m.part(); m.box(-0.72, -0.42, 0, 0.72, 0, 2 * PX, M('stone', 4.7, m_mottle(6, 0.25)))
     # (it is round: what the map is told is the part of it that meets the street, and then the rest of the drum, stepping back)
     up = r * 2 + h + 1.75

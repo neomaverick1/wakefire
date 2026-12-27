@@ -7,6 +7,7 @@ sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
 from px import Canvas
 import town
+import gates
 import necro
 import kit
 import hkit
@@ -123,6 +124,9 @@ def build():
     m.solid(HILL - 14, 0, HILL + 14, 12); m.solid(CRYPT - 12, 0, CRYPT + 12, 12)
     # the gate of the Hill of Sleepers, in the rock: shut until someone comes with the temple's key
     m.model("hill_gate", necro.hill_gate(False), HILL, 30, box=(-14, -6, 14, 0), kind="gate", data={"id": "hill_gate"}, shadow=False)
+    c = m.sprite_cache["hill_gate"]
+    for k, a in enumerate((24, 46, 66)):            # (the same gate on its way open: the game shows them one after another)
+        gates.same_frame(m, f"hill_gate_o{k + 1}", necro.hill_gate(False, a), c)
     m.model("hill_gate_open", necro.hill_gate(True), -100, -100, box=None, lights=False, shadow=False)
     kit.spirit_lamp(m, HILL - 30, 44, light=3.0); kit.spirit_lamp(m, HILL + 30, 44, light=3.0)
     # the way down to the Crypt of the First Watch, in the rock behind the altar
@@ -178,7 +182,9 @@ def build():
     m.spawn("hill", HILL, 52, "down")
     m.spawn("crypt", CRYPT, 46, "down")
     m.exit(CRYPT - 10, 14, CRYPT + 10, 26, "crypt", "south")
+    m.markers.append({"kind": "doorway", "x": int(CRYPT - 11), "y": int(7), "w": 22, "h": 20, "who": "up", "id": "stair"})
     m.exit(HILL - 12, 14, HILL + 12, 27, "necro_road", "south", need="hill_gate")
+    m.markers.append({"kind": "doorway", "x": HILL - 13, "y": 2, "w": 26, "h": 26, "who": "up"})
     m.exit(W - 8, 296, W, 344, "lowtown", "west")
     m.solid(W - 4, 0, W, 296); m.solid(W - 4, 344, W, H); m.solid(0, 0, 4, H); m.solid(0, 0, W, 4); m.solid(0, H - 4, W, H)
     m.save()

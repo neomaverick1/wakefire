@@ -257,8 +257,9 @@ def zig_2():
     F.set(count, 'count_table', 156, 70, "What the city owes the temple, in clay tokens, sorted.^The small heap is sheep. The smaller one is goats.| The big one is promises.")
     F.set(count, 'offering', 262, 63, None, 0); F.set(count, 'seated', 74, 68)
     # (...and a third: a stair under the floor, which only shows itself when nobody is left to see who uses it)
-    F.hatch(count, 208, 186, "z2_hatch", "zig_1", "twelfth", "count_hatch", when="clear:count",
-            say="The second sentinel comes apart.^In the middle of the floor, a slab that has been pretending to be floor stops pretending.| "
+    # (well off the line from the door to the chest: whoever comes in with the stick held must not go straight down it)
+    F.hatch(count, 256, 152, "z2_hatch", "zig_1", "twelfth", "count_hatch", when="clear:count",
+            say="The second sentinel comes apart.^A little to one side of the middle, a slab that has been pretending to be floor stops pretending.| "
                 "A stair goes down. It is on no plan. Somebody counted very carefully who knew about it.")
     # the feed store: jars, moths, a sentinel, and a wall only the waking world keeps
     F.partition_ns(store, 280, 48, 208, layer=1)
@@ -424,5 +425,5 @@ def zig_hi():
 
 
 if __name__ == "__main__":
-    for w in sys.argv[1:] or ["zig_1"]:
+    for w in sys.argv[1:] or ["zig_1", "zig_2", "zig_hi"]:
         globals()[w]()

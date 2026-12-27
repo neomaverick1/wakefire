@@ -730,9 +730,13 @@ def harbour_fire(lit=False, frame=0, door=True):
     # the base: a square platform two courses high
     m.part(); m.box(-1.9, -0.4, 0, 1.9, 3.2, 0.36, M('stone', 3.8, m_ashlar(18, 6)), top=M('stone', 4.6, m_ashlar(18, 9, 5)))
     # the door, at the foot, facing us
-    m.part(); m.face([(-0.36, 0.36), (0.36, 0.36), (0.36, 1.5), (0.2, 1.72), (-0.2, 1.72), (-0.36, 1.5)], -0.06, M('dark', 0.9))
+    # (as high as a man with a crest on his helmet: he walks in at it)
+    m.part(); m.face([(-0.46, 0.36), (0.46, 0.36), (0.46, 1.98), (0.28, 2.24), (-0.28, 2.24), (-0.46, 1.98)], -0.06, M('dark', 0.9))
     if door:
-        m.part(); m.face([(-0.3, 0.36), (0.3, 0.36), (0.3, 1.46), (-0.3, 1.46)], -0.08, M('cedar', 3.4, m_planks(4, 'v')))
+        m.part(); m.face([(-0.39, 0.36), (0.39, 0.36), (0.39, 1.96), (-0.39, 1.96)], -0.08, M('cedar', 3.4, m_planks(4, 'v')))
+    else:
+        import gates                                     # (what is seen past the door when it is not shut)
+        m.push(at=(0, -0.05, 0.36)); gates.opening(m, 0, 0, 0.78, 1.62, 'flags', lit=lit, sill=0.16, spill=False); m.pop()
     # slit windows up the stair
     slits = ((0.6, 2.1), (-0.5, 2.9))
     m.part()

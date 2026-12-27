@@ -119,7 +119,7 @@ namespace Wakefire
             Sfx.Play("gate_open", 1f, 0f);
             PixelView.I.Shake(2, 0.6f);
             Set("hill_gate");
-            SwingOpen(gate, "hill_gate_open");
+            SwingOpen(gate, "hill_gate_open", 0.6f);
             Fx.Dust(gate.basePos + new Vector2(0, -0.2f), 8);
             yield return Wait(0.8f);
             yield return Narrate("Cold air comes down the steps. It smells of dust, lamp oil, and a very long wait.");
@@ -127,12 +127,30 @@ namespace Wakefire
         }
 
         /// <summary>A gate that stays where it is but stands open: its open picture, and no wall.</summary>
-        void SwingOpen(Prop gate, string openSprite)
+        /// <summary>slowly: he is standing there and sees it go (seconds from shut to open); otherwise it has been open since he was last here.</summary>
+        void SwingOpen(Prop gate, string openSprite, float slowly = 0)
         {
             if (!gate) return;
             if (gate.solid != null) { Solids.Remove(gate.solid); gate.solid = null; }
             foreach (var o in Map.Current.data.objects)
-                if (o.s == openSprite) { gate.data.px = o.px; gate.data.py = o.py; gate.SetSprite(o.s, o.px, o.py); }
+                if (o.s == openSprite)
+                {
+                    if (slowly > 0) StartCoroutine(Swinging(gate, o, slowly));
+                    else { gate.data.px = o.px; gate.data.py = o.py; gate.SetSprite(o.s, o.px, o.py); }
+                    return;
+                }
+        }
+
+        /// <summary>The two leaves of it go back, a picture at a time (gates.open_pictures), and it stands open.</summary>
+        IEnumerator Swinging(Prop gate, PropJson o, float seconds)
+        {
+            string shut = gate.data.s;
+            for (int k = 1; k <= 3 && gate && Map.HasSprite(shut + "_o" + k); k++)
+            {
+                gate.SetSprite(shut + "_o" + k, gate.data.px, gate.data.py);
+                yield return new WaitForSeconds(seconds / 3f);
+            }
+            if (gate) { gate.data.px = o.px; gate.data.py = o.py; gate.SetSprite(o.s, o.px, o.py); }
         }
 
         // ------------------------------------------------------------------ who is on the hill
@@ -499,7 +517,7 @@ namespace Wakefire
             PixelView.I.Shake(2, 2.2f);
             yield return Wait(1.6f);
             Set("king_door");
-            SwingOpen(door, "king_door_open");
+            SwingOpen(door, "king_door_open", 1.2f);
             Fx.Dust(door.basePos + new Vector2(-1.2f, 0.1f), 8);
             Fx.Dust(door.basePos + new Vector2(1.2f, 0.1f), 8);
             yield return Wait(1.0f);

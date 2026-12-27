@@ -18,7 +18,7 @@ BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
 # what each kind of dungeon is made of: the course round the floor (ramp, tone, length of a stone), the line on its
 # inner lip (ramp, tone), and what is behind it (what it is, ramp, how light it is where it starts, how far it can be seen)
 ROCK = {
-    'temple': {'cope': ('wall', 3.3, 22), 'lip': ('gold', 3.4), 'back': ('brick', 'brick', 2.5, 30)},
+    'temple': {'cope': ('wall', 3.3, 22), 'lip': ('gold', 3.4), 'back': None},
     'tomb': {'cope': ('flag', 3.1, 24), 'lip': ('gold', 3.1), 'back': ('rock', 'basalt', 3.9, 30)},
     'crypt': {'cope': ('flag', 2.7, 20), 'lip': ('flag', 4.2), 'back': ('rock', 'basalt', 3.7, 28)},
     'barrow': {'cope': ('tile', 3.2, 16), 'lip': ('pale', 2.9), 'back': ('earth', 'earth', 2.2, 26)},
@@ -118,6 +118,9 @@ def rock(T, rm, tops, gaps, style, seed):
     P.put(tp & (d <= 2) & (d > 1), lr, lt, 3.0)
     P.put(tp & (d <= 1), ramp, base - 1.3, 2.0)
     # and behind it what the room is cut out of, until it cannot be seen
+    if not k['back']:                         # (nothing: the dark, up to the back of its walls)
+        P.put(tp & (d > COPE), 'basalt', 0.0, 0.0)
+        return
     kind, bramp, b0, reach = k['back']
     back = tp & (d > COPE)
     far = (d - COPE) / float(reach)

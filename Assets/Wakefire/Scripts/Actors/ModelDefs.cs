@@ -248,6 +248,11 @@ namespace Wakefire
             chop.fps = 17f;
             d.Fit("roll", "Roll", 0.30f, 1.02f, fade: 0.05f);
             d.Own("push", "Push_Loop");
+            // hand over hand on a ladder, foot by foot on a stair: standing still, and all of it laid over that (Climb)
+            d.Own("climb", "Idle_Loop", fade: 0.14f).With(Climb.Hero);
+            // bent double, in at a hole that was not made for a man to walk through
+            d.Own("duck", "Crouch_Fwd_Loop", fade: 0.09f);
+            d.Own("stairs", "Idle_Loop", fade: 0.14f).With(Climb.Hero);
             d.Own("use", "Spell_Simple_Shoot", loop: false, fade: 0.06f);
             d.Own("block", "Idle_Shield_Loop", fade: 0.05f);
             d.Own("guard", "Idle_Shield_Loop", fade: 0.07f);

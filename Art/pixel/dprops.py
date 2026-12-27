@@ -149,9 +149,8 @@ def crypt_door():
     for sgn in (-1, 1):
         m.part(); m.box(min(sgn * 0.7, sgn * 1.06), 0.0, 0, max(sgn * 0.7, sgn * 1.06), 0.3, 1.34, st, top=M('sandstone', 4.7))
     m.part(); m.box(-1.16, -0.04, 1.24, 1.16, 0.3, 1.56, M('sandstone', 4.2, m_mottle(6, 0.3)), top=M('sandstone', 4.8))
-    m.part(); m.quad((-0.7, 0.16, 0), (0.7, 0.16, 0), (0.7, 0.16, 1.24), (-0.7, 0.16, 1.24), M('dark', 0.6))
-    for k in range(3):                                                                               # steps going down
-        m.part(); m.box(-0.7, 0.02 + 0.04 * k, 0.0, 0.7, 0.15, 0.36 - 0.12 * k, M('sandstone', 2.9 - 0.7 * k), top=M('sandstone', 3.6 - 0.8 * k))
+    import gates
+    gates.passage(m, 0, 0.16, 1.4, 1.24, 'flags', 'sandstone', first=5.2, fall=7.2, seed=3)            # the first of the flags, and then it goes down into the dark
     m.part(); m.box(-0.78, -0.3, 0, 0.78, 0.0, 0.05, M('sandstone', 3.5), top=M('sandstone', 4.3, m_mottle(6, 0.3)))
     m.part(); m.box(-0.11, -0.06, 1.3, 0.11, -0.04, 1.42, M('bronze', 4.4))                          # the lamp on the lintel
     m.part(); m.box(-0.04, -0.07, 1.42, 0.04, -0.04, 1.5, Mat(RAMPS['glow'], 2.2, glow=True))
