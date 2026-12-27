@@ -25,12 +25,24 @@ Shader "Wakefire/Sprite"
         _GhostRim ("A cold light along a ghost's outline", Float) = 0
         [PerRendererData] _NormalTex ("Normals (rgb) and height (a)", 2D) = "bump" {}
         _HasNormal ("Has a normal map", Float) = 0
+        _Ground ("The ground of a map (0 = something that stands on it)", Float) = 0
+        [PerRendererData] _SnowTex ("The same ground under the snow (a = how soon it goes white)", 2D) = "white" {}
+        [PerRendererData] _SnowNormal ("Its shape", 2D) = "bump" {}
+        [PerRendererData] _WetTex ("The same ground in the rain: when a puddle takes it, how it shines, how hard it is", 2D) = "black" {}
+        _Laid ("Which of those are there (1 = snow, 2 = rain, 3 = both)", Float) = 0
+        _Leafy ("Leaves: snow lies on them in clumps, and drops patter in them", Float) = 0
+        _Settled ("How much snow has settled on a figure", Float) = 0
+        _Printed ("Drawn on a page of the menus and not in the world (its alpha is how solid it is, not a note for the weather)", Float) = 0
+        _Burns ("There is a flame in it, that no weather touches (1 = a warm one, 2 = one of the cold ones of the dead)", Float) = 0
     }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "IgnoreProjector"="True" "PreviewType"="Plane" }
         Cull Off ZWrite Off ZTest Always
-        Blend SrcAlpha OneMinusSrcAlpha
+        // (nothing here is see-through: every pixel is there or cut away. What goes into the picture's alpha is a note for the
+        // weather, WFWeather.shader: 1 = dry ground, a little less = ground that gives back so much of what stands behind it,
+        // next to nothing = something that stands up; its top, where a drop can land, a hair more)
+        Blend One Zero
 
         Pass
         {
@@ -62,8 +74,18 @@ Shader "Wakefire/Sprite"
                 float _GhostGain;
                 float _GhostGold;
                 float _GhostRim;
+                float _Ground;
+                float _Laid;
+                float _Leafy;
+                float _Settled;
+                float _Burns;
+                float _Printed;
             CBUFFER_END
             float4 _MainTex_TexelSize;
+            TEXTURE2D(_SnowTex);
+            TEXTURE2D(_SnowNormal);
+            TEXTURE2D(_WetTex);
+            float4 _WF_Hearths[4];      // fires that burn low enough to keep the snow off: xy = where, z = how far (World/Weathering.cs)
             float4 _WF_Peek;       // xy = the walker's middle (world), z = how wide a window he gets, w = 1 while there is one
             TEXTURE2D(_NormalTex);
             float4 _WF_Ambient;
@@ -75,8 +97,9 @@ Shader "Wakefire/Sprite"
             // The light layer treats the world as flat ground: a fire brightens everything inside its
             // rings alike. This puts that right for one pixel whose true shape is known: a wall
             // turned to the fire takes more of it, a wall turned away or a roof above it takes none.
-            // Returned as the factor to multiply the pixel by before the light layer does its part.
-            float3 FireShape(float3 n, float h, float2 world, float2 pix)
+            // Returned as the factor to multiply the pixel by before the light layer does its part (and `fire`: how much of the light here is
+            // the fires', colour by colour).
+            float3 FireShape(float3 n, float h, float2 world, float2 pix, out float3 fire)
             {
                 float bay = (WF_Bayer(pix) - 0.5) * 0.5;
                 float3 assumed = _WF_Ambient.rgb, shaped = _WF_Ambient.rgb;
@@ -96,20 +119,86 @@ Shader "Wakefire/Sprite"
                     assumed += b;
                     shaped += b * g;
                 }
+                fire = (assumed - _WF_Ambient.rgb) / assumed;
                 return shaped / assumed;
             }
 
-            // How near a fire this piece of ground is (0..1). Snow does not lie beside one, and the Wakefire is one.
-            float WF_Warm(float2 world)
+            // How much of the snow a low fire has eaten here (0..1), with a ragged edge to it.
+            float Thawed(float2 world, float2 q)
             {
                 float w = 0.0;
-                for (int k = 0; k < 12; k++)
+                for (int k = 0; k < 4; k++)
                 {
-                    if (k >= _WF_LightCount) break;
-                    float4 L = _WF_Lights[k];
-                    w = max(w, saturate(1.0 - length(world - L.xy) / (L.z * 0.55)));
+                    float4 L = _WF_Hearths[k];
+                    if (L.z < 0.01) continue;
+                    float2 d = (world - L.xy) * float2(1.0, 1.25);
+                    w = max(w, saturate((L.z * (0.80 + 0.40 * WF_Noise(q / 7.0)) - length(d)) * 3.0 + 0.5));
                 }
                 return w;
+            }
+
+            // A pixel of the flame itself, in something that burns: bright, and strongly coloured.
+            bool Flame(float3 c)
+            {
+                float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+                return _Burns > 0.5 && hi > 0.45 && hi - lo > hi * 0.52 && (_Burns > 1.5 || c.r > c.b);
+            }
+
+            // Snow on one thing that stands up. It lies along the tops of it, hangs over their edge by a pixel or three and throws a
+            // shadow under itself, lets down ice where a face is long enough, rounds off the outline of everything else, and sits in
+            // clumps on leaves. `q` = pixels of the thing's own picture, `seed` = a number of its own.
+            float3 SnowOn(float3 col, float2 uv, float3 nn, float hgt, float2 q, float seed, float amount, float bayer)
+            {
+                float d = (bayer - 0.5) * 0.5;
+                float2 s = q + float2(seed * 3.0, seed * 7.0);
+                float2 ty = float2(0.0, _MainTex_TexelSize.y);
+                // (nothing lies on a flame, nor on what has one over it: the bowl of a torch, the coals)
+                if (_Burns > 0.5)
+                    for (int f = 0; f < 8; f++)
+                    {
+                        float2 v = uv + ty * f;
+                        if (v.y >= 1.0) break;
+                        float4 a = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, v, 0);
+                        if (a.a > 0.5 && Flame(a.rgb)) return col;
+                    }
+                float topHere = step(0.80, nn.z) * (1.0 - _Leafy);
+                float thick = saturate(amount * 1.5 - 0.35);
+                if (topHere > 0.5)
+                {
+                    float n1 = WF_Noise(s / float2(21.0, 12.0)), n2 = WF_Noise(s / float2(7.0, 5.0));
+                    float have = 0.62 * n1 + 0.38 * n2;
+                    if (have < lerp(1.02, 0.20, thick)) return col * lerp(float3(1, 1, 1), float3(0.66, 0.74, 0.92), amount);
+                    float4 b = SAMPLE_TEXTURE2D_LOD(_NormalTex, sampler_PointClamp, uv - ty, 0);
+                    float under = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, uv - ty, 0).a;
+                    float edge = 1.0 - step(0.80, b.z * 2.0 - 1.0) * step(0.5, under);
+                    float tone = 3.7 + (n1 - 0.5) * 2.4 + (n2 - 0.5) * 1.3 + d;
+                    return WF_Snow(edge > 0.5 ? 5.2 : tone);
+                }
+                // how far up it is to a top, or to the open air
+                float lump = WF_Noise(s / float2(5.5, 4.0));
+                float cap = _Leafy > 0.5 ? floor(2.6 * WF_Noise(s / 5.0) + 0.3) : 1.0 + floor(2.7 * WF_Noise(float2(s.x / 4.5, seed)));
+                cap = floor(cap * thick + 0.5);
+                float hang = step(0.80, WF_Hash(q.x * 1.7 + seed)) * step(0.9, hgt) * thick;
+                float len = 3.0 + floor(6.0 * WF_Hash(q.x * 1.31 + seed + 5.0));
+                for (int k = 1; k < 13; k++)
+                {
+                    float2 v = uv + ty * k;
+                    float there = v.y < 1.0 ? step(0.5, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, v, 0).a) : 0.0;
+                    float4 a = SAMPLE_TEXTURE2D_LOD(_NormalTex, sampler_PointClamp, v, 0);
+                    float atop = there * step(0.80, a.z * 2.0 - 1.0) * _HasNormal * (1.0 - _Leafy);
+                    if (there > 0.5 && atop < 0.5) { if (k > cap + 1 && hang < 0.5) break; continue; }
+                    // (between leaves the open air is a gap no wider than a leaf: nothing lies on that)
+                    if (k <= cap) return WF_Snow(k < 1.5 ? 5.0 : k >= cap - 0.5 ? 2.0 : 4.0);
+                    if (atop > 0.5 && hang > 0.5 && k > cap && k <= cap + len) return k >= cap + len - 1.0 ? float3(0.72, 0.89, 1.0) : float3(0.27, 0.45, 0.75);
+                    if (k <= cap + 1.5 && cap > 0.5) return col * 0.34;
+                    break;
+                }
+                if (_Leafy > 0.5)
+                {
+                    if (nn.z * 0.55 + lump * 0.75 + nn.y * 0.22 > lerp(1.7, 0.80, thick)) return WF_Snow(max(2.6 + (lump - 0.5) * 3.4 + nn.z * 1.5 + d, 1.0));
+                    return col * lerp(float3(1, 1, 1), float3(0.36, 0.49, 0.61), amount);
+                }
+                return col * lerp(float3(1, 1, 1), float3(0.80, 0.86, 0.96), amount);
             }
 
             // A figure keeps its own colours beside a fire: the flat wash of the light layer is turned
@@ -137,6 +226,7 @@ Shader "Wakefire/Sprite"
             half4 ModelPixel(float2 uv, out float edge)
             {
                 edge = 0;
+                float settled = _Settled * saturate(_WF_Sky.y * _WF_Sky.w * 1.4);      // (there is none of it on anybody once the snow is gone, or under a roof)
                 float2 t = _WFModels_TexelSize.xy;
                 float2 p = (floor((_Cell.xy + uv * _Cell.zw) * _WFModels_TexelSize.zw) + 0.5) * t;
                 half4 m = SAMPLE_TEXTURE2D(_WFModels, sampler_PointClamp, p);
@@ -151,15 +241,18 @@ Shader "Wakefire/Sprite"
                     best = d.a > best.a ? d : best;
                     if (best.a < 0.25) return half4(0, 0, 0, 0);
                     edge = 1;
+                    // (the outline over a head or a shoulder is where snow settles on somebody who does not move)
+                    if (settled > 0.01 && d.a > 0.25 && c.a < 0.25 && WF_Hash(floor(uv.x * _Cell.z * _WFModels_TexelSize.z)) < settled * 1.2) { edge = 2; return half4(WF_Snow(5.0), 1); }
                     return half4(best.rgb * float3(0.16, 0.13, 0.24) + float3(0.012, 0.010, 0.026), 1);
                 }
+                if (settled > 0.35 && c.a < 0.25 && WF_Hash(floor(uv.x * _Cell.z * _WFModels_TexelSize.z) + 3.0) < settled) { edge = 2; return half4(WF_Snow(3.4), 1); }
                 float nearest = min(min(a.a < 0.25 ? 1.0 : a.a, b.a < 0.25 ? 1.0 : b.a), min(c.a < 0.25 ? 1.0 : c.a, d.a < 0.25 ? 1.0 : d.a));
                 float crease = step(0.030, m.a - nearest);
                 return half4(m.rgb * lerp(float3(1, 1, 1), float3(0.42, 0.36, 0.52), crease), 1);
             }
 
             struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
-            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; float2 world : TEXCOORD1; };
+            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; float2 world : TEXCOORD1; float2 foot : TEXCOORD2; };
 
             V vert(A i)
             {
@@ -172,6 +265,7 @@ Shader "Wakefire/Sprite"
                 o.uv = i.uv;
                 o.color = i.color * _Color;
                 o.world = ws.xy;
+                o.foot = foot.xy;
                 return o;
             }
 
@@ -206,9 +300,9 @@ Shader "Wakefire/Sprite"
                     float3 dead = lerp(col, cold, _Ghost);
                     // a king is buried in his gold, and gold does not die: it is as warm on him now as
                     // it was in the ground
-                    float gold = smoothstep(0.38, 0.58, (c.g - c.b) / max(c.g, 0.02)) * (1.0 - edge) * _GhostGold;
+                    float gold = smoothstep(0.38, 0.58, (c.g - c.b) / max(c.g, 0.02)) * (1.0 - saturate(edge)) * _GhostGold;
                     col = lerp(dead, col * 1.12, gold);
-                    col = lerp(col, float3(0.62, 0.96, 0.92), edge * _GhostRim);
+                    col = lerp(col, float3(0.62, 0.96, 0.92), saturate(edge) * _GhostRim);
                 }
                 if (_Stone > 0.01)
                 {
@@ -219,88 +313,95 @@ Shader "Wakefire/Sprite"
                     float3 stone = float3(0.52, 0.53, 0.58) * (0.16 + pow(saturate(l), 1.25) * 1.05) * (0.86 + pit * 0.22);
                     col = lerp(col, stone, saturate(_Stone));
                 }
+                float note = 0.0;         // (a figure, a flame, a thing with no shape of its own to tell: it stands up)
                 if (_HasNormal > 0.5)
                 {
                     half4 nt = SAMPLE_TEXTURE2D(_NormalTex, sampler_PointClamp, i.uv);
+                    float2 q = floor(i.world * 16.0);
+                    float open = _WF_Sky.w * (1.0 - dream), t = _Time.y;
+                    float rain = open * _WF_Sky.x, cold = open * _WF_Sky.y;
+                    bool white = false;
+                    // (a wall, a stair or a cliff that is let into the ground stands up all the same: the snow goes on top of it, not over it)
+                    bool raised = _Ground > 0.5 && nt.a * 255.0 > 3.5;
+                    if (_Ground > 0.5 && !raised && cold > 0.01 && fmod(_Laid, 2.0) > 0.5)
+                    {
+                        // the cold has it: the ground the snow has not reached yet, or the one it has
+                        half4 s = SAMPLE_TEXTURE2D(_SnowTex, sampler_PointClamp, i.uv);
+                        if (1.0 - s.a < cold * 1.02 - Thawed(i.world, q) * 2.0)
+                        {
+                            col = s.rgb;
+                            nt = SAMPLE_TEXTURE2D(_SnowNormal, sampler_PointClamp, i.uv);
+                            white = true;
+                        }
+                    }
                     float3 n = nt.xyz * 2.0 - 1.0;
-                    float open = _WF_Sky.w * (1.0 - dream);
                     if (nt.a < 0.002)
                     {
-                        float2 p = floor(i.world * 16.0) / 16.0;
-                        float t = _Time.y;
-                        if (open * _WF_Sky.y > 0.5)
-                        {
-                            // the cold has it: ice the colour of the sky it stopped under, cracked where it stopped
-                            float2 q = floor(i.world * 16.0);
-                            float crack = step(0.955, WF_Hash2(floor((q + float2(q.y * 0.5, 0.0)) / float2(9.0, 2.0))));
-                            float sheen = step(0.80, frac((q.x + q.y * 2.0) / 61.0)) * 0.05;
-                            col = lerp(col, float3(0.46, 0.60, 0.74) + sheen - crack * 0.16, 0.86);
-                        }
-                        else
-                        {
-                            // the sea (marked by a zero in the height): moonlight breaking on the swell
-                            float a = sin(p.x * 2.3 + sin(p.y * 1.7 + t * 0.6) * 1.4 + t * 0.9);
-                            float b = sin(p.y * 5.1 - t * 1.1 + sin(p.x * 0.9 + t * 0.4) * 2.0);
-                            col += step(1.55, a + b) * float3(0.10, 0.16, 0.26);
-                            col *= 1.0 - step(a + b, -1.7) * 0.2;
-                            // ...and rain coming down on it
-                            col += WF_Rings(i.world, t) * float3(0.16, 0.20, 0.26) * _WF_Sky.x * open;
-                        }
+                        // the sea (marked by a zero in the height): the swell going over it, and the moon breaking on the swell
+                        float w = WF_Swell(q, t);
+                        // (the foam along the shore comes and goes with it, a few pixels at a time)
+                        if (dot(col, float3(0.30, 0.59, 0.11)) > 0.6 && WF_Noise(float2(q.x / 6.0 + t * 0.21, q.y / 4.0 - t * 0.38)) < 0.42) col = float3(0.0612, 0.2159, 0.4342);
+                        float lane = smoothstep(0.42, 0.72, WF_Noise(q / float2(120.0, 60.0) + float2(t * 0.02, 7.0)));
+                        col += max(w, 0.0) * (col * 1.1 + float3(0.012, 0.030, 0.065) * (1.0 + lane * 1.6));
+                        col *= 1.0 + min(w, 0.0) * 0.30;
+                        col += step(0.955, WF_Hash2(q + floor(t * 5.0) * float2(3.0, 7.0))) * max(w, 0.0) * lane * float3(0.42, 0.52, 0.66) * (1.0 - _WF_Sky.x);
+                        note = 0.5;
                     }
                     // flames and lit windows carry no normal: they are light, they don't take it
                     else if (dot(n, n) > 0.25)
                     {
                         float h = max(nt.a * 255.0 - 1.0, 0.0) / 24.0;
                         float3 nn = normalize(n);
-                        if (_WF_LightCount > 0.5) col *= FireShape(nn, h, i.world, i.positionCS.xy);
-                        // what the sky is doing lands on whatever faces the sky
-                        float up = smoothstep(0.78, 0.94, nn.z) * open;
-                        if (up > 0.0 && _WF_Sky.x + _WF_Sky.y > 0.01)
+                        if (_Ground > 0.5 || (nn.z > 0.8 && h < 0.10)) note = nn.z > 0.5 ? 1.0 : 0.0;
+                        else note = nn.z > 0.8 ? 0.05 : 0.0;
+                        // a floor somebody polished (marked by a two in the height: Art/pixel/ground.py)
+                        if (_Ground > 0.5 && abs(nt.a * 255.0 - 2.0) < 0.5 && nn.z > 0.85) note = 0.60;
+                        if ((_Ground < 0.5 || raised) && cold > 0.01)
+                            col = SnowOn(col, i.uv, nn, h, floor(i.uv * _MainTex_TexelSize.zw), raised ? 5.0 : frac(i.foot.y * 0.173 + i.foot.x * 0.071) * 97.0, cold, bayer);
+                        if (_WF_LightCount > 0.5)
                         {
-                            float2 q = floor(i.world * 16.0);
-                            // wet stone is darker, and the rain makes rings on the flat of it
-                            col *= 1.0 - 0.18 * _WF_Sky.x * up;
-                            float flat = up * step(h, 0.2);
-                            // puddles gather in the hollows as the rain goes on: a sheet of sky with the fires in it
-                            float pud = WF_Puddle(i.world, _WF_Storm.z) * flat * _WF_Sky.x;
-                            if (pud > 0.0)
+                            float3 fire;
+                            col *= FireShape(nn, h, i.world, i.positionCS.xy, fire);
+                            // snow is no colour of its own: beside a torch it is the torch's
+                            float f = max(fire.r, max(fire.g, fire.b));
+                            if (cold > 0.01 && f > 0.01) col *= lerp(float3(1.0, 1.0, 1.0), fire / f * 1.22, f * 0.62 * cold);
+                        }
+                        if (rain > 0.01 || (_Ground > 0.5 && open * _WF_Storm.z > 0.05 && _Laid > 1.5 && !white))
+                        {
+                            float pool = 0.0;
+                            if (_Ground > 0.5)
                             {
-                                float3 sky = lerp(float3(0.16, 0.19, 0.27), float3(0.55, 0.60, 0.72), _WF_Sky.z);
-                                float3 refl = sky;
-                                for (int k = 0; k < 12; k++)
+                                // the ground: darker and deeper in colour, throwing back the light it is in a stone at a time,
+                                // and the hollows of it filling
+                                half4 w = _Laid > 1.5 ? SAMPLE_TEXTURE2D(_WetTex, sampler_PointClamp, i.uv) : half4(0, 0.3, 0.5, 1);
+                                float wet = max(rain, saturate(_WF_Storm.z * 1.5));
+                                float l = dot(col, float3(0.30, 0.59, 0.11));
+                                col = max(lerp(float3(l, l, l), col, 1.0 + 0.10 * wet), 0.0) * lerp(float3(1.0, 1.0, 1.0), float3(0.58, 0.60, 0.68), wet * nn.z);
+                                float full = _WF_Storm.z * 1.02;
+                                pool = w.r > 0.01 ? step(1.07 - w.r, full * 0.86) : 0.0;
+                                float rim = w.r > 0.01 ? step(1.07 - w.r, full * 0.86 + 0.055) - pool : 0.0;
+                                if (nn.z > 0.5)
                                 {
-                                    if (k >= _WF_LightCount) break;
-                                    float4 L = _WF_Lights[k];
-                                    // the fire's reflection hangs below it in the puddle, stretched, shimmering
-                                    float2 d = i.world - float2(L.x, L.y - L.w * 0.9);
-                                    d.x *= 2.6;
-                                    float f = saturate(1.0 - length(d) / (L.z * 0.6));
-                                    f *= 0.7 + 0.3 * sin(_Time.y * 7.0 + i.world.y * 9.0);
-                                    refl += _WF_LightColors[k].rgb * f * f * 0.8;
+                                    note = pool > 0.5 ? 0.18 : w.b < 0.01 ? 0.99 : min(1.0 - w.g * wet * 0.34, 0.98);      // (0.99: a hole. Nothing lands in it)
+                                    col = pool > 0.5 ? col * 0.42 + float3(0.004, 0.007, 0.016) : col * (1.0 - rim * 0.38);
                                 }
-                                refl += _WF_Storm.x * 0.8;
-                                col = lerp(col, refl, pud * 0.85);
                             }
-                            col += WF_Rings(i.world, _Time.y) * flat * float3(0.10, 0.13, 0.18) * _WF_Sky.x * (1.0 - pud);
-                            // drops landing: little crowns, everywhere, every moment
-                            col += WF_Splash(q, _Time.y) * flat * _WF_Sky.x * float3(0.30, 0.34, 0.42);
-                            // snow lies on it: a blanket, not a speckle. Deep where it drifted and worn through in
-                            // patches, with a blue shadow in the hollows and a few pixels that catch the light.
-                            float2 w = i.world;
-                            float drift = 0.5 + 0.5 * sin(w.x * 1.1 + sin(w.y * 0.8 + 1.3) * 1.4) * sin(w.y * 1.4 + sin(w.x * 0.7) * 1.4);
-                            float grain = WF_Hash2(floor(q / 2.0));
-                            // (snow sits on the tops of walls and roofs too: anything that faces up at all takes some)
-                            float depth = saturate(_WF_Sky.y * 1.6 - 0.5) * max(up, smoothstep(0.45, 0.8, nn.z) * open * 0.7);
-                            // worn through only where it is thin and the drift is low
-                            float lie = step(grain * 0.35 + (1.0 - drift) * 0.45, depth);
-                            float hollow = smoothstep(0.35, 0.75, drift);
-                            float3 snow = lerp(float3(0.74, 0.80, 0.94), float3(0.96, 0.97, 1.0), hollow);
-                            // the shape under it still shows a little
-                            float l = dot(col, float3(0.30, 0.59, 0.11));
-                            snow *= 0.86 + 0.14 * saturate(l * 1.4 + 0.3);
-                            float glint = step(0.985, WF_Hash2(q + 7.0)) * hollow;
-                            snow = min(snow + glint * 0.12, 1.0);
-                            col = lerp(col, snow, lie);
+                            else if (!Flame(c.rgb))
+                            {
+                                // what stands in it: wet through, the tops of it shining, water finding its way down the faces
+                                float l = dot(col, float3(0.30, 0.59, 0.11));
+                                col = max(lerp(float3(l, l, l), col, 1.0 + 0.22 * rain), 0.0) * (1.0 - 0.26 * rain);
+                                float face = step(nn.z, 0.5) * (1.0 - _Leafy);
+                                float hc = WF_Hash(q.x * 1.31 + floor(i.foot.y * 16.0) * 0.17);
+                                float run = step(hc, 0.24) * face * step(0.25, h);
+                                float ph = frac(q.y / (17.0 + hc * 60.0) + t * (0.55 + hc * 2.6) + hc * 31.0);
+                                col = lerp(col, col * 0.72, run * rain);
+                                col += run * step(ph, 0.16) * rain * (col * 1.1 + _WF_Ambient.rgb * 0.05);
+                                float gleam = step(0.86, WF_Noise(q / float2(6.0, 2.0) + float2(0.0, floor(t * 6.0) * 0.37))) * step(0.8, nn.z) * (1.0 - _Leafy);
+                                col += gleam * rain * (col * 0.55 + float3(0.012, 0.017, 0.030));
+                                float patter = _Leafy * step(0.985, WF_Hash2(q + floor(t * 9.0) * 5.0));
+                                col += patter * rain * float3(0.10, 0.14, 0.17);
+                            }
                         }
                     }
                 }
@@ -308,7 +409,7 @@ Shader "Wakefire/Sprite"
                 col = lerp(col, dcol, dream);
                 col = lerp(col, float3(1.0, 0.55, 0.14), saturate(WF_RingAt(i.world)));
                 col = lerp(col, _FlashColor.rgb, saturate(_Flash));
-                return half4(col, 1);
+                return half4(col, _Printed > 0.5 ? 1.0 : note);
             }
             ENDHLSL
         }

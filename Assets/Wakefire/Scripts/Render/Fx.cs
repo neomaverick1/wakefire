@@ -12,6 +12,11 @@ namespace Wakefire
         class P { public SpriteRenderer sr; public Vector2 pos, vel; public float z, vz, life, max, grav; public Color c0, c1; public bool alive; }
         readonly List<P> pool = new List<P>();
 
+        static Material veil;
+        /// <summary>For what is thinner than a sprite: breath, powder, smoke, a print in the snow. (The material the game's sprites are
+        /// drawn with cuts away anything under half strength; this one lays it over what is there by as much as there is of it.)</summary>
+        public static Material Veil { get { if (!veil) veil = Resources.Load<Material>("Materials/Veil"); return veil; } }
+
         static void Ensure()
         {
             if (I) return;
@@ -67,8 +72,10 @@ namespace Wakefire
             }
         }
 
+        /// <summary>Dust; or, out in the weather, whatever is lying there instead of it (snow, water).</summary>
         public static void Dust(Vector2 at, int n = 4)
         {
+            if (Weathering.Kick(at, n)) return;
             for (int i = 0; i < n; i++)
                 Spawn(at + new Vector2(Random.Range(-0.2f, 0.2f), 0), new Vector2(Random.Range(-1f, 1f), Random.Range(0.2f, 0.8f)), 0.05f, Random.Range(0.5f, 1.5f),
                     Random.Range(0.25f, 0.45f), new Color(0.78f, 0.72f, 0.80f, 0.9f), new Color(0.5f, 0.46f, 0.56f, 0.0f), 4f);

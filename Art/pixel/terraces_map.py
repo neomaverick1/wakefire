@@ -32,7 +32,7 @@ FLOOR = (650, 344)                       # the middle of the threshing floor on 
 def build():
     m = MapBuilder("terraces", TW, TH, (30, 60, 40, 255), music="hills")
     T = m.lay(seed=31)
-    # nobody has cut it since the pickers lay down in it: long at the foot of the walls, yellow where the sun used to get it
+    # nobody has cut it since the pickers lay down in it: long at the foot of the walls, thick everywhere
     wild.meadow(T, T.all(), 1, thick=0.55)
     # a path along each terrace, and up to each stair
     paths = T.none()
@@ -59,7 +59,7 @@ def build():
         foot = T.rect(0, y + 20, s0, 9) | T.rect(s1, y + 20, W - s1, 9) | T.rect(0, y - 9, s0, 8) | T.rect(s1, y - 9, W - s1, 8)
         wild.tufts(T, foot & ~paths, 0.6, 40 + y, cw=11, ch=8)
     for i, (x, y) in enumerate(TREES):
-        wild.shade_under(T, x + 2, y, 26, 11, 1.0); wild.leaves(T, x + 4, y + 3, 32, 15, i, 'moss', 0.08, 4.0); wild.leaves(T, x, y + 2, 22, 10, i + 50, 'dry', 0.05, 2.8)
+        wild.shade_under(T, x + 2, y, 26, 11, 1.0)
     m.bake()
     # the walls and the stairs through them, set into the ground
     for (y, s0, s1) in WALLS:
@@ -99,11 +99,6 @@ def build():
         "Somebody's lunch, on a flat stone: bread, an onion, a jar, and a note: {t}MINE.{/}^It has sat here for forty nights and nobody has touched it.| Whatever else is wrong with this city, it can read.")
     say(m, "named_boulder", wild.boulder(7, 1.9), 270, 136, (-19, -19, 21, -1),
         "A boulder the size of a cow, in the middle of the terrace.^Eleven generations of farmers have ploughed round it.| The twelfth gave it a name. The name is scratched on the back. It is not a nice name.")
-    # where the hillside has been let go: what grows along a wall, and what has rolled down against it
-    wild.scatter(m, [('fern', 22, 142, 1), ('fern', 236, 147, 2, 1.3), ('bramble', 590, 146, 1), ('fern', 612, 150, 3), ('boulder', 806, 142, 1), ('fern', 146, 200, 4, 1.2), ('bramble', 500, 206, 2),
-                     ('fern', 526, 210, 5), ('boulder', 66, 266, 2, 0.8), ('fern', 86, 270, 2, 1.3), ('fern', 736, 266, 1), ('bramble', 30, 324, 3), ('fern', 316, 316, 3), ('fern', 456, 386, 4, 1.2),
-                     ('boulder', 590, 390, 3, 0.9), ('bramble', 800, 396, 1), ('fern', 262, 442, 5), ('fern', 146, 508, 1), ('boulder', 26, 440, 2), ('fern', 520, 506, 2, 1.3), ('bramble', 790, 508, 2),
-                     ('fern', 250, 562, 3), ('fern', 404, 560, 4, 1.2), ('bramble', 560, 560, 3, 0.9), ('fern', 794, 612, 5)])
     # where the oil is made: the mill, the press and the jars, along the lowest terrace from the store
     say(m, "oil_mill", grove.oil_mill(), 232, 620, (-16, -28, 16, -2),
         "The mill: a stone on edge that runs round a stone trough on a beam.^The far end of the beam is where the donkey goes. The temple sold the donkey.| "
@@ -120,12 +115,10 @@ def build():
     # what the boards say
     hkit.name_post(m, 790, 290, "tr_name", "{g}THE OLIVE TERRACES.{/}^{t}PICK NOTHING. THE TEMPLE COUNTS THEM.{/}| Under it, in chalk: {t}THE TEMPLE IS ASLEEP.{/}")
     hkit.name_post(m, HILL - 44, 104, "tr_hill", "{g}THE HILL OF SLEEPERS.{/}^{t}DO NOT WAKE THE DEAD.{/}| Somebody has. It was not you. It is a comfort, of a kind.")
-    for (x, y, k) in ((60, 150, 0), (780, 250, 1), (90, 450, 2), (612, 556, 3), (520, 52, 4)):
-        kit.rock(m, x, y, k)
     # ---------------------------------------------------------------- where the hillside stops
     # north: the hill goes on up as bare rock. West and east: cypress windbreaks, terrace by terrace.
     # South: the lowest terrace's own wall.
-    m.set_into_ground(wild.crag(W / 16.0, 1.6, 41, foot=False), 0, 28, seed=41)
+    m.set_into_ground(wild.crag(W / 16.0, 1.6, 41), 0, 28, seed=41)
     m.solid(0, 0, CRYPT - 12, 30); m.solid(CRYPT + 12, 0, HILL - 14, 30); m.solid(HILL + 14, 0, W, 30)
     m.solid(HILL - 14, 0, HILL + 14, 12); m.solid(CRYPT - 12, 0, CRYPT + 12, 12)
     # the gate of the Hill of Sleepers, in the rock: shut until someone comes with the temple's key

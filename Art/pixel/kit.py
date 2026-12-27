@@ -27,6 +27,7 @@ def bush(m, x, y, k):
 
 
 def rock(m, x, y, sd):
+    """One loose rock (boulders() heaps them where the cliff has come down; nothing else lays any more of them)."""
     k = sd % 5
     s = 1.0 + 0.18 * k
     return m.model(f"rock_{k}", town.rock(k + 1, s), x, y, box=(int(-7 * s), -6, int(9 * s), 0))
@@ -202,14 +203,9 @@ def standard(m, x, y):
 
 
 def urn(m, x, y, sd):
-    """Grave jars: the whole ones break like any other jar; the broken ones have been."""
+    """Grave jars. The whole ones break like any other jar; the ones that were broken already have been swept up."""
     k = sd % 4
-    return m.model(f"urn_{k}", necro.urn(k), x, y, box=(-4, -6, 4, -1), kind="pot" if k < 2 else None)
-
-
-def bones(m, x, y, sd):
-    k = sd % 3
-    return m.model(f"bones_{k}", necro.bones(k + 1), x, y, box=None)
+    return m.model(f"urn_{k}", necro.urn(k), x, y, box=(-4, -6, 4, -1), kind="pot") if k < 2 else None
 
 
 def thorn(m, x, y, sd):

@@ -48,6 +48,7 @@ RAMPS = {
     'kelp':   hexes('#0c1717', '#142526', '#1e3630', '#2c4a39', '#416042', '#5b794c'),
     'shell':  hexes('#5a5360', '#8a8088', '#b8aeac', '#dcd4c8', '#f4eee0'),
 }
+DULL = {'carpet', 'night', 'dust', 'earth', 'soil', 'sand', 'straw', 'ash', 'moss', 'dry', 'grass', 'lawn', 'plank', 'water'}       # what no floor is polished in
 SURF = {'earth': 's', 'dust': 's', 'soil': 's', 'sand': 's', 'ash': 's', 'grass': 'g', 'lawn': 'g', 'straw': 'g', 'dry': 'g', 'sere': 'g', 'moss': 'g', 'water': 'a', 'plank': 'w',
         'bedsand': 's', 'bedmud': 's', 'kelp': 'g', 'shell': 's'}
 
@@ -60,6 +61,7 @@ class Terrain:
         self.names = []
         self.yy, self.xx = np.mgrid[0:H, 0:W]
         self.shade = np.zeros((H, W))          # extra darkening that should not move the relief (contact shadows)
+        self.shine = np.zeros((H, W), np.int8) # a floor somebody polished: the game has it give back what stands on it (1; 2 = and it is glazed the colour of the night)
 
     # ---- masks
     def none(self):
@@ -147,7 +149,7 @@ class Terrain:
             self.rid[p | p2] = self.ramp(ramp)
 
     def slabs(self, mask, seed=2, rows=(11, 13, 10, 12), wmin=13, wmax=24, ramp='flag', base=3.7, jitter=1.1,
-              whole=True, crack=0.07, wear=0.5, joint=-2.0, moss=0.0):
+              whole=True, wear=0.5, joint=-2.0, moss=0.0):
         """Paving of cut stone. With whole=True a slab is laid only if its middle is inside the mask,
         so the edge of the paving follows the stones instead of slicing through them."""
         X, Y = self.xx, self.yy
@@ -174,17 +176,6 @@ class Terrain:
                         # the joint: the last row and column of each stone
                         if y + h - 1 < self.H and y + h - 1 >= 0: isj[y + h - 1, xa:xb] = True
                         if x + w - 1 < self.W and x + w - 1 >= 0: isj[ya:yb, x + w - 1] = True
-                        hv = hash2(r, k, self.seed + seed + 11)
-                        if hv < crack and w > 12:
-                            # a crack from the top edge to the bottom, wandering
-                            cx0 = x + 3 + int(hash2(r, k, self.seed + seed + 12) * (w - 7))
-                            for yy_ in range(ya, yb - 1):
-                                cx0 += int(round((hash2(yy_, k, self.seed + seed + 13) - 0.5) * 2.2))
-                                cx0 = min(max(cx0, x + 1), x + w - 3)
-                                if 0 <= cx0 < self.W: isj[yy_, cx0] = True
-                        elif hv > 0.9:
-                            # a chipped corner
-                            if ya == y and xa == x and ya + 1 < self.H and xa + 1 < self.W: isj[ya:ya + 2, xa:xa + 2] = True; isj[ya + 1, xa + 1] = False
                 x += w; k += 1
             y += h; r += 1
         if not whole:
@@ -272,7 +263,6 @@ class Terrain:
         rip = np.sin((Y + 5 * fbm(X / 30.0, Y / 30.0, self.seed + seed + 1, 2) * 8) * 0.9 + X * 0.08) > 0.72
         tone = base + np.round((big - 0.5) * 2.6) * 0.5 - 0.6 * rip
         self.put(mask, ramp, tone, -0.5 * rip)
-        self.pebbles(mask, 0.002, seed + 3)
 
     def soil(self, mask, seed=7, base=2.8, rows=True):
         X, Y = self.xx, self.yy
@@ -291,7 +281,7 @@ class Terrain:
         tone = 4.3 - np.round(t * 3.2 * 2) / 2
         # long low swells
         swell = np.sin(Y * 0.55 + fbm(X / 26.0, Y / 26.0, self.seed + seed + 1, 2) * 7 + X * 0.05) > 0.86
-        tone = tone + 0.6 * swell
+        tone = tone + 0.25 * swell                   # (hardly there: the swell the game makes goes over it)
         self.put(mask, 'water', tone, np.full((self.H, self.W), -1.0))
         foam = mask & (d + wob * 0.35 < 2.2) & (hash2(X // 2, Y, self.seed + seed + 2) < 0.8)
         self.rid[foam] = self.ramp('marble'); self.tone[foam] = 4.5
@@ -333,14 +323,13 @@ class Terrain:
             self.tone[np.roll(fr, (1, 1), (0, 1)) & mask & ~fr] -= 0.8
 
     def rock(self, mask, seed=10, base=3.6, ramp='rock'):
-        """Bare rock seen from above: slabs a tone apart, split by cracks, with loose stones on it."""
+        """Bare rock seen from above: slabs a tone apart, split by cracks."""
         X, Y = self.xx, self.yy
         big = fbm(X / 24.0, Y / 16.0, self.seed + seed, 2)
         tone = base + np.round((big - 0.5) * 4.0) * 0.6
         crack = np.abs(fbm(X / 15.0, Y / 15.0, self.seed + seed + 1, 2) - 0.5) < 0.02
         self.put(mask, ramp, tone, (big - 0.5) * 2.0)
         self.tone[mask & crack] -= 1.6; self.hgt[mask & crack] -= 1.0
-        self.pebbles(mask, 0.012, seed + 2)
 
     def planks(self, mask, seed=9, w=6, along='x', base=3.6, ramp='plank'):
         """A deck of boards (a pier, a bridge): along='x' lays them across, their length north-south."""
@@ -408,7 +397,7 @@ class Terrain:
 
     def walltop(self, mask, seed=13, ramp='wall', base=3.9, bw=24, bh=16):
         """The top of a thick wall seen from above: long capstones."""
-        self.slabs(mask, seed=seed, rows=(bh,), wmin=bw, wmax=bw + 6, ramp=ramp, base=base, jitter=0.7, whole=False, crack=0.04, wear=0.3, joint=-1.8)
+        self.slabs(mask, seed=seed, rows=(bh,), wmin=bw, wmax=bw + 6, ramp=ramp, base=base, jitter=0.7, whole=False, wear=0.3, joint=-1.8)
         self.hgt[mask] += 2.0
 
     def border(self, mask, ramp='lapis', tone=3.0, width=1, hgt=1.0):
@@ -435,7 +424,11 @@ class Terrain:
         n /= np.linalg.norm(n, axis=-1, keepdims=True)
         nm_ = np.zeros((self.H, self.W, 4), np.uint8)
         nm_[..., :3] = np.clip((n * 0.5 + 0.5) * 255, 0, 255).astype(np.uint8); nm_[..., 3] = 1
-        nm_[self.hgt < -0.5] = (128, 128, 255, 0)            # water: flat, and marked for the game by a zero in alpha
+        of = lambda names: np.isin(self.rid, [i for i, nm in enumerate(self.names) if nm in names])
+        # water (and the foam on it): flat, and marked for the game by a zero in alpha. (A crack in a rock is deep too, and is not the sea)
+        nm_[(self.hgt < -0.5) & of({'water', 'marble'})] = (128, 128, 255, 0)
+        lit = ((self.shine == 1) & ~of(DULL)) | ((self.shine == 2) & ~of({'carpet'}))
+        nm_[lit & (self.hgt >= -0.5), 3] = 2                         # polished stone, marked by a two (what has been laid over it since is not)
         return rgb, nm_
 
     def surface(self, cell=8):

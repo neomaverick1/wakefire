@@ -23,7 +23,7 @@ Shader "Wakefire/Shade"
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "IgnoreProjector"="True" }
         Cull Off ZWrite Off ZTest Always
-        Blend SrcAlpha OneMinusSrcAlpha
+        Blend SrcAlpha OneMinusSrcAlpha, Zero One
         Stencil { Ref [_Ref] Comp NotEqual Pass Replace }
 
         Pass

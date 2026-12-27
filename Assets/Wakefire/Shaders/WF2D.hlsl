@@ -31,7 +31,7 @@ float WF_Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 
 // ---- the sky: x = rain, y = snow and the cold, z = day (each 0..1), w = 1 where there is sky over the picture
 float4 _WF_Sky;
-// ---- the storm: x = lightning flash (0..1 this frame), y = wind (−1..1, sideways), z = how long it has rained (0..1, puddles), w = unused
+// ---- the storm: x = lightning flash (0..1 this frame), y = wind (−1..1, sideways), z = how long it has rained (0..1, puddles), w = how far the wind has blown so far (pixels)
 float4 _WF_Storm;
 // which way standing things throw their shadow (the moon's, or the lightning's for a frame)
 float4 _WF_Cast;
@@ -42,71 +42,48 @@ float4 _WF_Strike;
 float WF_Hash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }
 float WF_Hash2(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
-// One sheet of rain, in whole pixels of the world: a column in so many has drops in it, each `len` long, one
-// every `gap`, falling `speed` pixels a second and a pixel sideways for every `slant` it falls.
-float WF_Streak(float2 px, float t, float speed, float len, float gap, float density, float slant, float seed)
+// smooth value noise
+float WF_Noise(float2 p)
 {
-    float col = px.x - floor(px.y / slant);
-    float h = WF_Hash(col + seed);
-    float on = step(WF_Hash(col * 1.37 + seed * 3.1), density);
-    float y = px.y + floor(t * speed * (0.8 + 0.4 * h)) + floor(h * 977.0);
-    float ph = y - gap * floor(y / gap);
-    return on * step(ph, len - 0.5);
+    float2 c = floor(p), f = p - c;
+    f = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(WF_Hash2(c), WF_Hash2(c + float2(1, 0)), f.x), lerp(WF_Hash2(c + float2(0, 1)), WF_Hash2(c + float2(1, 1)), f.x), f.y);
 }
 
-// One layer of snow: a flake to a cell, most cells, drifting down and a little from side to side.
-float WF_Flakes(float2 px, float t, float cell, float speed, float size, float seed)
+// The seven colours of snow by night, from the blue foot of a drift to a grain that has the moon in it
+// (the same seven the ground under it is painted with: Art/pixel/weather.py).
+float3 WF_Snow(float tone)
 {
-    float yy = px.y + floor(t * speed);
-    float row = floor(yy / cell);
-    float xx = px.x + floor(sin(t * 0.9 + row * 1.7 + seed) * 2.5);
-    float2 p = float2(xx, yy);
-    float2 c = floor(p / cell);
-    float2 l = p - c * cell;
-    float2 f = floor(float2(WF_Hash2(c + seed), WF_Hash2(c * 1.7 + seed + 9.0)) * (cell - size));
-    float2 d = l - f;
-    return step(0.0, d.x) * step(d.x, size - 0.5) * step(0.0, d.y) * step(d.y, size - 0.5) * step(WF_Hash2(c * 2.3 + seed), 0.72);
+    const float3 r[7] = { float3(0.0284, 0.0452, 0.1221),
+                          float3(0.0630, 0.1022, 0.2384),
+                          float3(0.1356, 0.2016, 0.3813),
+                          float3(0.2582, 0.3419, 0.5395),
+                          float3(0.4342, 0.5271, 0.7157),
+                          float3(0.6584, 0.7454, 0.8796),
+                          float3(0.9131, 0.9473, 1.0000) };
+    return r[(int)clamp(floor(tone + 0.5), 0.0, 6.0)];
 }
 
-// A splash where a drop has just landed: a short-lived crown of 3 pixels, a few to a cell, in whole pixels
-float WF_Splash(float2 px, float t)
+// The swell, in whole pixels: long low crests that wander, meet and part. 1 on a crest, -1 in the trough under it.
+float WF_Swell(float2 px, float t)
 {
-    float2 c = floor(px / 9.0);
-    float h = WF_Hash2(c);
-    float beat = t * (2.5 + h * 2.0) + h * 11.0;
-    float ph = frac(beat);
-    float n = floor(beat);
-    float2 at = c * 9.0 + floor(float2(WF_Hash2(c + n + 1.0), WF_Hash2(c + n + 5.0)) * 7.0) + 1.0;
-    float2 d = px - at;
-    // frame 1: a dot; frame 2: three pixels up; frame 3: two pixels out either side
-    float f = floor(ph * 10.0);
-    float dot0 = step(abs(d.x) + abs(d.y), 0.5);
-    float up = step(abs(d.x), 0.5) * step(d.y, 1.5) * step(-0.5, d.y);
-    float out2 = step(abs(d.y), 0.5) * step(abs(d.x), 1.5) * step(0.5, abs(d.x)) + step(abs(d.x), 0.5) * step(abs(d.y - 2.0), 0.5);
-    return (f == 0.0) * dot0 + (f == 1.0) * up + (f == 2.0) * out2;
-}
-
-// Where puddles lie once it has rained a while: a soft noise, thresholded by how long it has rained
-float WF_Puddle(float2 world, float filled)
-{
-    float a = sin(world.x * 1.9 + sin(world.y * 1.1) * 2.0) * sin(world.y * 2.3 + sin(world.x * 0.8 + 2.0) * 2.0);
-    float b = sin(world.x * 4.1 + world.y * 3.3) * 0.25;
-    return smoothstep(0.55, 0.75, (a + b) * 0.5 + 0.5 - (1.0 - filled) * 0.5);
+    float2 q = px + float2(sin(px.y * 0.11 + t * 0.5) * 2.0, 0.0);
+    float a = WF_Noise(float2(q.x / 27.0 + t * 0.11, q.y / 6.5 + t * 0.21)), b = WF_Noise(float2(q.x / 33.0 - t * 0.09 + 40.0, q.y / 8.0 + t * 0.13 + 9.0));
+    float d = a - b;
+    float gate = WF_Noise(px / float2(61.0, 24.0) + float2(t * 0.05, 3.0));
+    return step(abs(d), 0.030) * step(0.40, gate) - step(abs(d + 0.075), 0.026) * step(0.34, gate);
 }
 
 // Rain on a flat surface: a ring to a cell, opening and fading, seen aslant like the ground it is on.
-float WF_Rings(float2 world, float t)
+float WF_Rings(float2 px, float t, float cell)
 {
-    float2 c = floor(world * 1.6);
-    float h = WF_Hash2(c);
-    float beat = t * (0.9 + h * 0.6) + h * 7.0;
-    float ph = frac(beat);
-    float n = floor(beat);
-    float2 centre = (c + 0.2 + 0.6 * float2(WF_Hash2(c + 3.1 + n), WF_Hash2(c + 7.7 + n))) / 1.6;
-    float2 d = (floor(world * 16.0) + 0.5) / 16.0 - centre;
-    d.y *= 2.0;
-    float r = length(d);
-    return step(abs(r - ph * 0.27), 0.034) * step(ph, 0.7) * (1.0 - ph);
+    float2 c = floor(px / float2(cell, cell * 0.62));
+    float h = WF_Hash2(c), beat = t * (0.9 + h * 0.7) + h * 7.0, n = floor(beat), ph = beat - n;
+    float2 at = floor((c + 0.25 + 0.5 * float2(WF_Hash2(c + 3.1 + n), WF_Hash2(c + 7.7 + n))) * float2(cell, cell * 0.62));
+    float2 d = px - at; d.y *= 1.9;
+    float r = length(d), want = 0.6 + ph * cell * 0.52;
+    // (not every cell has one, and it is brightest where it faces the light and gone where it does not)
+    return step(abs(r - want), 0.55) * step(ph, 0.72) * (1.0 - ph) * step(WF_Hash2(c + n * 1.3 + 2.0), 0.42) * (d.y > 0.0 ? 0.45 : 1.0);
 }
 
 // The dream keeps every shape and repaints it: violet shadows, magenta and teal middles, gold

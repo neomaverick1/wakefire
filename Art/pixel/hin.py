@@ -687,7 +687,7 @@ class House(Floor):
         elif kind == 'plank':
             T.planks(whole, seed=sd, w=7, along='x', base=3.5, ramp='plank')
         elif kind == 'flag':
-            T.slabs(whole, seed=sd, rows=(12, 14, 11), wmin=13, wmax=22, ramp='flag', base=3.3, jitter=1.0, crack=0.14, whole=False, wear=0.6, moss=0.05)
+            T.slabs(whole, seed=sd, rows=(12, 14, 11), wmin=13, wmax=22, ramp='flag', base=3.3, jitter=1.0, whole=False, wear=0.6, moss=0.05)
         elif kind == 'tile':
             T.tiles(whole, seed=sd, size=16, ramp='tile', base=3.7, inlay='lapis', every=3)
         elif kind == 'brick':
@@ -697,7 +697,7 @@ class House(Floor):
         return True
 
     def tops_look(self, T, rm, sd, tops, gaps):
-        T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='plank', base=3.4, whole=False, crack=0)
+        T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='plank', base=3.4, whole=False)
         if rm is None:
             return True                      # (the sill of a doorway, painted on its own)
         fm = self._floor_mask(rm) if rm.floor else None

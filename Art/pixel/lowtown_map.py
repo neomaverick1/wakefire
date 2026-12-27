@@ -92,7 +92,7 @@ def build():
              T.rect(829, 644, 16, 24) | T.rect(648, 240, 24, 144) | T.rect(220, 240, 40, 144))                  # the net loft; the two alleys
     hkit.streets(T, [(main | street | lane | south, 12, 11, 17), (T.rect(512, 120, 16, 32) | T.rect(616, 212, 32, 4), 18, 10, 16), (paths, 19, 8, 12)])
     # a drain down the middle of the main street, a darker course of stone
-    T.slabs(T.rect(476, 0, 8, STREET[0]), seed=13, rows=(8, 9), wmin=7, wmax=8, ramp='cobble', base=3.2, jitter=0.6, crack=0, whole=False)
+    T.slabs(T.rect(476, 0, 8, STREET[0]), seed=13, rows=(8, 9), wmin=7, wmax=8, ramp='cobble', base=3.2, jitter=0.6, whole=False)
     # where the two streets cross: a square of bigger stones, lapis let into it
     cross = T.rect(MAIN[0] - 16, STREET[0], MAIN[1] - MAIN[0] + 32, STREET[1] - STREET[0])
     T.tiles(cross, seed=14, size=16, ramp='flag', base=4.0, inlay='lapis', every=2)

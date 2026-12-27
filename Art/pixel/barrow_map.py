@@ -181,18 +181,16 @@ def barrow():
     for rm, pts in ((door, [(204, 208), (204, 48)]), (pass1, [(204, 208), (204, 48)]), (pass2, [(204, 208), (204, 112)])):
         L.way(F, rm, [(208, 208), (208, 56)], 44, 4)
         L.stripe(F, rm, pts, 'lapis', 4, 5); L.stripe(F, rm, [(x + 8, y) for (x, y) in pts], 'carpet', 4, 6)
-    L.drift(F, door, 180, 204, 26, 6, 7, 'earth', 2.6); L.drift(F, door, 60, 90, 16, 9, 8, 'earth', 2.6); L.crack(F, door, [(240, 70), (280, 110)], 9)
-    L.way(F, pass1, [(16, 128), (200, 128)], 26, 5); L.drift(F, pass1, 90, 150, 30, 7, 6, 'earth', 2.6)
-    L.way(F, pass2, [(256, 132), (400, 130)], 26, 5); L.drift(F, pass2, 40, 118, 26, 9, 6, 'earth', 2.6); L.crack(F, pass2, [(80, 120), (140, 146)], 7)
+    L.way(F, pass1, [(16, 128), (200, 128)], 26, 5)
+    L.way(F, pass2, [(256, 132), (400, 130)], 26, 5)
     # the camps: what an army sleeps on, eats round and spills
     L.mat(F, blue, 118, 74, 38, 16, 'lapis', 'dust', 3, weave='stripe'); L.mat(F, blue, 262, 74, 38, 16, 'lapis', 'dust', 4, weave='stripe')
-    L.soot(F, blue, 64, 82, 14, 5); L.soot(F, blue, 352, 82, 14, 6); L.way(F, blue, [(400, 144), (208, 150), (208, 134)], 24, 7); L.mat(F, blue, 80, 184, 48, 22, 'lapis', 'gold', 8)
-    L.mat(F, red, 114, 75, 36, 14, 'carpet', 'dust', 3, weave='stripe'); L.soot(F, red, 120, 108, 14, 5); L.soot(F, red, 296, 108, 14, 6)
-    L.way(F, red, [(16, 128), (160, 140), (208, 120)], 26, 7); L.mat(F, red, 82, 184, 48, 22, 'carpet', 'gold', 8); L.crack(F, red, [(230, 170), (300, 196)], 9)
-    L.mat(F, nod, 82, 78, 58, 20, 'dust', 'straw', 3, weave='stripe'); L.way(F, nod, [(400, 128), (240, 130), (150, 100)], 22, 4); L.drift(F, nod, 40, 108, 18, 10, 5, 'earth', 2.6)
+    L.way(F, blue, [(400, 144), (208, 150), (208, 134)], 24, 7); L.mat(F, blue, 80, 184, 48, 22, 'lapis', 'gold', 8)
+    L.mat(F, red, 114, 75, 36, 14, 'carpet', 'dust', 3, weave='stripe')
+    L.way(F, red, [(16, 128), (160, 140), (208, 120)], 26, 7); L.mat(F, red, 82, 184, 48, 22, 'carpet', 'gold', 8)
+    L.mat(F, nod, 82, 78, 58, 20, 'dust', 'straw', 3, weave='stripe'); L.way(F, nod, [(400, 128), (240, 130), (150, 100)], 22, 4)
     L.stripe(F, truce, [(158, 142), (400, 142)], 'lapis', 3, 5); L.stripe(F, truce, [(158, 130), (400, 130)], 'carpet', 3, 6)
-    L.litter(F, truce, 268, 72, 36, 14, 7, 'clay', 0.08); L.litter(F, truce, 206, 194, 36, 14, 8, 'clay', 0.08); L.crack(F, truce, [(260, 160), (330, 186)], 9)
-    L.litter(F, gallery, 250, 192, 60, 12, 5, 'clay', 0.06); L.way(F, gallery, [(248, 204), (248, 176)], 26, 6)
+    L.way(F, gallery, [(248, 204), (248, 176)], 26, 6)
     F.bake()
     m = F.m
 
@@ -231,8 +229,6 @@ def barrow():
     F.look("stele_bw", town.stele(1.25, 1), pass2, 176, 76, (-5, -5, 5, 0),
            "{g}'THE BOARD. NO SPEARS, NO SLINGS, NO ADVICE FROM THE GALLERY.'{/}^{g}'A STANDARD THAT IS FLYING IS A GENERAL WHO IS STILL PLAYING.'{/}^"
            "{g}'RULE THE FOURTH: A PIECE THAT STANDS ON A ROSETTE CANNOT BE TAKEN.'{/}| Somebody has underlined the fourth rule. Twice, in two different hands.")
-    for k, (x, y) in enumerate(((244, 190), (380, 150))):
-        kit.bones(m, *pass2.p(x, y), k)
     kit.pot(m, *pass2.p(244, 70))
 
     # (the arm of it that goes west, and stops: both armies' drums, side by side, in front of a wall)

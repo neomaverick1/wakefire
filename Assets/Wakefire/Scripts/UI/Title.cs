@@ -104,6 +104,7 @@ namespace Wakefire
                 ((RectTransform)hero.transform).sizeDelta = new Vector2(cell, cell);
                 heroMat = new Material(Map.SpriteMat);
                 heroMat.SetFloat("_Model", 1f);
+                heroMat.SetFloat("_Printed", 1f);
                 hero.material = heroMat;
             }
             else if (ht && hj)

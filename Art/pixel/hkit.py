@@ -322,19 +322,27 @@ def plot(m, x0, y0, x1, y1, gates=(), sides='swe', seed=0, plaster=1, lamp=(), h
 
 # ------------------------------------------------------------------ the ground of a tidy town
 def calm(T, mask, ramp='dust', base=4.2, seed=1, amp=0.5, pebbles=0.0015):
-    """Swept ground: one colour, a breath of a second, a pebble now and then."""
+    """Swept ground: one clean colour, a second one breathed over it here and there with no edge to it, and the strokes of the broom."""
     X, Y = T.xx, T.yy
-    big = fbm(X / 60.0, Y / 60.0, T.seed + seed, 2)
-    fine = fbm(X / 5.0, Y / 5.0, T.seed + seed + 5, 2)
-    tone = base + (big > 0.62) * amp - (big < 0.36) * amp + (fine - 0.5) * 0.5
-    T.put(mask, ramp, tone, (fine - 0.5) * 0.25)
+    s = T.seed + seed
+    big = fbm(X / 74.0, Y / 52.0, s, 2)
+    dith = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5)[Y % 4, X % 4] / 16.0
+    lev = (big - 0.5) * 4.0 * amp / 0.2 * 0.5 + (dith - 0.5) * 0.8
+    tone = np.round(base) - (lev < -0.62) * 1.0
+    # one stroke to a cell, long and nearly level, bowed the way an arm goes
+    col, row = X // 23, Y // 6
+    k = forge.hash2(col, row, s + 5); at = (X - col * 23) - np.floor(k * 9)
+    bow = np.floor((at - 6) ** 2 / 26.0)
+    stroke = (at >= 0) & (at < 13) & ((Y - row * 6) == 1 + bow) & (k > 0.66)
+    tone = tone - stroke * 1.0
+    T.put(mask, ramp, tone, -0.12 * stroke)
     if pebbles:
-        T.pebbles(mask, pebbles, seed + 11)
+        T.pebbles(mask, pebbles * 0.3, seed + 11)
 
 
 def paved(T, mask, seed=2, kerb='pale', rows=(8,), wmin=10, wmax=16, ramp='flag', base=3.8, kerb_tone=4.2):
     """A street or a path: cut stone laid square to the town, with a kerb of paler stone round it."""
-    T.slabs(mask, seed=seed, rows=rows, wmin=wmin, wmax=wmax, ramp=ramp, base=base, whole=False, jitter=0.7, crack=0.03, wear=0.3)
+    T.slabs(mask, seed=seed, rows=rows, wmin=wmin, wmax=wmax, ramp=ramp, base=base, whole=False, jitter=0.7, wear=0.3)
     if kerb:
         ring = T.border(mask, ramp=kerb, tone=kerb_tone, width=2, hgt=1.2)
         # the kerb is stones too: a joint every so often
@@ -360,19 +368,11 @@ def lawn(T, mask, seed=5, flowers=0.01):
     T.grass(mask, seed=seed, flowers=flowers, tufts=0.02, fringe=0)
 
 
-def green(T, mask, seed=5, base=3.55, ramp='lawn'):
-    """The grass a town stands in, kept: one green with a breath of a second in it, and the blades in rows like a weave.
-    (ramp: the same ground in another country's colour: the straw of the Hill of Sleepers, where nothing has grown in years.)"""
-    X, Y = T.xx, T.yy
-    big = fbm(X / 70.0, Y / 70.0, T.seed + seed, 2)
-    tone = base + (big > 0.62) * 0.2
-    T.put(mask, ramp, tone, np.zeros((T.H, T.W)))
-    row = Y // 6
-    xs = (X + (row % 2) * 4) % 8
-    lat = ((Y % 6) == 2) & ((xs == 3) | (xs == 4)) & (forge.hash2((X + (row % 2) * 4) // 8, row, T.seed + seed + 3) < 0.82) & mask
-    foot = np.roll(lat, 1, 0) & mask & ~lat
-    T.tone[lat] += 0.9; T.hgt[lat] += 0.6
-    T.tone[foot] -= 0.7
+def green(T, mask, seed=5, base=3.05, ramp='lawn', flowers='wy'):
+    """The grass a town stands in, kept: three greens running into one another in long soft drifts, blades and tufts thicker where it
+    has the water, and the flowers nobody had the heart to pull. Nothing bare in it, nothing gone yellow, no stones."""
+    import wild
+    wild.meadow(T, mask, seed, ramp=ramp, base=base, thick=0.46, flowers=flowers, bloom=0.665)
 
 
 def track(T, mask, seed=3):
@@ -397,7 +397,7 @@ def streets(T, parts, base=4.2, ramp='path', kerb=('path', 2.3)):
     for part in parts:
         mask, seed, wmin, wmax = part[:4]
         rows = part[4] if len(part) > 4 else (8,)
-        T.slabs(mask, seed=seed, rows=rows, wmin=wmin, wmax=wmax, ramp=ramp, base=part[5] if len(part) > 5 else base, whole=False, jitter=0.7, crack=0.03, wear=0.3)
+        T.slabs(mask, seed=seed, rows=rows, wmin=wmin, wmax=wmax, ramp=ramp, base=part[5] if len(part) > 5 else base, whole=False, jitter=0.7, wear=0.3)
         whole = mask if whole is None else (whole | mask)
     edge_stones(T, whole, kerb[0], kerb[1])
     return whole

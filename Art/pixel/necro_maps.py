@@ -154,7 +154,7 @@ def fall(m, g, land, seed, face=15):
 def plot(T, x, y, w, h, seed=0):
     """Turned earth where the plain graves are: darker than the hill round it."""
     mask = T.ragged(T.rect(x, y, w, h), 3, 9, seed=seed)
-    T.earth(mask, seed=seed + 1, base=2.7, ramp='ash', pebbles=0.02)
+    T.earth(mask, seed=seed + 1, base=2.7, ramp='ash', pebbles=0)
     return mask
 
 
@@ -204,14 +204,14 @@ def thorn_tree(m, x, y):
 
 def straw(T, seed=5):
     """The hill is under grass that died standing: grey, yellower where it lay down last, black earth where even that gave up."""
-    wild.meadow(T, T.all(), seed, ramp='sere', base=2.75, dry='straw', dryness=0.60, bare=0.70, thick=0.6, flowers='w', stones=0.2, soil='ash', bloom=0.655)
+    wild.meadow(T, T.all(), seed, ramp='sere', base=2.75, thick=0.6, flowers='w', bloom=0.655)
 
 
 def ways(T, road, paths, seed=7):
     """The ways of the dead: the road itself in pale stone, worn, as the king's avenue is; the paths to the doors
     in grey; a dark kerb, and one kerb round the lot."""
-    T.slabs(road, seed=seed, rows=(12,), wmin=14, wmax=20, ramp='pale', base=4.2, jitter=0.9, crack=0.1, whole=False, wear=0.6)
-    T.slabs(paths & ~road, seed=seed + 2, rows=(8,), wmin=8, wmax=12, ramp='flag', base=4.3, whole=False, jitter=0.7, crack=0.03, wear=0.3)
+    T.slabs(road, seed=seed, rows=(12,), wmin=14, wmax=20, ramp='pale', base=4.2, jitter=0.9, whole=False, wear=0.6)
+    T.slabs(paths & ~road, seed=seed + 2, rows=(8,), wmin=8, wmax=12, ramp='flag', base=4.3, whole=False, jitter=0.7, wear=0.3)
     hkit.edge_stones(T, road | paths, 'flag', 2.2)
     # nobody weeds it: something grey has come up between the stones, and more of it along the kerb
     ways_ = road | paths
@@ -233,7 +233,7 @@ def yard(T, x0, y0, x1, y1, seed=0):
 def grave_plot(T, x, y, w, h, seed=0):
     """Where the plain graves are: turned earth, square, with a line of pale stones round it."""
     area = T.rect(x, y, w, h)
-    T.earth(area, seed=seed + 1, base=2.9, ramp='ash', pebbles=0.02)
+    T.earth(area, seed=seed + 1, base=2.9, ramp='ash', pebbles=0)
     T.border(area, ramp='pale', tone=4.0, width=1, hgt=0.8)
     return area
 
@@ -284,8 +284,8 @@ def necro_road():
     void = fall(m, g, land, 203)
     pit_boxes(m, cells(void), 0)
     # the rock the hilltop stands on, across the top, and the way up through it
-    m.set_into_ground(wild.crag(286 / 16.0, 2.2, 51, rock='stone', tone=3.1, gr='bone', foot=False), 0, 60, seed=51)
-    m.set_into_ground(wild.crag((W - 354) / 16.0, 2.2, 52, rock='stone', tone=3.1, gr='bone', foot=False), 354, 60, seed=52)
+    m.set_into_ground(wild.crag(286 / 16.0, 2.2, 51, rock='stone', tone=3.1, gr='bone'), 0, 60, seed=51)
+    m.set_into_ground(wild.crag((W - 354) / 16.0, 2.2, 52, rock='stone', tone=3.1, gr='bone'), 354, 60, seed=52)
     m.solid(0, 0, 286, 62); m.solid(354, 0, W, 62)
     kit.standard(m, 278, 84); kit.standard(m, 362, 84)
     # ---- the houses, each on its own ground, a hedge of dead thorn either side
@@ -331,17 +331,13 @@ def necro_road():
     for (x, y) in ((364, 690), (364, 630), (84, 540), (84, 420), (96, 384), (572, 430), (150, 306), (236, 286), (332, 286), (500, 286),
                    (420, 80), (556, 84), (206, 82), (572, 160), (60, 206)):
         thorn_tree(m, x, y)
-    for sd, (x, y) in enumerate(((204, 690), (436, 610), (510, 556), (414, 226), (96, 110))):
-        kit.rock(m, x, y, sd)
     k = 0
-    for (x0, y0) in ((228, 648), (396, 440), (296, 250)):                    # thorn, in blocks
+    for (x0, y0) in ((228, 648),):                                          # thorn, in a block
         for dx in (0, 14, 28):
             for dy in (0, 12):
                 kit.thorn(m, x0 + dx, y0 + dy, 0); k += 1
     for i, (x, y) in enumerate(((184, 664), (444, 664), (90, 500), (300, 470), (510, 200), (246, 160), (450, 140))):
         kit.urn(m, x, y, i)
-    for i, (x, y) in enumerate(((400, 640), (150, 350), (340, 216), (584, 400))):
-        kit.bones(m, x, y, i)
     m.model("offer_a", town.offering_table(1), 156, 500, box=(-12, -10, 12, 0))
     m.model("offer_b", town.offering_table(2, food=False), 420, 462, box=(-12, -10, 12, 0))
     # what the living have left up here, and what is being got ready
@@ -351,8 +347,6 @@ def necro_road():
             "A plinth with nobody on it.^{g}'RESERVED'{/}, says the plate, and a name. The name has been scratched out and changed four times.| People keep getting better.")
     kit.say(m, "grave_bench", hkit.bench(1.5, 3), 384, 604, (-12, -7, 12, 0),
             "A bench, for visitors.^{g}'PLEASE DO NOT STAY.'{/}")
-    wild.scatter(m, [('dry', 340, 676, 2), ('dry', 440, 430, 3, 1.3), ('boulder', 196, 330, 4, 0.9), ('dry', 120, 330, 1, 1.4), ('dry', 268, 296, 2, 1.2),
-                     ('dry', 480, 210, 3), ('dry', 250, 90, 4, 1.3), ('dry', 60, 236, 5, 1.2), ('dry', 380, 380, 1), ('dry', 430, 116, 2, 1.2)])
     m.marker("mist", 0, 0, who="hill"); wild.mist_sprites(RES)
     # the gate from the terraces: two posts and a wall of field stone along the foot of the hill
     kit.gate_post(m, 284, H - 4); kit.gate_post(m, 356, H - 4)
@@ -441,8 +435,8 @@ def necropolis():
     m.prop("moon_bridge_hill", bridge_draw, bx0, by0, layer=2, size=(bx1 - bx0, by1 - by0), anchor=(0, 0), pad=0)
     m.light(584, 256, 5.0, (0.55, 0.62, 1.0), 0.45, flicker=False, h=0.4)
     # the rock the king's tomb is cut into, right across the top, and the front of it in the middle
-    m.set_into_ground(wild.crag(304 / 16.0, 4.2, 61, rock='stone', tone=3.0, gr='bone', foot=False), 0, 108, seed=61)
-    m.set_into_ground(wild.crag((W - 464) / 16.0, 4.2, 62, rock='stone', tone=3.0, gr='bone', foot=False), 464, 108, seed=62)
+    m.set_into_ground(wild.crag(304 / 16.0, 4.2, 61, rock='stone', tone=3.0, gr='bone'), 0, 108, seed=61)
+    m.set_into_ground(wild.crag((W - 464) / 16.0, 4.2, 62, rock='stone', tone=3.0, gr='bone'), 464, 108, seed=62)
     m.set_into_ground(necro.royal_front(10.0, 4.6), 384, 110, seed=63)
     m.solid(0, 0, 352, 104); m.solid(416, 0, W, 104); m.solid(352, 0, 416, 86)      # the doorway itself is the door's to close
     m.solid(304, 104, 352, 114); m.solid(416, 104, 464, 114)
@@ -491,8 +485,6 @@ def necropolis():
             "A statue under a sheet, that nobody ever came to unveil. You lift a corner.^It is a man, in marble, lifting the corner of a sheet.")
     kit.say(m, "wreath", wild.wreath(), 422, 524, (-7, -9, 7, 0),
             "A wreath, on a stand of canes, fresh forty nights ago. There is a ribbon on it.^{g}'GET WELL SOON.'{/}")
-    wild.scatter(m, [('dry', 96, 210, 1, 1.3), ('dry', 170, 226, 2), ('dry', 76, 270, 4), ('dry', 300, 520, 5, 1.2), ('dry', 340, 280, 1), ('dry', 470, 560, 2, 1.3), ('dry', 560, 392, 3),
-                     ('dry', 590, 160, 4, 1.2), ('dry', 680, 160, 5, 1.4), ('dry', 180, 610, 1, 1.2), ('dry', 300, 224, 2), ('dry', 660, 380, 3, 1.2), ('dry', 540, 240, 5)])
     m.marker("mist", 0, 0, who="hill"); wild.mist_sprites(RES)
     # graves in rows; stones and lamps along the avenue, a pair to every pair
     kit.graves(m, 304, 462, 2, 2, seed=6); kit.graves(m, 622, 520, 4, 2, seed=7); kit.graves(m, 70, 322, 2, 2, seed=8)
@@ -507,19 +499,15 @@ def necropolis():
     m.model("stone_seat", necro.stone_seat(), 572, 452, box=(-5, -8, 5, 0))
     m.model("offer_c", town.offering_table(3), 300, 404, box=(-12, -10, 12, 0))
     m.model("offer_d", town.offering_table(4, food=False), 640, 624, box=(-12, -10, 12, 0))
-    for sd, (x, y) in enumerate(((66, 400), (700, 356), (440, 560), (604, 146))):
-        kit.rock(m, x, y, sd + 3)
     # the hill's trees, in rows: along the west edge, either side of the gate, behind the court of the game
     for (x, y) in ((60, 480), (60, 556), (60, 620), (320, 622), (448, 600), (704, 560), (704, 620), (640, 380), (560, 172), (620, 172), (300, 300), (444, 300)):
         thorn_tree(m, x, y)
-    for (x0, y0) in ((296, 590), (420, 430), (620, 596)):                    # thorn, in blocks
+    for (x0, y0) in ((296, 590),):                                          # thorn, in a block
         for dx in (0, 14, 28):
             for dy in (0, 12):
                 kit.thorn(m, x0 + dx, y0 + dy, 0)
     for i, (x, y) in enumerate(((286, 398), (84, 590), (452, 344), (620, 624), (340, 624), (712, 500), (512, 512))):
         kit.urn(m, x, y, i)
-    for i, (x, y) in enumerate(((300, 270), (580, 340), (90, 600))):
-        kit.bones(m, x, y, i)
     m.marker("npc", 527, 453, who="general_a")
     m.marker("npc", 565, 453, who="general_b")
     m.marker("npc", 320, 584, who="poet")
@@ -543,7 +531,7 @@ def floor(m, W, H, wall_h=48, seed=300, door=True):
     """A hall of the tomb: black flags worn grey down the middle, a line of gold and blue let in
     round the edge, the tops of the walls round it."""
     T = m.lay(seed=seed)
-    T.slabs(T.all(), seed=seed, rows=(16,), wmin=20, wmax=28, ramp='basalt', base=4.0, jitter=1.0, crack=0.14, whole=False, wear=0.6)
+    T.slabs(T.all(), seed=seed, rows=(16,), wmin=20, wmax=28, ramp='basalt', base=4.0, jitter=1.0, whole=False, wear=0.6)
     inner = T.rect(34, wall_h + 12, W - 68, H - wall_h - 40)
     line = inner & ~T.rect(36, wall_h + 14, W - 72, H - wall_h - 44)
     T.put(line, 'gold', np.full((H, W), 2.6), 1.2)
@@ -553,7 +541,7 @@ def floor(m, W, H, wall_h=48, seed=300, door=True):
     if door:
         gap = T.rect(W // 2 - 20, H - 16, 40, 16)
         tops &= ~gap
-        T.slabs(gap, seed=seed + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False, crack=0)
+        T.slabs(gap, seed=seed + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False)
     T.walltop(tops, seed=seed + 1, ramp='flag', base=3.6)
     T.contact(0, 0, W, wall_h, reach=7, strength=1.6)
     T.contact(0, wall_h, 24, H, reach=5, strength=1.0)
@@ -645,14 +633,13 @@ def tomb_3():
     T.put(T.all(), 'basalt', np.zeros((H, W)), 0.0)
     L.floor(T, R0, 'tomb', 321)
     gap = T.rect(W // 2 - 20, H - 16, 40, 16)
-    T.slabs(gap, seed=328, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False, crack=0)
+    T.slabs(gap, seed=328, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False)
     L.rock(T, R0, ~T.rect(24, 64, W - 48, H - 80) & ~gap, gap, 'tomb', 322)
     T.contact(0, 0, W, 64, reach=7, strength=1.6); T.contact(0, 64, 24, H, reach=5, strength=1.0)
     for i, (x, y) in enumerate(((66, 128), (W - 66, 128), (58, 330), (W - 58, 330), (140, 100), (W - 140, 100))):
         L.drift(F0, R0, x, y + 4, 25, 8, 5 + i, 'gold', 2.2)
     L.medal(F0, R0, 66, 190, 21, 'eye', 5); L.medal(F0, R0, W - 66, 190, 21, 'eye', 6)
     L.medal(F0, R0, 66, 284, 21, 'eye', 7); L.medal(F0, R0, W - 66, 284, 21, 'eye', 8)
-    L.crack(F0, R0, [(150, 330), (60, 356)], 9); L.crack(F0, R0, [(330, 130), (420, 150)], 10); L.litter(F0, R0, 200, 72, 60, 9, 11); L.litter(F0, R0, 420, 350, 26, 12, 12)
     sun_floor(T, W // 2, 236, 88)
     runner(T, W // 2 - 12, 316, 24, H - 332)
     T.contact(W // 2 - 28, 66, W // 2 + 28, 106, reach=5, strength=1.2)

@@ -52,7 +52,7 @@ def temple_yard():
     T.earth(T.all(), seed=1, base=3.6, ramp='dust')
     # two courts of pale stone, and between them the chasm
     courts = T.rect(32, 340, W - 64, H - 340) | T.rect(32, 58, W - 64, 142)
-    T.slabs(courts, seed=72, rows=(12,), wmin=16, wmax=16, ramp='pale', base=4.0, jitter=0.9, crack=0.06, whole=False, wear=0.5, moss=0.05)
+    T.slabs(courts, seed=72, rows=(12,), wmin=16, wmax=16, ramp='pale', base=4.0, jitter=0.9, whole=False, wear=0.5, moss=0.05)
     # the temple's gardens: a lawn either side of the way in each court, kept, with a kerb of pale stone
     for k, (x, y, w, h) in enumerate(((60, 372, 204, 164), (376, 372, 204, 164), (60, 92, 180, 92), (400, 92, 180, 92))):
         lawn = T.rect(x, y, w, h)
@@ -65,10 +65,10 @@ def temple_yard():
             T.put(T.grow(ring, 2), 'pale', 4.3 - 0.9 * ((T.xx + T.yy) % 9 == 0), 1.2)
             T.put(ring, 'water', 2.0 + 0.8 * ((T.xx * 3 + T.yy * 5) % 17 < 3), -1.0)
             walk = (T.rect(cx - 7, y + 2, 14, h - 4) | T.rect(x + 2, cy - 7, w - 4, 14))
-            T.slabs(walk, seed=80 + k, rows=(8,), wmin=12, wmax=16, ramp='pale', base=4.1, jitter=0.8, crack=0.05, whole=False, wear=0.4)
+            T.slabs(walk, seed=80 + k, rows=(8,), wmin=12, wmax=16, ramp='pale', base=4.1, jitter=0.8, whole=False, wear=0.4)
             T.border(walk, ramp='pale', tone=2.8, width=1, hgt=1.0)
             disc = T.disc(cx, cy, 34, 30)
-            T.slabs(disc, seed=82 + k, rows=(9,), wmin=10, wmax=16, ramp='pale', base=4.2, jitter=0.8, crack=0.05, whole=False, wear=0.4)
+            T.slabs(disc, seed=82 + k, rows=(9,), wmin=10, wmax=16, ramp='pale', base=4.2, jitter=0.8, whole=False, wear=0.4)
             T.put(T.disc(cx, cy, 31, 27) & ~T.disc(cx, cy, 28, 24), 'lapis', 3.0 + 0.5 * ((T.xx + T.yy) % 6 < 3), 1.2)
             T.border(disc, ramp='pale', tone=2.7, width=1, hgt=1.0)
             for (qx, qy, kind) in ((cx - 60, cy - 42, 'r'), (cx + 50, cy - 42, 'w'), (cx - 60, cy + 34, 'w'), (cx + 50, cy + 34, 'r')):
@@ -79,13 +79,13 @@ def temple_yard():
         else:
             cx, cy = (120 if k == 2 else 520), 148
             disc = T.disc(cx, cy, 24, 18)
-            T.slabs(disc, seed=84 + k, rows=(8,), wmin=9, wmax=14, ramp='pale', base=4.0, jitter=0.8, crack=0.05, whole=False, wear=0.4); T.border(disc, ramp='pale', tone=2.8, width=1, hgt=1.0)
+            T.slabs(disc, seed=84 + k, rows=(8,), wmin=9, wmax=14, ramp='pale', base=4.0, jitter=0.8, whole=False, wear=0.4); T.border(disc, ramp='pale', tone=2.8, width=1, hgt=1.0)
         T.border(lawn, ramp='pale', tone=4.9, width=2, hgt=1.2)
         for (fx, fy, kind) in ((x + 8, y + 8, 'w'), (x + w - 22, y + 8, 'r'), (x + 8, y + h - 22, 'y'), (x + w - 22, y + h - 22, 'w')):
             hkit.flowers(T, fx, fy, kind)
     # the way to the door: paler still, between two bands of glazed brick studded with gold
     way = T.rect(300, 58, 40, 142) | T.rect(300, 340, 40, H - 340)
-    T.slabs(way, seed=73, rows=(12,), wmin=20, wmax=20, ramp='pale', base=4.8, jitter=0.5, crack=0.03, whole=False, wear=0.3)
+    T.slabs(way, seed=73, rows=(12,), wmin=20, wmax=20, ramp='pale', base=4.8, jitter=0.5, whole=False, wear=0.3)
     bands = (T.rect(296, 58, 4, 142) | T.rect(340, 58, 4, 142) | T.rect(296, 340, 4, H - 340) | T.rect(340, 340, 4, H - 340))
     T.bricks(bands, seed=74, bw=8, bh=4, ramp='lapis', base=3.3, jitter=0.7)
     stud = bands & ((T.yy % 16) >= 7) & ((T.yy % 16) <= 8) & (((T.xx - 296) % 44) >= 1) & (((T.xx - 296) % 44) <= 2)
@@ -94,9 +94,6 @@ def temple_yard():
     F0, R0 = SimpleNamespace(T=T), SimpleNamespace(ox=0, oy=0, w=W, h=H, floor=[(0, 0, W, H)])
     L.medal(F0, R0, 320, 442, 38, 'moon', 5)
     L.way(F0, R0, [(320, H - 4), (320, 344)], 26, 6); L.way(F0, R0, [(320, 196), (320, 62)], 26, 7); L.way(F0, R0, [(60, 356), (300, 356)], 20, 8); L.way(F0, R0, [(340, 356), (580, 356)], 20, 9)
-    for (bx, by) in ((120, 380), (520, 380), (120, 150), (520, 150)):
-        L.soot(F0, R0, bx, by + 2, 13, bx + by)
-    L.crack(F0, R0, [(36, 420), (58, 520)], 11); L.crack(F0, R0, [(586, 350), (606, 470)], 12); L.crack(F0, R0, [(250, 60), (282, 180)], 13); L.crack(F0, R0, [(356, 70), (398, 196)], 14)
     T.contact(0, 30, W, 58, reach=7, strength=1.6)
     g = m.bake()
     G.chasm(g, 0, 200, W, 140)
@@ -214,7 +211,7 @@ def floor(m, W, H, wall_h=48, seed=80, door=True):
     if door:
         gap = T.rect(W // 2 - 20, H - 16, 40, 16)
         tops &= ~gap
-        T.slabs(gap, seed=seed + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=4.0, whole=False, crack=0)
+        T.slabs(gap, seed=seed + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=4.0, whole=False)
     T.walltop(tops, seed=seed + 1)
     coping = (T.rect(22, wall_h, 2, H - wall_h - 16) | T.rect(W - 24, wall_h, 2, H - wall_h - 16) | T.rect(24, H - 16, W - 48, 2)) & tops
     T.put(coping, 'gold', np.full((H, W), 3.6), 3.4)
@@ -261,6 +258,7 @@ def zig_3():
     # the sky god's floor is the sky: deep glazed blue, gold stars let into it
     T.tiles(T.all(), seed=102, size=24, ramp='night', base=3.3, jitter=0.9)
     T.stars(T.all(), seed=103, size=24, density=0.42)
+    T.shine[T.rect(E + P, wall_h, W - 2 * E - 2 * P, H - wall_h - 24 - P)] = 2
     band = T.rect(E + P + 8, wall_h + 10, W - 2 * E - 2 * P - 16, H - wall_h - 24 - P - 18) & ~T.rect(E + P + 12, wall_h + 14, W - 2 * E - 2 * P - 24, H - wall_h - 24 - P - 26)
     T.put(band, 'gold', np.full((H, W), 3.4) + ((T.xx + T.yy) % 8 < 4) * 0.8, 1.3)
     # let into it round the god's own sign: the month, thirty paces across, every night of it in its place

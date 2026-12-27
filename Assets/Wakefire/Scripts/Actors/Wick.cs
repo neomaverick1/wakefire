@@ -13,6 +13,7 @@ namespace Wakefire
 {
     public class Wick : Enemy
     {
+        public override bool Treads => false;
         enum S { Feed, Hover, Dart, Shy, Home, Blown, Low }
         S s;
         Vector2 dir, roam, blown;

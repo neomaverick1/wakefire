@@ -72,7 +72,7 @@ class Mats:
         self.trim = M(name, base + 0.9, m_mottle(20, 0.3))
         self.stain = M(name, base - 0.9, m_mottle(9, 0.4))
         self.plinth = M('brick', 3.6, m_brick(8, 4, -1.0, 0.8))
-        self.roof = STYLE['roof']() if STYLE else M('roof', 4.5, m_mottle(16, 0.45, specks=0.012, speck_t=-1.0))
+        self.roof = STYLE['roof']() if STYLE else M('roof', 4.88, m_mottle(26, 0.3))
         self.wood = M('wood', 4.3, m_planks(4, 'v'))
         self.wood_h = M('wood', 4.3, m_planks(4, 'h'))
         self.beam = M('wood', 4.7)

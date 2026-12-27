@@ -63,12 +63,12 @@ namespace Wakefire
                 int guard = 0;
                 void Heard(string msg, string trace, LogType type) { if (msg.Contains("the screen was left dark")) guard++; }
                 Application.logMessageReceived += Heard;
-                float took = 0;
-                while (took < 4f && !(Title.I == null && g.CurrentMap == pl[0] && Fade.Amount <= 0.01f)) { took += Time.unscaledDeltaTime; yield return null; }
+                float took = 0, opening = 0;
+                while (took < 4f && !(Title.I == null && g.CurrentMap == pl[0] && Fade.Amount <= 0.01f)) { took += Time.unscaledDeltaTime; yield return null; opening = Mathf.Max(opening, Time.unscaledDeltaTime); }
                 yield return new WaitForSecondsRealtime(0.3f);
                 Application.logMessageReceived -= Heard;
                 p = Player.I;
-                Check($"{pl[0]} / {pl[1] ?? "(the way in)"}: carried on from the title: map {g.CurrentMap}, title gone {Title.I == null}, dark lifted {Fade.Amount:0.00} after {took:0.0}s (the guard stepped in {guard} times), state {p.state}, coins {p.coins}",
+                Check($"{pl[0]} / {pl[1] ?? "(the way in)"}: carried on from the title: map {g.CurrentMap}, title gone {Title.I == null}, dark lifted {Fade.Amount:0.00} after {took:0.0}s, the place opened in {opening:0.00}s (the guard stepped in {guard} times), state {p.state}, coins {p.coins}",
                       Title.I == null && g.CurrentMap == pl[0] && Fade.Amount <= 0.01f && guard == 0 && took < 3.5f && (p.state == Player.State.Free || p.state == Player.State.Hurt) && p.coins == 7 + n);
                 if (n < 3 || pl[0] == "prompt") yield return t.Shot($"t{n}-{pl[0]}", 0.2f);
                 Fade.Set(0);

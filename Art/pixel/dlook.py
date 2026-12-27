@@ -3,7 +3,8 @@
 The rock a room is cut out of: a course of dressed stone along every edge of the floor, and behind it the living
 rock (or, in the ziggurat, the mud brick it is built of), going back into the dark. The floor: a kerb that follows the
 room's own shape, bands let into it, a field inside them that belongs to that one dungeon. And what four hundred years
-have done to all of it: the way worn between two doors, sand blown in, damp, soot, cracks, plaster come off the walls.
+have done to all of it: the way worn between two doors, black in front of anything that breathes fire, oil
+under the jars. (Nothing that only lies about: that was swept up.)
 
 dkit.Floor calls rock() and floor() for every room while a floor is laid. A map calls the rest itself, for the rooms that
 want it, between lay() and bake(); every place is given in pixels from the room's corner, as everywhere in the kit."""
@@ -111,8 +112,6 @@ def rock(T, rm, tops, gaps, style, seed):
     P.put(cope, ramp, tone, 2.6)
     joint = cope & (np.mod(run + 7 * ns, L) == L - 1)
     P.put(joint, ramp, base - 1.7, 1.2)
-    chip = cope & (P.rnd(stone, 9, seed + 5) > 0.8) & (np.mod(run + 7 * ns, L) < 3) & (d >= COPE - 2)
-    P.put(chip, 'basalt', 1.0, 0.4)
     # its outer edge in shade, its inner lip a line of something better
     P.put(cope & (d > COPE - 1), ramp, base - 1.5, 1.4)
     lr, lt = k['lip']
@@ -166,6 +165,7 @@ def floor(T, rm, style, seed, plain=False):
     wide, some = half >= 52 and not plain, half >= 26
     X, Y = P.X, P.Y
     FIELD[style](P, np.ones_like(fm), seed, wide)                 # (under everything, so a doorway is never bare)
+    if style in POLISHED: P.T.shine[P.s][fm] = 1
     if style == 'temple':
         if wide:
             _course(P, fm & (e <= 9), 'pale', 3.0, 24, seed + 1, ns=ns)
@@ -213,9 +213,6 @@ def floor(T, rm, style, seed, plain=False):
         P.put(fm & (e <= n), 'tile', 3.1 + (P.rnd(run // 4, ns.astype(int), seed + 3) - 0.5) * 1.1, 1.2)
         P.put(fm & (e <= n) & (np.mod(run, 4) == 3), 'tile', 1.5, 0.2)
         P.put(fm & (e == n + 1), 'tile', 1.2, 0.0)
-    # the foot of the walls: a hand of dust that no broom has ever got out
-    grime = fm & (e <= 5) & (P.noise(12.0, 12.0, seed + 21) > 0.52)
-    P.add(grime, -0.6)
 
 
 def field_temple(P, m, seed, wide):
@@ -226,7 +223,7 @@ def field_temple(P, m, seed, wide):
     near = np.minimum(a, s - 1 - a) + np.minimum(b, s - 1 - b)         # how far from the nearest crossing of the grid
     cx, cy = (X + s // 2) // s, (Y + s // 2) // s                        # which crossing that is
     dot = near <= 5
-    tone = 3.45 + (P.rnd(ix, iy, seed) - 0.5) * 1.0 + np.round((P.noise(40.0, 40.0, seed + 2) - 0.5) * 2.4) * 0.4
+    tone = 3.5 + (P.rnd(ix, iy, seed) - 0.5) * 0.9 + (fbm(ix / 2.4, iy / 2.4, seed + 2, 1) - 0.5) * 1.1      # (a tile is one colour from edge to edge)
     P.put(m, 'tile', tone, 1.0)
     edge = ((a == s - 1) | (b == s - 1)) & ~dot
     P.put(m & edge, 'tile', 1.5, 0.0)
@@ -234,14 +231,8 @@ def field_temple(P, m, seed, wide):
     P.put(m & dot, 'lapis', 2.6 + (P.rnd(cx, cy, seed + 4) - 0.5) * 1.3, 1.1)
     gold = dot & (near <= 1) & (np.mod(cx + cy, 3) == 0)
     P.put(m & gold, 'gold', 3.2, 1.4)
-    # a tile gone here and there, and the bed it was laid in
-    gone = (P.rnd(ix, iy, seed + 8) > 0.988) & ~dot & ~edge & (near > 6)
-    P.put(m & gone, 'earth', 2.2 + np.round((P.noise(4.0, 3.0, seed + 9) - 0.5) * 4) * 0.4, 0.1)
-    P.put(m & gone & ((a <= 1) | (b <= 1)), 'earth', 1.0, 0.0)
-    hv = P.rnd(ix, iy, seed + 10)
-    lean = (P.rnd(ix, iy, seed + 12) - 0.5) * 2.6; at = 5 + P.rnd(ix, iy, seed + 13) * 13
-    line = np.abs(a - at - (b - 12) * lean + (P.noise(4.0, 4.0, seed + 11) - 0.5) * 7) < 0.55 * (1 + np.abs(lean) * 0.5)
-    P.add(m & (hv > 0.93) & ~dot & ~edge & line, -1.6)
+    # the polish on it: the corner of a tile that has the light
+    P.add(m & ~dot & ~edge & (near > 6) & (a + b < 11) & (a + b > 7) & (P.rnd(ix, iy, seed + 8) > 0.45), 0.7)
 
 
 def field_tomb(P, m, seed, wide):
@@ -251,18 +242,12 @@ def field_tomb(P, m, seed, wide):
     h, w = 20, 32
     row = Y // h; xx = X + (row % 2) * (w // 2); col = xx // w
     a, b = np.mod(xx, w), np.mod(Y, h)
-    tone = 3.05 + (P.rnd(col, row, seed) - 0.5) * 1.1 + np.round((P.noise(46.0, 30.0, seed + 2) - 0.5) * 2.6) * 0.42
+    tone = 3.05 + (P.rnd(col, row, seed) - 0.5) * 1.0 + (fbm(col / 1.9, row / 2.1, seed + 2, 1) - 0.5) * 1.1      # (a slab is one colour from edge to edge)
     P.put(m, 'basalt', tone, 1.0)
     # the shine that is left on it: a soft streak across the middle of a slab
     shine = (np.abs(b - 6 - (a - w / 2) * 0.12) < 1.4) & (np.abs(a - w / 2) < 9) & (P.rnd(col, row, seed + 5) > 0.55)
     P.add(m & shine, 0.8)
     P.put(m & ((a == w - 1) | (b == h - 1)), 'basalt', 1.1, 0.0)
-    # cracks: right across a slab, wandering
-    hv = P.rnd(col, row, seed + 7)
-    cx = 5 + P.rnd(col, row, seed + 8) * (w - 12) + (P.noise(5.0, 3.0, seed + 9) - 0.5) * 9
-    P.put(m & (hv < 0.13) & (np.abs(a - cx) < 0.6), 'basalt', 0.9, 0.0)
-    chip = (hv > 0.9) & (a < 4) & (b < 4) & (a + b < 5)
-    P.put(m & chip, 'basalt', 1.4, 0.2)
     if wide:
         sx, sy = X // 18, Y // 18
         r1, r2, r3 = P.rnd(sx, sy, seed + 11), P.rnd(sx, sy, seed + 12), P.rnd(sx, sy, seed + 13)
@@ -283,7 +268,7 @@ def field_crypt(P, m, seed, wide):
     b = (Y - P.y0 + 5) - top
     w = 18 + (P.rnd(ri, 3, seed) * 10).astype(int)
     xx = X + (P.rnd(ri, 5, seed) * 30).astype(int); col = xx // w; a = np.mod(xx, w)
-    tone = 3.05 + (P.rnd(col, ri, seed + 1) - 0.5) * 1.7 + np.round((P.noise(34.0, 34.0, seed + 2) - 0.5) * 2.8) * 0.45
+    tone = 3.05 + (P.rnd(col, ri, seed + 1) - 0.5) * 1.7 + (fbm(col / 1.8, ri / 2.0, seed + 2, 1) - 0.5) * 1.1
     tilt = (P.rnd(col, ri, seed + 3) - 0.5) * 1.5
     P.put(m, 'flag', tone + tilt * (a / w - 0.5), 1.0 + (P.rnd(col, ri, seed + 4) - 0.5) * 0.7)
     j = (a == w - 1) | (b == h - 1)
@@ -292,12 +277,6 @@ def field_crypt(P, m, seed, wide):
     P.put(m & moss, 'moss', 2.4, 0.3)
     creep = (np.minimum(a, w - 1 - a) + np.minimum(b, h - 1 - b) < 4) & (P.noise(11.0, 11.0, seed + 7) > 0.63) & (P.rnd(X, Y, seed + 8) > 0.35)
     P.put(m & creep, 'moss', 2.9 + (P.rnd(X, Y, seed + 9) > 0.7), 0.6)
-    hv = P.rnd(col, ri, seed + 10)
-    cx = 4 + P.rnd(col, ri, seed + 11) * (w - 9) + (P.noise(4.0, 3.0, seed + 12) - 0.5) * 8
-    P.put(m & (hv < 0.2) & (np.abs(a - cx) < 0.6), 'flag', 1.0, 0.0)
-    # one gone altogether, and the earth under it
-    gone = (hv > 0.965) & ~j
-    P.put(m & gone, 'earth', 2.0 + (P.rnd(X, Y, seed + 13) - 0.5) * 1.4, 0.0)
 
 
 def field_barrow(P, m, seed, wide):
@@ -308,15 +287,15 @@ def field_barrow(P, m, seed, wide):
     k = np.mod(X // s + Y // s, 4); lying = k < 2
     col = np.where(lying, (X // s - Y // s) // 2 * 7 + Y // s, (X // s - Y // s) // 2 * 13 + X // s)
     j = np.where(lying, (Y % s == s - 1) | ((X // s + Y // s) % 2 == 1) & (X % s == s - 1), (X % s == s - 1) | ((X // s + Y // s) % 2 == 1) & (Y % s == s - 1))
-    tone = 3.4 + (P.rnd(col, lying.astype(int), seed) - 0.5) * 1.2 + np.round((P.noise(42.0, 42.0, seed + 2) - 0.5) * 2.8) * 0.45
+    tone = 3.4 + (P.rnd(col, lying.astype(int), seed) - 0.5) * 1.3
     P.put(m, 'tile', tone, 1.0)
     P.put(m & j, 'tile', 1.4, 0.0)
     up = P.noise(20.0, 17.0, seed + 5) + (P.noise(5.0, 4.0, seed + 6) - 0.5) * 0.16
-    lost = (P.rnd(col, lying.astype(int), seed + 7) > 0.35) & (up > 0.725)          # it takes them brick by brick
-    P.put(m & ((up > 0.775) | lost), 'soil', 2.3 + (P.noise(3.0, 3.0, seed + 8) - 0.5) * 1.6, 0.4)
-    P.add(m & (up > 0.68) & ~lost & (up <= 0.775), -0.6)
+    lost = (P.rnd(col, lying.astype(int), seed + 7) > 0.35) & (up > 0.885)          # it takes them brick by brick, and has not got far
+    P.put(m & ((up > 0.93) | lost), 'soil', 2.3 + (P.noise(3.0, 3.0, seed + 8) - 0.5) * 1.6, 0.4)
 
 
+POLISHED = ('tomb', 'temple')           # (the king's black stone and the god's fired tiles; nobody ever polished a crypt)
 FIELD = {'temple': field_temple, 'tomb': field_tomb, 'crypt': field_crypt, 'barrow': field_barrow}
 
 
@@ -329,6 +308,7 @@ def top(T, rm, mask, style, seed):
         return
     e = inside(m)
     FIELD[style](P, m, seed, False)
+    if style in POLISHED: P.T.shine[P.s][m] = 1
     P.add(m, {'temple': 0.7, 'tomb': 1.0, 'crypt': 0.7, 'barrow': 0.7}[style])
     ns = _runs(P, m)
     ramp, t, line, lt = {'temple': ('pale', 3.7, 'gold', 3.3), 'tomb': ('flag', 3.6, 'gold', 3.0), 'crypt': ('flag', 4.3, 'flag', 2.0),
@@ -417,14 +397,6 @@ def board(F, rm, x, y, seed=1):
         P.put((np.abs(a - px) <= 1) & (np.abs(b - py) <= 1), k, 3.6, 2.2)
 
 
-def soot(F, rm, x, y, r=12, seed=1):
-    """The black a fire leaves on the floor round its foot."""
-    P = Patch(F.T, rm.ox + x - r - 6, rm.oy + y - r - 6, rm.ox + x + r + 6, rm.oy + y + r + 6)
-    fm = floor_of(P, rm)
-    k = 1 - np.hypot((P.X - rm.ox - x) / float(r), (P.Y - rm.oy - y) / (r * 0.6)) + (P.noise(5.0, 4.0, seed) - 0.5) * 0.8
-    P.add(fm & (k > 0), -np.round(np.clip(k, 0, 1) * 4) / 2)
-
-
 def burn(F, rm, x, y0, y1, w=34, seed=1):
     """What a mouth that breathes fire has done to the floor in front of it: black at the lips, brown further out, in tongues."""
     P = Patch(F.T, rm.ox + x - w, rm.oy + y0 - 2, rm.ox + x + w, rm.oy + y1 + 8)
@@ -435,38 +407,6 @@ def burn(F, rm, x, y0, y1, w=34, seed=1):
     k = (1 - u) * 1.6 + (P.noise(4.5, 15.0, seed) - 0.5) * 1.5 - np.clip(v, 0, 1) * 1.25
     lev = np.round(np.clip(k, 0, 1) * 4) / 4.0
     P.add(fm & (lev > 0), -lev * 1.9)
-    ash = fm & (lev >= 0.5) & (P.rnd(P.X, P.Y, seed + 2) > 0.93)
-    P.put(ash, 'ash', 3.0, 1.2)
-
-
-def litter(F, rm, x, y, rx, ry, seed=1, ramp='pale', n=0.05):
-    """What has come off a wall and lies at the foot of it: chips, crumbs, a corner of something painted."""
-    P = Patch(F.T, rm.ox + x - rx, rm.oy + y - ry, rm.ox + x + rx, rm.oy + y + ry)
-    fm = floor_of(P, rm)
-    r = np.hypot((P.X - rm.ox - x) / float(rx), (P.Y - rm.oy - y) / float(ry))
-    c = fm & (P.rnd(P.X // 2, P.Y // 2, seed) < n * 2.2 * np.clip(1.2 - r, 0, 1)) & (r < 1)
-    P.put(c, ramp, 2.6 + P.rnd(P.X // 2, P.Y // 2, seed + 1) * 1.9, 1.7)
-    big = fm & (P.rnd(P.X // 4, P.Y // 3, seed + 2) < n * 0.9 * np.clip(1.1 - r, 0, 1)) & (r < 0.9) & (np.mod(P.X, 4) < 3)
-    P.put(big, ramp, 2.4 + P.rnd(P.X // 4, P.Y // 3, seed + 3) * 1.8 + 0.8 * (np.mod(P.Y, 3) == 0), 2.2)
-
-
-def crack(F, rm, pts, seed=1):
-    """A crack that goes where it likes, over whatever is there."""
-    P = room_patch(F.T, rm)
-    fm = floor_of(P, rm)
-    d = np.full((P.H, P.W), 1e9)
-    wob = (P.noise(6.0, 6.0, seed) - 0.5) * 9
-    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
-        ax, ay, bx, by = ax + rm.ox, ay + rm.oy, bx + rm.ox, by + rm.oy
-        vx, vy = bx - ax, by - ay
-        L2 = vx * vx + vy * vy + 1e-9
-        t = np.clip(((P.X - ax) * vx + (P.Y - ay) * vy) / L2, 0, 1)
-        nx, ny = -vy / math.sqrt(L2), vx / math.sqrt(L2)
-        d = np.minimum(d, np.abs((P.X - ax - t * vx) * nx + (P.Y - ay - t * vy) * ny + wob) + np.where((t <= 0) | (t >= 1), 99, 0))
-    on = fm & (d < 0.75)
-    P.T.tone[P.s][on] = np.maximum(P.T.tone[P.s][on] - 2.3, 0.2); P.T.hgt[P.s][on] = np.maximum(P.T.hgt[P.s][on] - 1.2, -0.2)      # (the same stone, gone dark)
-    lip = np.roll(on, (1, 1), (0, 1)) & fm & ~on
-    P.add(lip, 0.7)
 
 
 def rut(F, rm, pts, w=6, seed=1):
@@ -479,14 +419,11 @@ def rut(F, rm, pts, w=6, seed=1):
         vx, vy = bx - ax, by - ay
         t = np.clip(((P.X - ax) * vx + (P.Y - ay) * vy) / (vx * vx + vy * vy + 1e-9), 0, 1)
         d = np.minimum(d, np.hypot(P.X - ax - t * vx, P.Y - ay - t * vy))
-    d = d + (P.noise(9.0, 9.0, seed) - 0.5) * 1.6
     on = fm & (d < w / 2.0)
     P.add(on, -1.3); P.lift(on, -0.8)
     lip = fm & ~on & np.roll(on, (1, 1), (0, 1))
     P.add(lip, 0.9)
     P.put(on & ~np.roll(on, (1, 1), (0, 1)), 'basalt', 0.5, -0.2)
-    chips = fm & (d >= w / 2.0) & (d < w / 2.0 + 5) & (P.rnd(P.X, P.Y, seed + 2) < 0.05)
-    P.put(chips, 'flag', 3.2, 1.5)
 
 
 def mat(F, rm, x, y, w, h, ramp='carpet', edge='gold', seed=1, fringe=True, weave='lattice'):

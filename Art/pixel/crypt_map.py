@@ -8,6 +8,7 @@ The stair comes down from the shrine. West, along the watch's own walk, is the a
 blade behind a stone that has to be pushed. East is the dormitory, which is long, because the
 watch was, and under every bed in it is the same thing: the key is at the far end, behind olive
 roots only a blade cuts. North, through the locked door, the hall of lamps, a stone and a plate,
+roots only a blade cuts. North, through the locked door, the hall of lamps, a stone and a plate,
 and enough light that nothing comes out; west of that the crawl, which is the way it goes about
 under the floor, and at the end of that the room where it keeps what it takes, the bed all the
 rest of it is under, and the Wakefire in its cage. The way back out of the den was bricked up long ago. The dream never heard about the
@@ -98,21 +99,14 @@ def crypt():
     # the stair hall: the locked door stands on a terrace a tile above the floor, up a flight of steps
     F.platform(stair, 16, 48, 400, 88, h=16, steps=[(176, 240)], run=16)
     # feet, damp, and what the watch did to pass the time
-    L.mat(F, stair, 184, 184, 48, 18, 'straw', 'dust', 3, weave='stripe'); L.way(F, stair, [(208, 184), (208, 124)], 30, 4); L.damp(F, stair, 364, 184, 22, 12, 5); L.crack(F, stair, [(40, 124), (100, 160)], 6)
-    L.way(F, arms, [(208, 56), (300, 150), (400, 128)], 24, 4); L.damp(F, arms, 90, 150, 26, 10, 5); L.litter(F, arms, 160, 134, 60, 8, 6, 'brick', 0.05); L.crack(F, arms, [(300, 100), (380, 130)], 7)
-    L.way(F, beds, [(16, 128), (816, 128)], 30, 4); L.damp(F, beds, 260, 158, 40, 9, 5); L.damp(F, beds, 520, 150, 26, 8, 6); L.drift(F, beds, 402, 72, 34, 12, 7, 'earth', 2.6); L.crack(F, beds, [(620, 110), (700, 150)], 8)
+    L.mat(F, stair, 184, 184, 48, 18, 'straw', 'dust', 3, weave='stripe'); L.way(F, stair, [(208, 184), (208, 124)], 30, 4)
+    L.way(F, arms, [(208, 56), (300, 150), (400, 128)], 24, 4)
+    L.way(F, beds, [(16, 128), (816, 128)], 30, 4)
     for x in (60, 116, 172, 244, 300, 356, 476, 532, 588, 660, 716, 772):                 # a mat by every bed, squared off
         L.mat(F, beds, x + 12, 66, 11, 18, 'carpet' if (x // 8) % 3 else 'lapis', 'dust', x, fringe=False, weave='stripe')
-    L.drift(F, larder, 150, 150, 30, 9, 4, 'earth', 2.6); L.litter(F, larder, 220, 160, 70, 14, 5, 'pale', 0.06); L.damp(F, larder, 300, 140, 22, 10, 6)
-    L.board(F, walk, 184, 78); L.way(F, walk, [(16, 128), (400, 128)], 28, 4); L.damp(F, walk, 90, 146, 30, 8, 5)
-    L.drift(F, run, 208, 92, 40, 9, 4, 'earth', 2.6); L.drift(F, run, 356, 140, 28, 8, 5, 'earth', 2.6); L.damp(F, run, 60, 140, 26, 9, 6)
+    L.board(F, walk, 184, 78); L.way(F, walk, [(16, 128), (400, 128)], 28, 4)
     L.medal(F, lamps, 208, 98, 25, 'moon', 4)
-    for k, (x, y) in enumerate(((60, 150), (150, 196), (266, 196), (356, 150))):
-        L.soot(F, lamps, x, y + 2, 13, 5 + k)
-    L.way(F, lamps, [(208, 208), (208, 130)], 26, 9); L.damp(F, lamps, 52, 190, 22, 9, 10)
-    for k, (x, y, r) in enumerate(((60, 110, 26), (352, 204, 28), (300, 70, 30), (120, 196, 26), (380, 120, 16))):
-        L.drift(F, den, x, y, r, 8, 4 + k, 'dust', 2.2)
-    L.litter(F, den, 208, 150, 60, 24, 9, 'pale', 0.05); L.crack(F, den, [(120, 70), (150, 124)], 10); L.crack(F, den, [(270, 130), (340, 170)], 11)
+    L.way(F, lamps, [(208, 208), (208, 130)], 26, 9)
     F.bake()
     m = F.m
 
@@ -172,8 +166,6 @@ def crypt():
         m.marker("enemy", X, Y, who="reach", id=f"crypt_r{k}", text="once out:s" + extra)
     # ...and one that has come up through the floor of the store, by the key
     hole(F, beds, 318, 206, "crypt_r5")
-    for k, (x, y) in enumerate(((150, 200), (316, 190), (220, 204))):
-        kit.bones(m, *beds.p(x, y), k)
     F.torch(beds, 36, 190); F.torch(beds, 372, 120); F.torch(beds, 788, 120); F.torch(beds, 600, 150)
     # ...and the far half of it: more of the watch, and what is kept at the end of the store
     bed(F, beds, 476, 84, 1, "This one has his boots on.^He meant to be up early." + gone)
@@ -184,8 +176,6 @@ def crypt():
     bed(F, beds, 772, 84, 1, "The last sleeper in the row has turned his face to the wall.^Four hundred years of other people's snoring will do that." + gone)
     F.chest(beds, 792, 200, "crypt_hoard", "shekels:30")
     hole(F, beds, 720, 204, "crypt_r6")
-    for k, (x, y) in enumerate(((456, 200), (600, 196), (740, 204))):
-        kit.bones(m, *beds.p(x, y), k + 1)
     for (x, y) in ((430, 150), (446, 154), (800, 150)):
         kit.pot(m, *beds.p(x, y))
     for (x, y) in ((40, 196), (56, 200)):
@@ -200,8 +190,6 @@ def crypt():
     F.chest(larder, 286, 112, "crypt_larder", "shekels:40")
     # (the heap is where everything it takes ends up, his shekels with it: the game knows what to say about it)
     m.model("crypt_sandals", sandals(), *larder.p(230, 150), box=(-8, -6, 8, 0), kind="look", data={"id": "under_hoard"})
-    for k, (x, y) in enumerate(((120, 100), (300, 160), (200, 96), (90, 140), (330, 128), (250, 168))):
-        kit.bones(m, *larder.p(x, y), k)
     for k, (x, y) in enumerate(((110, 162), (306, 92))):
         kit.urn(m, *larder.p(x, y), k + 1)
     for (x, y) in ((70, 112), (346, 150), (130, 88)):
@@ -215,15 +203,10 @@ def crypt():
     rack(F, walk, 208, "The spare spears, in the niche where the watch kept what it was not using.^Also in the niche: a stool, a gaming board scratched on the floor, and four hundred years of somebody else's turn.")
     for (x, y) in ((182, 70), (234, 72)):
         kit.pot(m, *walk.p(x, y))
-    kit.bones(m, *walk.p(300, 150), 1)
     F.set(walk, 'hanging', 112, 93, None, 'red', 'bars'); F.set(walk, 'hanging', 304, 93, None, 'red', 'bars')
     F.set(run, 'roots_down', 208, None, None, 0, 1.6, 1.2)
     F.torch(run, 126, 64); F.torch(run, 290, 64)
     hole(F, run, 208, 82, "crypt_r7"); hole(F, run, 356, 130, "crypt_r8")
-    for k, (x, y) in enumerate(((120, 140), (240, 90), (300, 70))):
-        kit.bones(m, *run.p(x, y), k)
-
-    # ---------------------------------------------------------------- the hall of lamps
     for (x, y) in ((104, 96), (312, 180), (104, 180)):
         F.pillar(lamps, x, y)
     for (x, y) in ((60, 150), (150, 196), (266, 196), (356, 150)):
@@ -270,8 +253,6 @@ def crypt():
            "More sandals. Lefts.^And a helmet, a gaming piece, a great many spoons, and a tooth with a name scratched on it.| Everything that ever went under a bed in Ashkel, and was not there in the morning.")
     F.look("crypt_sandals", sandals(), den, 352, 200, (-8, -6, 8, 0),
            "A heap of single sandals, and on top of it one sock.^Nobody in Ashkel wears socks. You leave it exactly where it is.")
-    for k, (x, y) in enumerate(((60, 80), (350, 96), (70, 196), (340, 196), (200, 160), (270, 120))):
-        kit.bones(m, *den.p(x, y), k)
     for k, (x, y) in enumerate(((40, 120), (378, 180), (52, 172))):
         kit.urn(m, *den.p(x, y), k + 2)
     F.torch(den, 372, 84, light=3.6)

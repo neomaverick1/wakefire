@@ -85,7 +85,7 @@ def build():
 
     # ================================================================ the ground the waking town has
     # the quay: big worn flags, laid in courses along the water, with the tracks of four hundred years of carts in them
-    T.slabs(land, seed=3, rows=(12, 14, 11, 13), wmin=16, wmax=28, ramp='flag', base=3.8, jitter=0.9, crack=0.04, wear=0.3, whole=False)
+    T.slabs(land, seed=3, rows=(12, 14, 11, 13), wmin=16, wmax=28, ramp='flag', base=3.8, jitter=0.9, wear=0.3, whole=False)
     back = T.rect(0, WALL, EAST, ROW - WALL)
     hkit.calm(T, back, 'dust', base=3.6, seed=5, amp=0.25, pebbles=0.002)
     for (b, x, y) in B:

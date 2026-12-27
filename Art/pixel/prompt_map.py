@@ -175,7 +175,7 @@ class Ship(Floor):
         T.tone[big] += 0.7; T.hgt[big] += 1.5
         if rm.id == 'fore':
             # the top of the mole, dressed and level; its face; the stones under her forefoot; the crack her brow went down
-            T.slabs(self.kerb, seed=sd + 11, rows=(18, 16, 20), wmin=22, wmax=34, ramp='cobble', base=4.3, jitter=0.9, crack=0.08, whole=False, wear=0.5)
+            T.slabs(self.kerb, seed=sd + 11, rows=(18, 16, 20), wmin=22, wmax=34, ramp='cobble', base=4.3, jitter=0.9, whole=False, wear=0.5)
             T.hgt[self.kerb] = 3.0
             edge = self.kerb & ~ndimage.binary_erosion(self.kerb, iterations=2)
             T.tone[edge] += 0.8

@@ -12,6 +12,7 @@ namespace Wakefire
     /// there at all in the dream.</summary>
     public class Shade : Enemy
     {
+        public override bool Treads => false;
         enum S { Drift, Reach, Gone, Back }
         S s;
         float cool, thin = 0f;

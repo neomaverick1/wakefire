@@ -14,6 +14,7 @@ namespace Wakefire
 {
     public class StayUp : Enemy
     {
+        public override bool Treads => false;
         enum S { Lie, Creep, Grip, Slink, Burn }
         S s;
         float burn, cool, thin, rest, sear;

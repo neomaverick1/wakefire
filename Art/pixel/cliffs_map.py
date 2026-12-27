@@ -69,7 +69,7 @@ def build():
     sea = big(water)
     # the clifftop
     # wind-cut grass, thin toward the edge, and the ways across it that feet have made
-    wild.meadow(T, T.all(), 1, dryness=0.63, bare=0.77, thick=0.5, flowers='wyr', stones=0.16)
+    wild.meadow(T, T.all(), 1, thick=0.5, flowers='wyr')
     wild.track(T, T.stroke([(0, 320), (120, 318), (200, 350), (258, 372), (262, 400)], 20) | T.stroke([(120, 318), (300, 250), (440, 150), (470, 120)], 14)
                | T.stroke([(300, 250), (282, 170), (266, 92)], 8) | T.stroke([(270, 366), (350, 356), (424, 364)], 8), 3, eat=4.0)
     # the beekeeper's two beds of thyme, by the hives
@@ -81,10 +81,11 @@ def build():
     T.put(lip & (T.edge_dist(~rim) <= 1.0), 'earth', 1.6, 0.0)
     wild.tufts(T, T.ragged(T.rect(486, 96, 40, 318), 8, 13, seed=6), 0.55, 61, cw=11, ch=8)
     # the beach, the cove across the water
-    T.sand(T.rect(0, 380, 560, 150) | T.rect(800, 96, 96, 236), seed=6)
+    # (a few pixels wider than where the sea is drawn: its edge wanders, and what shows in the gap is to be sand, not a line of grass)
+    T.sand(T.rect(0, 380, 566, 156) | T.rect(794, 96, 102, 242), seed=6)
     T.water(T.ragged(sea, 3, 11, seed=9), seed=7, deep=46.0)
     for i, (x, y) in enumerate(((80, 120), (200, 96), (320, 150), (120, 284), (380, 330), (60, 220), (250, 190), (150, 60))):
-        wild.shade_under(T, x + 2, y, 22, 10, 1.0); wild.leaves(T, x + 4, y + 3, 28, 13, i, 'moss', 0.08, 4.0)
+        wild.shade_under(T, x + 2, y, 22, 10, 1.0)
     wild.tufts(T, T.rect(0, 26, 520, 9), 0.55, 71, cw=11, ch=8); wild.tufts(T, T.rect(0, 366, 500, 14), 0.5, 72, cw=11, ch=8)
     # flowers on the clifftop, where somebody planted them; and on the sand, what the sea leaves, in threes
     for (x, y) in ((30, 290), (30, 350), (150, 290), (232, 340), (330, 226), (420, 130), (60, 60), (480, 300), (200, 200),
@@ -98,7 +99,7 @@ def build():
     T.contact(0, 380, 240, 414, reach=6, strength=1.3); T.contact(282, 380, 520, 414, reach=6, strength=1.3)
     m.bake()
     # the rock faces: the tall cliff over the sea, the drop from the clifftop to the beach
-    m.set_into_ground(wild.crag((W - 520) / 16.0, 5.6, 26, foot=False), 520, 100, seed=26)
+    m.set_into_ground(wild.crag((W - 520) / 16.0, 5.6, 26), 520, 100, seed=26)
     m.set_into_ground(wild.crag(15.0, 1.85, 27), 0, 414, seed=27)
     m.set_into_ground(wild.crag(238 / 16.0, 1.85, 28), 282, 414, seed=28)
     m.set_into_ground(town.steps(38 / 16.0, n=5, rise=1.0, run=1.1), 242, 414)
@@ -144,12 +145,10 @@ def build():
             for dy in (0, 12):
                 kit.bush(m, x0 + dx, y0 + dy, 1)
     hkit.name_post(m, 226, 362, "cl_name", "{g}THE SEA CLIFFS.{/}^{t}NO BATHING. NO FISHING AFTER DARK. TAKE YOUR NETS IN.{/}| Somebody did not take a net in. It has been dark for forty nights.")
-    for (x, y, sd) in ((60, 470, 1), (540, 430, 2), (180, 520, 0), (840, 190, 3), (820, 320, 1), (430, 56, 4)):
-        kit.rock(m, x, y, sd)
     # ---------------------------------------------------------------- where the clifftop and the beaches stop
     # north: the land climbs on as bare rock. West: a cypress windbreak either side of the road to town.
     # The beach ends in a fall of boulders at each end, and so does the cove.
-    m.set_into_ground(wild.crag(520 / 16.0, 1.5, 31, foot=False), 0, 26, seed=31)
+    m.set_into_ground(wild.crag(520 / 16.0, 1.5, 31), 0, 26, seed=31)
     m.solid(0, 0, 520, 28)
     kit.cypress_row(m, 8, 46, 284, seed=5)
     kit.cypress_row(m, 8, 356, 372, seed=6, step=14)
@@ -179,11 +178,8 @@ def build():
         "Anchor stones. A slab, a hole, a rope.^It is the simplest machine in Ashkel: you throw it in, and it does not want to move.| The tax collector works on the same principle.")
     say(m, "shore_coil", shore.coil(), 548, 464, None,
         "Rope, coiled down flat, the way a man coils it who expects to need it in a hurry.^He has not needed it in forty nights.")
-    m.model("shore_coil", shore.coil(), 408, 474, box=None)
-    for (x, y, k) in ((252, 514, 0), (130, 524, 1), (838, 304, 1)):
+    for (x, y, k) in ((252, 514, 0),):
         say(m, f"driftwood_{k}", shore.driftwood(k), x, y, None, "A branch the sea had for a year and gave back.^It gives most things back. It kept Abu-Nur's hat.")
-    for (x, y, k) in ((486, 522, 0), (22, 526, 1), (812, 106, 2)):
-        m.model(f"reeds_{k}", shore.reeds(k), x, y, box=None)
     # ---------------------------------------------------------------- the clifftop: a beacon, a bench, and bees
     say(m, "beacon", shore.beacon(), 488, 104, (-11, -20, 11, -2),
         "The coast watch's beacon: a drum of stone and an iron basket, laid ready.^It is lit on the written order of the captain of the watch.| "
@@ -198,9 +194,6 @@ def build():
         "A boundary stone, as tall as you are, written on both faces.^On this side: {t}ASHKEL{/}. On the other: {t}ALSO ASHKEL{/}.| There was once a king who liked to be sure.")
     say(m, "gull_post", wild.gull_post(), 234, 470, (-3, -3, 3, 0),
         "A gull, on a post, on one leg, asleep.^Nobody has ever been this close to one and still had his lunch.")
-    wild.scatter(m, [('boulder', 474, 210, 1, 1.2), ('fern', 494, 222, 1), ('fern', 456, 204, 2, 1.2), ('boulder', 488, 320, 2), ('dry', 470, 326, 3), ('fern', 30, 200, 4, 1.3), ('bramble', 104, 170, 1),
-                     ('fern', 346, 262, 5), ('bramble', 400, 270, 2), ('fern', 236, 262, 2), ('boulder', 30, 160, 3, 0.8), ('dry', 416, 214, 4, 1.2), ('fern', 160, 372, 1), ('fern', 330, 374, 3, 1.2),
-                     ('bramble', 30, 366, 3, 0.9), ('dry', 206, 160, 5), ('fern', 388, 100, 4), ('dry', 500, 150, 1)])
     # what the net in the cove has caught and kept
     say(m, "cove_jars", town.amphorae(2), 850, 196, (-9, -6, 9, 0),
         "What the net has caught in forty nights and kept: three wine jars, one sandal, and somebody's lunch.^It let the lunch go.")

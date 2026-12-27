@@ -68,16 +68,15 @@ def zig_1():
     F.dais(vault, 168, 96, 80, 52, seed=92)
     # what is let into the floors, and what the priests, the bulls and four hundred years have left on them
     L.medal(F, hall, 208, 136, 34, 'moon', 5)
-    L.way(F, hall, [(16, 128), (172, 128)], 24, 5); L.way(F, hall, [(244, 128), (400, 128)], 24, 6); L.drift(F, hall, 180, 204, 26, 6, 7); L.drift(F, hall, 246, 204, 24, 6, 8)
-    L.way(F, west, [(400, 128), (300, 130), (16, 128)], 24, 5); L.litter(F, west, 24, 128, 16, 22, 6); L.drift(F, west, 24, 134, 14, 12, 7, 'dust', 2.6)
+    L.way(F, hall, [(16, 128), (172, 128)], 24, 5); L.way(F, hall, [(244, 128), (400, 128)], 24, 6)
+    L.way(F, west, [(400, 128), (300, 130), (16, 128)], 24, 5)
     L.rut(F, west, [(180, 158), (330, 158)], 4, 5)
-    L.way(F, east, [(16, 128), (240, 128)], 24, 5); L.litter(F, east, 262, 120, 12, 70, 6, 'pale', 0.06); L.crack(F, east, [(290, 60), (340, 96)], 7)
+    L.way(F, east, [(16, 128), (240, 128)], 24, 5)
     L.way(F, proc, [(208, 208), (208, 48)], 46, 5)
     L.mat(F, stair, 46, 170, 34, 22, 'lapis', 'gold', 4, weave='stripe'); L.way(F, stair, [(16, 128), (150, 130)], 24, 5); L.medal(F, stair, 350, 142, 25, 'star', 7)
-    L.way(F, low, [(16, 128), (400, 128)], 30, 5); L.soot(F, low, 60, 108, 13, 3); L.soot(F, low, 356, 108, 13, 4); L.litter(F, low, 210, 106, 90, 8, 6)
-    L.crack(F, gap, [(60, 90), (148, 70)], 5); L.crack(F, gap, [(292, 60), (350, 110)], 6); L.litter(F, gap, 118, 70, 32, 16, 7, 'brick', 0.08); L.litter(F, gap, 316, 190, 28, 12, 8, 'brick', 0.07)
-    L.way(F, vault, [(16, 128), (160, 128)], 22, 5); L.litter(F, vault, 340, 66, 30, 12, 6)
-    L.way(F, twelfth, [(400, 128), (240, 128)], 20, 5); L.litter(F, twelfth, 388, 128, 12, 16, 6)
+    L.way(F, low, [(16, 128), (400, 128)], 30, 5)
+    L.way(F, vault, [(16, 128), (160, 128)], 22, 5)
+    L.way(F, twelfth, [(400, 128), (240, 128)], 20, 5)
     F.bake()
     # the processional: the way the bulls were brought up, a niche either side for whoever had to stand and watch
     F.torch(proc, 172, 84); F.torch(proc, 244, 84)
@@ -135,7 +134,6 @@ def zig_1():
     F.torch(gap, 372, 84); F.torch(gap, 44, 190)
     F.enemy(gap, "moth", 340, 170, "z1_m3")
     F.set(gap, 'rubble', 112, 74, "A piece of the ceiling.^It came down to see what had happened to the floor.", 0, 'brick')
-    F.set(gap, 'rubble', 318, 200, None, 1, 'brick')
     # the vault
     F.chest(vault, 208, 128, "z1_vessel", "vessel")
     for (x, y) in ((120, 110), (296, 110)):
@@ -204,22 +202,19 @@ def zig_2():
     F.carpet(climb, 196, 146, 24, 62, seed=5)
     # the bulls' floor: the ruts they were walked in, the straw they were bedded on, and the black in front of every mouth
     L.medal(F, land, 208, 136, 34, 'star', 5); L.way(F, land, [(16, 128), (172, 128)], 26, 5); L.way(F, land, [(244, 128), (400, 128)], 26, 6)
-    L.drift(F, land, 330, 200, 26, 7, 7, 'straw', 2.8)
     L.way(F, walk, [(16, 150), (816, 150)], 34, 5)
     for y in (142, 160):
         L.rut(F, walk, [(30, y), (806, y)], 4, y)
     for k, x in enumerate((752, 688, 560, 496, 336, 272, 144, 80)):
         L.burn(F, walk, x, 57, 132, 26, 20 + k)
-    for i, (x, y, r) in enumerate(((210, 200, 34), (416, 202, 26), (590, 200, 40), (700, 203, 24))):
-        L.drift(F, walk, x, y, r, 6, 9 + i, 'straw', 2.8)
-    L.litter(F, count, 168, 78, 40, 14, 5, 'clay', 0.08); L.way(F, count, [(208, 208), (208, 118)], 24, 6)
-    L.way(F, feed, [(16, 128), (400, 128)], 30, 5); L.drift(F, feed, 112, 108, 36, 8, 6, 'straw', 2.9); L.drift(F, feed, 292, 108, 28, 8, 7, 'straw', 2.9); L.drift(F, feed, 340, 160, 30, 6, 8, 'straw', 2.9)
-    L.damp(F, feed, 208, 66, 20, 9, 9, True, 'gold')
-    L.way(F, store, [(16, 128), (208, 128), (208, 48)], 26, 5); L.drift(F, store, 92, 72, 30, 9, 6, 'straw', 2.9); L.drift(F, store, 366, 78, 32, 9, 7, 'straw', 2.9); L.drift(F, store, 150, 202, 36, 7, 8, 'straw', 2.9)
+    L.way(F, count, [(208, 208), (208, 118)], 24, 6)
+    L.way(F, feed, [(16, 128), (400, 128)], 30, 5)
+    L.damp(F, feed, 208, 66, 20, 9, 9, True, 'gold')      # (the oil that weeps through the crack: it is what gives the crack away)
+    L.way(F, store, [(16, 128), (208, 128), (208, 48)], 26, 5)
     L.medal(F, herd, 208, 144, 30, 'star', 5); L.burn(F, herd, 88, 57, 138, 28, 6); L.burn(F, herd, 328, 57, 138, 28, 7)
-    L.rut(F, herd, [(40, 176), (376, 176)], 4, 8); L.drift(F, herd, 60, 200, 30, 7, 9, 'straw', 2.8); L.drift(F, herd, 356, 200, 32, 7, 10, 'straw', 2.8)
-    L.burn(F, gate, 208, 151, 206, 40, 5); L.litter(F, gate, 90, 162, 60, 10, 6, 'brick', 0.05); L.litter(F, gate, 330, 162, 60, 10, 7, 'brick', 0.05); L.crack(F, gate, [(270, 70), (350, 130)], 8)
-    L.damp(F, oil, 250, 156, 34, 14, 5, True, 'gold'); L.damp(F, oil, 140, 104, 20, 9, 6, True, 'gold'); L.drift(F, oil, 208, 142, 30, 9, 7, 'straw', 2.8)
+    L.rut(F, herd, [(40, 176), (376, 176)], 4, 8)
+    L.burn(F, gate, 208, 151, 206, 40, 5)
+    L.damp(F, oil, 250, 156, 34, 14, 5, True, 'gold'); L.damp(F, oil, 140, 104, 20, 9, 6, True, 'gold')
     F.bake()
     m = F.m
     # the Herdsman's stair: his own way up, and his own opinion of visitors cut over the door at the top
@@ -342,14 +337,13 @@ def zig_hi():
     F.carpet(last, 196, 48, 24, 160, seed=6)
     # nearer the god, and nearer the sky: the moon in every floor, oil under the lamps, plaster under the holes
     L.medal(F, land, 208, 136, 34, 'moon', 5); L.way(F, land, [(16, 128), (172, 128)], 24, 5); L.way(F, land, [(244, 128), (400, 128)], 24, 6)
-    L.damp(F, land, 336, 124, 20, 8, 7, True, 'gold')
-    L.way(F, lamp, [(16, 128), (208, 128), (208, 82), (376, 82), (376, 128), (400, 128)], 28, 5); L.damp(F, lamp, 100, 112, 16, 7, 6, True, 'gold'); L.damp(F, lamp, 330, 74, 16, 7, 7, True, 'gold'); L.soot(F, lamp, 60, 112, 13, 8); L.soot(F, lamp, 300, 72, 13, 9)
-    L.medal(F, west, 120, 150, 27, 'star', 5); L.way(F, west, [(400, 128), (160, 140)], 24, 6); L.litter(F, west, 300, 66, 40, 10, 7); L.crack(F, west, [(200, 70), (270, 110)], 8)
-    L.medal(F, moon, 56, 150, 25, 'star', 5); L.litter(F, moon, 300, 74, 40, 16, 6, 'pale', 0.09); L.drift(F, moon, 306, 70, 34, 8, 7, 'dust', 2.8); L.way(F, moon, [(208, 208), (208, 130)], 24, 8); L.crack(F, moon, [(180, 100), (240, 130)], 9)
+    L.way(F, lamp, [(16, 128), (208, 128), (208, 82), (376, 82), (376, 128), (400, 128)], 28, 5)
+    L.medal(F, west, 120, 150, 27, 'star', 5); L.way(F, west, [(400, 128), (160, 140)], 24, 6)
+    L.medal(F, moon, 56, 150, 25, 'star', 5); L.way(F, moon, [(208, 208), (208, 130)], 24, 8)
     L.way(F, last, [(208, 208), (208, 48)], 40, 5)
     L.burn(F, mouths, 104, 57, 140, 30, 5); L.burn(F, mouths, 312, 57, 140, 30, 6); L.burn(F, mouths, 208, 109, 196, 34, 7); L.way(F, mouths, [(16, 128), (70, 134)], 24, 8)
-    L.way(F, keyr, [(208, 208), (208, 150)], 24, 5); L.litter(F, keyr, 84, 68, 30, 12, 6); L.crack(F, keyr, [(300, 150), (350, 186)], 7)
-    L.way(F, door, [(208, 208), (208, 140)], 30, 5); L.litter(F, door, 350, 180, 24, 14, 6); L.crack(F, door, [(70, 140), (110, 190)], 7)
+    L.way(F, keyr, [(208, 208), (208, 150)], 24, 5)
+    L.way(F, door, [(208, 208), (208, 140)], 30, 5)
     F.bake()
     m = F.m
     # the oil chute: how the lamps of the high halls were filled from the store below. It still goes where it went

@@ -479,8 +479,8 @@ class Floor:
             if self.tops_look(T, rm, sd, tops, gaps):
                 pass
             else:
-                r_, b_, c_ = {'temple': ('pale', 4.0, 0), 'crypt': ('flag', 3.9, 0.1), 'barrow': ('pale', 3.0, 0.1)}.get(self.style, ('pale', 3.2, 0))
-                T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp=r_, base=b_, whole=False, crack=c_)
+                r_, b_ = {'temple': ('pale', 4.0), 'crypt': ('flag', 3.9), 'barrow': ('pale', 3.0)}.get(self.style, ('pale', 3.2))
+                T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp=r_, base=b_, whole=False)
                 dlook.rock(T, rm, tops, gaps, self.style, sd + 1)
             if fm is not None and self.style not in dlook.ROCK:
                 # an inlaid line round the edge of the rock
@@ -513,7 +513,7 @@ class Floor:
         """A low platform of pale stone edged in gold."""
         T = self.T
         mask = T.rect(rm.ox + x, rm.oy + y, w, h)
-        T.slabs(mask, seed=seed, rows=(13,), wmin=16, wmax=16, ramp='pale', base=4.4 if self.style == 'temple' else 3.4, jitter=0.6, whole=False, crack=0.04)
+        T.slabs(mask, seed=seed, rows=(13,), wmin=16, wmax=16, ramp='pale', base=4.4 if self.style == 'temple' else 3.4, jitter=0.6, whole=False)
         T.border(mask, 'gold', 3.6, 2, 1.5)
 
     def wall_model(self, rm, length, doors, clear=()):
@@ -790,11 +790,11 @@ class Floor:
         if self.tops_look(T, None, sd, T.none(), gaps):
             pass
         elif self.style == 'temple':
-            T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=4.0, whole=False, crack=0)
+            T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=4.0, whole=False)
         elif self.style == 'crypt':
-            T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='flag', base=3.9, whole=False, crack=0.1)
+            T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='flag', base=3.9, whole=False)
         else:
-            T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False, crack=0)
+            T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False)
         rgb, nm = T.render()
         rgba = np.zeros((h, w, 4), np.uint8); rgba[..., :3] = rgb; rgba[..., 3] = 255
         # the foot of the wall either side of it, in shade

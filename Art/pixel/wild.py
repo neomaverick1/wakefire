@@ -1,10 +1,10 @@
 """Open country: the ground outside the towns, that nobody keeps.
 
-meadow()    grass in three or four greens, dry where the sun gets it, growing in tufts and drifts, flowers where they like
+meadow()    grass in three or four greens, growing in tufts and drifts, flowers where they like
 track()     a way worn into it by feet: eaten at the edges, pale down the middle, stones coming up through it
 fieldwall() a terrace wall of field stones, no two alike, a row of flat ones on top, something growing out of it
 crag()      living rock: shoulders and clefts, grass hanging over the edge
-and the small things that make a hillside: ferns at the foot of a wall, fallen leaves under a tree, boulders with moss on."""
+and the small things that make a hillside: ferns at the foot of a wall, boulders with moss on."""
 import math
 import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
@@ -79,8 +79,8 @@ def tufts(T, mask, dens, seed=1, lift=0.0, cw=13, ch=10, ramp=None, base=2.4):
     return hit
 
 
-def meadow(T, mask, seed=1, ramp='lawn', base=3.0, dry='dry', dryness=0.67, bare=0.80, thick=0.5, flowers='wy', stones=0.10, soil='earth', bloom=0.60):
-    """Grass that has been left to itself. dryness, bare: above what level of the noise it goes yellow, and goes altogether."""
+def meadow(T, mask, seed=1, ramp='lawn', base=3.0, thick=0.5, flowers='wy', bloom=0.60):
+    """Grass that has been left to itself: thick, in three or four greens. Nothing bare in it, and nothing gone yellow."""
     X, Y = T.xx, T.yy
     s = T.seed + seed
     dith = BAYER[Y % 4, X % 4]
@@ -88,27 +88,19 @@ def meadow(T, mask, seed=1, ramp='lawn', base=3.0, dry='dry', dryness=0.67, bare
     lev = (big - 0.5) * 4.2 + (mid - 0.5) * 1.5
     tone = base + np.floor(lev + dith) * 0.5 + 0.25
     T.put(mask, ramp, tone, 0.5 + (mid - 0.5) * 0.5)
-    d = fbm(X / 74.0, Y / 48.0, s + 5, 2) + (mid - 0.5) * 0.34
-    yel = mask & (d + (hash2(X // 2, Y // 2, s + 6) - 0.5) * 0.07 > dryness)
-    T.put(yel, dry, 1.9 + np.floor((d - dryness) * 9 + dith) * 0.42, 0.5 + (mid - 0.5) * 0.4)
-    turn = mask & ~yel & (d + (hash2(X // 2, Y // 2, s + 7) - 0.5) * 0.09 > dryness - 0.045)
-    T.put(turn, 'moss' if ramp == 'lawn' else dry, 3.1 + (mid - 0.5) * 1.6 if ramp == 'lawn' else 1.6, 0.5 + (mid - 0.5) * 0.4)
-    e = fbm(X / 40.0, Y / 27.0, s + 8, 2) + (mid - 0.5) * 0.3
-    gone = mask & (e + (hash2(X // 2, Y // 2, s + 9) - 0.5) * 0.06 > bare)
-    T.put(gone, soil, 2.7 + (mid - 0.5) * 1.6, 0.1)
     # the blades: a tick of light over a tick of shade, wherever they please, thicker where it is thick
     col, row, a, b = _cells(T, 5, 4, seed + 11, 4, 2)
-    on = mask & ~gone & (hash2(col, row, s + 12) < 0.20 + 0.34 * (mid > 0.5)) & (a == 0)
+    on = mask & (hash2(col, row, s + 12) < 0.20 + 0.34 * (mid > 0.5)) & (a == 0)
     T.tone[on & (b == 0)] += 0.95; T.tone[on & (b == 1)] += 0.45; T.tone[on & (b == 2)] -= 0.7
     # tufts, in drifts
     drift = fbm(X / 34.0, Y / 22.0, s + 14, 2)
-    tufts(T, mask & ~gone, np.clip((drift - 0.42) * 3.4, 0.03, 0.85) * thick * 1.5, seed + 20)
+    tufts(T, mask, np.clip((drift - 0.42) * 3.4, 0.03, 0.85) * thick * 1.5, seed + 20)
     # flowers, in drifts of their own, a colour to each
     if flowers:
         col, row, a, b = _cells(T, 11, 9, seed + 31, 8, 5)
         fd = fbm(X / 30.0, Y / 20.0, s + 32, 2)
         cy = np.clip(row * 9 + 4, 0, T.H - 1); cx = np.clip(col * 11 - (row % 2) * 5 + 5, 0, T.W - 1)
-        fon = mask & ~gone & mask[cy, cx] & (hash2(col, row, s + 33) < np.clip((fd[cy, cx] - bloom) * 5.5, 0, 0.75))
+        fon = mask & mask[cy, cx] & (hash2(col, row, s + 33) < np.clip((fd[cy, cx] - bloom) * 5.5, 0, 0.75))
         which = np.floor(fbm(X / 80.0, Y / 60.0, s + 34, 1)[cy, cx] * 2.99).astype(int) % len(flowers)
         for k, c in enumerate(flowers):
             nm = {'w': 'flower_w', 'y': 'flower_y', 'r': 'flower_r'}[c]
@@ -118,14 +110,6 @@ def meadow(T, mask, seed=1, ramp='lawn', base=3.0, dry='dry', dryness=0.67, bare
             T.put(pet, nm, 1.0 + (b <= 1), 1.2)
             T.put(eye, 'flower_y' if c != 'y' else 'flower_r', 1.0, 1.2)
             T.tone[m & (a == 1) & ((b == 3) | (b == 4))] -= 1.4
-    if stones:
-        col, row, a, b = _cells(T, 29, 21, seed + 41, 22, 15)
-        on = mask & (hash2(col, row, s + 42) < stones)
-        sh = {(1, 0): 5.0, (2, 0): 4.6, (0, 1): 4.4, (1, 1): 4.0, (2, 1): 3.6, (3, 1): 2.6, (0, 2): 2.2, (1, 2): 2.0, (2, 2): 1.6}
-        for (i, j), t in sh.items():
-            T.put(on & (a == i) & (b == j), 'rock', t - 0.6, 1.0)
-        T.tone[on & (b == 3) & (a >= 1) & (a <= 3)] -= 1.0
-    return gone
 
 
 def track(T, mask, seed=3, ramp='dust', base=3.55, edge='earth', eat=6.0, stones=0.5):
@@ -158,15 +142,6 @@ def track(T, mask, seed=3, ramp='dust', base=3.55, edge='earth', eat=6.0, stones
     near = (T.edge_dist(~way) <= 7) & ~way & mask | (ndimage.binary_dilation(way, iterations=5) & ~way)
     tufts(T, near, 0.42, seed + 20)
     return way
-
-
-def leaves(T, x, y, rx, ry, seed=1, ramp='dry', n=0.09, tone=3.2):
-    """What a tree has let go of, round its foot."""
-    X, Y = T.xx, T.yy
-    r = np.hypot((X - x) / float(rx), (Y - y) / float(ry))
-    c = (r < 1) & (hash2(X // 2, Y, T.seed + seed) < n * (1.25 - r))
-    T.put(c, ramp, tone + hash2(X // 2, Y, T.seed + seed + 1) * 1.6, 0.9)
-    T.tone[np.roll(c, 1, 0) & ~c & (r < 1)] -= 0.5
 
 
 def shade_under(T, x, y, rx, ry, k=0.8):
@@ -252,10 +227,7 @@ def fieldwall(length, h=1.15, seed=0, grass=True, tone=3.7, ramp='stone', growth
         w = float(r.uniform(0.42, 0.95)); z = h - 0.13 + float(r.uniform(-0.02, 0.03)); o = float(r.uniform(0.03, 0.12))
         m.part(); m.box(x + 0.02, -o, z, min(length, x + w - 0.02), 0.3, z + 0.13, M(ramp, tone + 0.1 + float(r.uniform(-0.35, 0.35)), m_mottle(5, 0.5)), top=M(ramp, tone + 0.15 + float(r.uniform(-0.3, 0.3)), m_mottle(6, 0.7)))
         x += w
-    # what has rolled off it, and what has rooted in it
-    for i in range(int(length * 0.22)):
-        x = float(r.uniform(0.3, length - 0.3)); s = float(r.uniform(0.09, 0.19))
-        m.part(); m.blob(x, -0.2 - s, s * 0.5, s * 1.25, s, s * 0.8, M(ramp, tone + float(r.uniform(-0.4, 0.4)), m_mottle(4, 0.4)), n=8, rings=5, facet=True, seed=i)
+    # what has rooted in it
     for i in range(int(length * 0.16 * growth * 2)):
         x = float(r.uniform(0.2, length - 0.2)); z = float(r.uniform(0.2, h - 0.25))
         m.part()
@@ -274,7 +246,7 @@ def fieldwall(length, h=1.15, seed=0, grass=True, tone=3.7, ramp='stone', growth
     return m
 
 
-def crag(length, h=2.0, seed=0, rock='tomb', tone=3.6, grass=True, gr='green', foot=True, step=1.0):
+def crag(length, h=2.0, seed=0, rock='tomb', tone=3.6, grass=True, gr='green', step=1.0):
     """A face of living rock running east from the origin: shoulders that stand out of it, clefts between them, ledges with
     something growing on, and the grass coming over the top."""
     r = rnd(seed + 9); m = Model()
@@ -299,10 +271,6 @@ def crag(length, h=2.0, seed=0, rock='tomb', tone=3.6, grass=True, gr='green', f
                     for i in range(n):
                         m.part(); m.blob(c1 + (c2 - c1) * (i + 0.5) / n, -o * 0.55, hh + 0.03, 0.17, 0.09, 0.09, M(gr, 3.4 + float(r.uniform(-0.4, 0.6)), m_clumps(4), soft=True), n=7, rings=4, seed=i)
             x += w * float(r.uniform(0.75, 1.5))
-    if foot:
-        for i in range(int(length * 0.3)):
-            x = float(r.uniform(0.2, length - 0.2)); s = float(r.uniform(0.1, 0.27))
-            m.part(); m.blob(x, -0.34 - s * 0.6, s * 0.45, s * 1.2, s * 0.9, s * 0.8, M(rock, tone + 0.3 + float(r.uniform(-0.4, 0.4)), m_mottle(4, 0.5)), n=8, rings=5, facet=True, seed=i)
     if grass:
         _fringe(m, length, h, seed, gr=gr)
     return m
@@ -477,16 +445,6 @@ def mist_sprites(res):
         Image.fromarray(out).save(f"{res}/Objects/mist_{k}.png")
 
 
-def scatter(m, items):
-    """A list of (what, x, y, seed[, size]) set down on a map: stones, ferns, brambles that are only there to be there."""
-    for it in items:
-        what, x, y, sd = it[:4]; s = it[4] if len(it) > 4 else 1.0
-        key = f"wild_{what}_{sd}" + (f"_{int(s * 100)}" if s != 1.0 else "")
-        build = {'boulder': lambda: boulder(sd, s), 'fern': lambda: fern(sd, s), 'bramble': lambda: bramble(sd, s), 'dry': lambda: fern(sd, s, 'straw')}[what]()
-        box = {'boulder': (-int(10 * s), -int(12 * s), int(12 * s), -1), 'bramble': (-int(10 * s), -int(9 * s), int(10 * s), -1)}.get(what)
-        m.model(key, build, x, y, box=box)
-
-
 def preview(out):
     from PIL import Image, ImageDraw
     import ground
@@ -494,7 +452,6 @@ def preview(out):
     meadow(T, T.all(), 3)
     p = T.stroke([(0, 150), (120, 142), (260, 160), (400, 146), (512, 152)], 17) | T.stroke([(260, 150), (262, 300)], 20)
     track(T, p, 5)
-    leaves(T, 400, 90, 40, 24, 3)
     rgb, _ = T.render()
     im = Image.fromarray(rgb).convert('RGBA')
 

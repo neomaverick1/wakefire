@@ -19,7 +19,7 @@ namespace Wakefire
         public static bool SkyQuiet;
         Npc dancer, dancerSelf;
         float beatAt = -99f, firstBeat = -99f;   // when the dreamer last brought the cane up; and the beat he was given on it
-        float dayLeft, breath;
+        float dayLeft;
         const float BeatEvery = 3.4f, UpFrom = 0.20f, UpTo = 1.30f, DownFrom = 1.40f, DownTo = 2.50f;
         /// <summary>How long a god's ten minutes last, in ours.</summary>
         public const float DayLasts = 180f;
@@ -55,7 +55,7 @@ namespace Wakefire
             if (say != null && Bump(key + map) == 0) RunWhenFree(One(Narrate(say)));
         }
 
-        /// <summary>The dream dancer keeps time whether anybody is listening or not; the morning runs out; breath shows in the cold.</summary>
+        /// <summary>The dream dancer keeps time whether anybody is listening or not; the morning runs out.</summary>
         void SkyTick()
         {
             var p = Player.I;
@@ -72,14 +72,6 @@ namespace Wakefire
                 dayLeft -= Time.deltaTime;
                 if (Mathf.Abs(dayLeft - Count("day_left")) >= 1f) SetCount("day_left", Mathf.Max(0, Mathf.RoundToInt(dayLeft)));
                 if (dayLeft <= 0) NightFalls();
-            }
-            if (p && Sky.ColdAt(p.pos) && !Running && (breath -= Time.deltaTime) <= 0)
-            {
-                breath = 1.9f;
-                var d = p.Dir;
-                for (int i = 0; i < 3; i++)
-                    Fx.Spawn(p.pos + new Vector2(d.x * 0.35f, d.y * 0.1f), new Vector2(d.x * 0.5f + Random.Range(-0.1f, 0.1f), d.y * 0.2f), 1.3f, 0.15f + i * 0.1f,
-                        0.55f, new Color(0.86f, 0.90f, 0.96f, 0.55f), new Color(0.86f, 0.90f, 0.96f, 0f), -0.3f, i == 0 ? 2 : 1);
             }
         }
 

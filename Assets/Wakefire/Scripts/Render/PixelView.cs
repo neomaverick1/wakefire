@@ -22,7 +22,9 @@ namespace Wakefire
         public Camera world, light, ui;
         public RenderTexture worldRT, lightRT, uiRT;
         RenderTexture glowRT, glowTemp;          // what burns in the picture, blurred, for the glow
-        Material ember;
+        public RenderTexture weatherRT;          // rain, snow, what the wet ground gives back, clouds going over (WFWeather)
+        Material ember, weather;
+        static readonly int WxOnId = Shader.PropertyToID("_WF_WxOn"), AirId = Shader.PropertyToID("_WF_Air");
         public int width;
         /// <summary>Notch and corner insets in render pixels: x = left, y = bottom, width = right, height = top.</summary>
         public RectInt safe;
@@ -88,6 +90,7 @@ namespace Wakefire
             world = MakeCamera("WorldCamera", ~((1 << PixelUILayer) | (1 << LightLayer) | (1 << ModelStage.Layer)), new Color(0.03f, 0.03f, 0.06f, 1), 0);
             light = MakeCamera("LightCamera", 1 << LightLayer, ambient, 1);
             light.allowHDR = true;
+            light.depth = -5;                    // (before the world: the weather is lit by it as soon as the world is drawn)
             light.transform.SetParent(world.transform, false);
             ui = MakeCamera("PixelUICamera", 1 << PixelUILayer, new Color(0, 0, 0, 0), 1);
             ui.transform.position = new Vector3(0, -5000, -10);
@@ -139,6 +142,19 @@ namespace Wakefire
             }
             Graphics.Blit(worldRT, glowTemp, ember, 0);
             Graphics.Blit(glowTemp, glowRT, ember, 1);
+            bool on = Sky.InPicture && weatherRT;
+            if (on && !weather)
+            {
+                var src = Resources.Load<Material>("Materials/Weather");
+                if (src) weather = new Material(src);
+            }
+            on &= weather;
+            Shader.SetGlobalFloat(WxOnId, on ? 1f : 0f);
+            if (!on) return;
+            weather.SetTexture("_LightTex", lightRT);
+            weather.SetFloat("_Strength", nightStrength);
+            Shader.SetGlobalVector(AirId, Sky.Air);
+            Graphics.Blit(worldRT, weatherRT, weather, 0);
         }
 
         static RawImage MakeImage(string name, Transform parent)
@@ -182,10 +198,11 @@ namespace Wakefire
             if (width % 2 == 1) width++;
             foreach (var (cam, rt) in new[] { (world, worldRT), (light, lightRT), (ui, uiRT) })
                 if (rt) { cam.targetTexture = null; rt.Release(); Destroy(rt); }
-            foreach (var rt in new[] { glowRT, glowTemp })
+            foreach (var rt in new[] { glowRT, glowTemp, weatherRT })
                 if (rt) { rt.Release(); Destroy(rt); }
             glowRT = new RenderTexture(width + 2, Height + 2, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "WF Glow" };
             glowTemp = new RenderTexture(width + 2, Height + 2, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "WF Glow pass" };
+            weatherRT = new RenderTexture(width + 2, Height + 2, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "WF Weather" };
             worldRT = RT("WF World", width + 2, Height + 2);
             lightRT = RT("WF Light", width + 2, Height + 2, true);
             uiRT = RT("WF PixelUI", width, Height);
@@ -199,6 +216,7 @@ namespace Wakefire
             worldImage.texture = worldRT;
             composite.SetTexture("_LightTex", lightRT);
             composite.SetTexture("_GlowTex", glowRT);
+            composite.SetTexture("_WxTex", weatherRT);
             uiImage.texture = uiRT;
             uiImage.uvRect = new Rect(0, 0, 1, 1);
             Insets();

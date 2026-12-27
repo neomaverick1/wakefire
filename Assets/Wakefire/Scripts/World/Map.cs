@@ -41,6 +41,14 @@ namespace Wakefire
             return cx < 0 || cx >= row.Length ? 'c' : row[cx];
         }
 
+        /// <summary>Is there open water on this map (the sea, a pool)? It gives back what stands behind it.</summary>
+        public static bool HasWater => Current && Current.water;
+        bool water;
+        /// <summary>How much a polished floor gives back of what stands on it (0 = it is not one): the king's black stone most, the
+        /// fired tiles of the ziggurat some.</summary>
+        public static float Polish => Current ? Current.polish : 0f;
+        float polish;
+
         /// <summary>The dream has its own ground here: a sea bed, with the sea gone from over it.</summary>
         public bool HasBed { get; private set; }
 
@@ -108,6 +116,8 @@ namespace Wakefire
         {
             data = JsonUtility.FromJson<MapJson>(Resources.Load<TextAsset>("Maps/" + name).text);
             bounds = new Rect(0, -data.h / 16f, data.w / 16f, data.h / 16f);
+            if (data.surface != null) foreach (var row in data.surface) if (row.IndexOf('a') >= 0) { water = true; break; }
+            polish = name.StartsWith("tomb_") ? 1f : name == "zig_3" ? 0.85f : name.StartsWith("zig_") ? 0.62f : 0f;
             // ground
             var g = new GameObject("Ground");
             g.transform.SetParent(transform, false);
@@ -116,6 +126,8 @@ namespace Wakefire
             gsr.sharedMaterial = SpriteMat;
             gsr.sortingOrder = -32000;
             Normals(gsr, data.normal);
+            if (normalBlock != null) { gsr.GetPropertyBlock(normalBlock); normalBlock.SetFloat("_Ground", 1f); gsr.SetPropertyBlock(normalBlock); }
+            Weathering.Setup(this, name, gsr);
             // the bed of the sea: a second ground, laid over the first, that only the dream has
             HasBed = !string.IsNullOrEmpty(data.bed) && Wanted(data.bed_need);
             if (HasBed)
@@ -308,6 +320,8 @@ namespace Wakefire
         }
 
         SpriteRenderer shade;
+        /// <summary>Is it a tree, a bush or a hedge? (Snow lies on it in clumps, and comes off it.)</summary>
+        public bool Leafy { get; private set; }
         bool shadeDrawn;           // the shadow is its own picture (worked out from the model), not this sprite laid over
         static MaterialPropertyBlock swayBlock;
 
@@ -315,8 +329,25 @@ namespace Wakefire
         void Stand()
         {
             string n = data.s ?? "";
-            bool leafy = n.StartsWith("olive") || n.StartsWith("cypress") || n.StartsWith("palm") || n.StartsWith("bush");
+            bool leafy = n.StartsWith("olive") || n.StartsWith("cypress") || n.StartsWith("palm") || n.StartsWith("bush") || n.StartsWith("rtree") || n.StartsWith("ftree") || n == "ak_fig";
+            Leafy = leafy || n.StartsWith("hedge") || n.StartsWith("tub_") || n.StartsWith("planter") || n.StartsWith("vine");
+            if (Leafy)
+            {
+                if (swayBlock == null) swayBlock = new MaterialPropertyBlock();
+                sr.GetPropertyBlock(swayBlock);
+                swayBlock.SetFloat("_Leafy", 1f);
+                sr.SetPropertyBlock(swayBlock);
+            }
             string k = Kind;
+            float burns = k == "spirit" ? 2f : k == "torch" || k == "brazier" || n.StartsWith("kiln") || n.StartsWith("oven") || n.StartsWith("pier_") || n.StartsWith("harbour_fire") || n == "ak_watch" ? 1f : 0f;
+            if (burns > 0)
+            {
+                // (the weather leaves a flame alone, and snow does not lie on the bowl under one)
+                if (swayBlock == null) swayBlock = new MaterialPropertyBlock();
+                sr.GetPropertyBlock(swayBlock);
+                swayBlock.SetFloat("_Burns", burns);
+                sr.SetPropertyBlock(swayBlock);
+            }
             bool casts = (data.solid && k != "bars" && k != "bigdoor" && k != "lockdoor" && k != "gate" && k != "bullhead" && data.h >= 10) || n == "wall_temple" || k == "banner";
             float sway = n.StartsWith("bush") ? 0.045f : n.StartsWith("palm") ? 0.035f : leafy ? 0.026f
                        : n.StartsWith("tub_") || n.StartsWith("washing") ? 0.028f : n.StartsWith("hedge") ? 0.012f : 0f;
@@ -480,7 +511,11 @@ namespace Wakefire
                 Fx.Dust(basePos, 6);
                 if (!string.IsNullOrEmpty(data.id)) Story.Set("cut_" + data.id);
             }
-            else Fx.Leaves(basePos + new Vector2(0, 0.4f));
+            else
+            {
+                Fx.Leaves(basePos + new Vector2(0, 0.4f));
+                if (Weathering.I && Sky.ColdAt(basePos)) Weathering.I.Shed(basePos, 0.9f);
+            }
             Destroy(gameObject);
         }
 

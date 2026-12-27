@@ -97,7 +97,7 @@ def build():
     T.border(court, ramp='pale', tone=4.4, width=2, hgt=1.2)
     # the processional way: pale slabs between two bands of glazed blue brick studded with gold
     way = T.rect(448, 92, 64, 388)
-    T.slabs(way, seed=41, rows=(12,), wmin=16, wmax=16, ramp='pale', base=4.3, jitter=0.8, crack=0.05, whole=False, wear=0.4)
+    T.slabs(way, seed=41, rows=(12,), wmin=16, wmax=16, ramp='pale', base=4.3, jitter=0.8, whole=False, wear=0.4)
     bands = T.rect(444, 92, 4, 388) | T.rect(512, 92, 4, 388)
     T.bricks(bands, seed=42, bw=8, bh=4, ramp='lapis', base=3.3, jitter=0.7)
     stud = bands & ((T.yy % 16) >= 7) & ((T.yy % 16) <= 8) & (((T.xx - 444) % 68) >= 1) & (((T.xx - 444) % 68) <= 2)

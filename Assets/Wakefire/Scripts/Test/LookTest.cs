@@ -17,6 +17,8 @@ namespace Wakefire
             string spec = Boot.Arg("-wfLook") ?? "lowtown:480,330";
             foreach (var f in (Boot.Arg("-wfFlags") ?? "").Split(',')) if (f.Trim().Length > 0) Story.Set(f.Trim());
             if (Story.I) Story.I.ApplyItems();
+            // -wfWind -0.8: the wind held at that for every picture (the weather leans with it); -wfWalk: he comes to each spot on foot, from eight steps off
+            if (float.TryParse(Boot.Arg("-wfWind") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float held)) Sky.Held = held;
             string last = null;
             int n = 0;
             foreach (var item in spec.Split(';'))
@@ -43,6 +45,18 @@ namespace Wakefire
                 p.transform.position = new Vector3(p.pos.x, p.pos.y, 0);
                 p.Face(Facing.Down);
                 g.View.SnapTo(p.pos);
+                if (Boot.Flag("-wfWalk"))
+                {
+                    var to = p.pos;
+                    for (float far = 6f; far > 0; far -= 4.5f * Time.deltaTime)
+                    {
+                        p.pos = to + new Vector2(-far, Mathf.Sin(far * 0.9f) * 0.8f);
+                        p.Face(Facing.Right); p.anim.Play("run", Facing.Right);
+                        g.View.SnapTo(to);
+                        yield return null;
+                    }
+                    p.pos = to; p.Face(Facing.Down); p.anim.Play("idle", Facing.Down);
+                }
                 yield return new WaitForSeconds(0.5f);
                 g.View.SnapTo(p.pos);
                 if (asleep)
@@ -62,6 +76,7 @@ namespace Wakefire
                     if (p.lantern) p.lantern.gameObject.SetActive(false);
                     foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);
                     // (nor the mist, which would not meet itself where one screen is laid against the next)
+                    Sky.Cloudless = true;
                     var mist = Map.Current ? Map.Current.GetComponent<Mist>() : null;
                     if (mist) mist.Hide(true);
                     yield return null;
@@ -73,7 +88,11 @@ namespace Wakefire
                         if (Story.I && Story.I.Running) { Story.Abort(); p.SetState(Player.State.Free, "idle"); }
                         yield return new WaitForSeconds(0.25f);
                     }
-                yield return t.Shot($"{n:00}-{parts[0]}-{(int)x}-{(int)y}", 0.4f);
+                // -wfStrike 0.1: a bolt that near (0 overhead, 1 far off), a moment before the picture; -wfFrames 6: that many pictures a tenth of a second apart
+                if (float.TryParse(Boot.Arg("-wfStrike") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float off)) { Sky.I.Strike(off, 0.62f); yield return new WaitForSeconds(0.12f); }
+                if (int.TryParse(Boot.Arg("-wfFrames") ?? "", out int many) && many > 1)
+                    for (int f = 1; f < many; f++) yield return t.Shot($"{n:00}-{parts[0]}-{(int)x}-{(int)y}-f{f}", 0.1f);
+                yield return t.Shot($"{n:00}-{parts[0]}-{(int)x}-{(int)y}", Boot.Arg("-wfStrike") != null ? 0f : 0.4f);
                 n++;
             }
         }

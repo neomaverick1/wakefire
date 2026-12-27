@@ -19,6 +19,7 @@ namespace Wakefire
 {
     public class Seal : Enemy
     {
+        public override bool Treads => false;
         public enum S { Roll, Rest, Back, Dazed }
         public S s;
         Vector2 a, b;                               // the two ends of its beat

@@ -91,6 +91,9 @@ namespace Wakefire
 
         protected virtual void OnDestroy() => All.Remove(this);
 
+        /// <summary>Does it leave prints in the snow? (Not what flies, not a shadow, not something that rolls.)</summary>
+        public virtual bool Treads => !flying;
+
         /// <summary>Is this creature in the world shown where it stands?</summary>
         public bool Present
         {

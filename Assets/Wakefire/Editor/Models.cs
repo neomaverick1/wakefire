@@ -74,7 +74,7 @@ namespace Wakefire.EditorTools
             }
             if (ember && emberShader) ember.shader = emberShader;
             // (materials the game loads by name, so their shaders go into the build)
-            foreach (var (file, shaderName) in new[] { ("Fog", "Wakefire/Fog"), ("Mist", "Wakefire/Mist") })
+            foreach (var (file, shaderName) in new[] { ("Fog", "Wakefire/Fog"), ("Mist", "Wakefire/Mist"), ("Veil", "Wakefire/Veil"), ("Weather", "Hidden/Wakefire/Weather") })
             {
                 string path = $"Assets/Wakefire/Resources/Materials/{file}.mat";
                 var sh = Shader.Find(shaderName);

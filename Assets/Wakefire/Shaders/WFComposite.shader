@@ -10,6 +10,7 @@ Shader "Wakefire/Composite"
         [PerRendererData] _MainTex ("World", 2D) = "white" {}
         _LightTex ("Light", 2D) = "white" {}
         _GlowTex ("Glow", 2D) = "black" {}
+        _WxTex ("Weather", 2D) = "black" {}
         _Strength ("Night strength", Float) = 1
     }
     SubShader
@@ -32,6 +33,8 @@ Shader "Wakefire/Composite"
 
             sampler2D _LightTex;
             sampler2D _GlowTex;      // what burns, blurred small (WFEmber)
+            sampler2D _WxTex;        // the rain, the snow, the wet and the lightning, already lit (WFWeather)
+            float _WF_WxOn;          // 1 while there is any
             float _Strength;
             float4 _WF_Bends[4];     // xy = where (world), z = how wide, w = how strong (pixels)
             float _WF_BendCount;
@@ -87,32 +90,7 @@ Shader "Wakefire/Composite"
                 lit = lerp(lit, lit * float3(0.90, 0.98, 1.12) + float3(0.02, 0.03, 0.05), saturate(haze) * 0.55);
                 lit += saturate(rim) * float3(0.10, 0.12, 0.16) * step(0.5, WF_Bayer(uv * _MainTex_TexelSize.zw));
 
-                // weather: where there is sky over the picture, and never in a dream
-                if (_WF_Sky.w * (1.0 - dream) > 0.5 && _WF_Sky.x + _WF_Sky.y > 0.01)
-                {
-                    float2 px = floor(wp * 16.0);
-                    float t = _Time.y;
-                    if (_WF_Sky.x > 0.01)
-                    {
-                        // rain: two sheets of it, the near one longer and brighter, both a little aslant
-                        // the wind leans it over: the slant follows the gust
-                        float wind = _WF_Storm.y;
-                        float2 lean = float2(floor(wind * 3.0 * (px.y / 40.0)), 0.0);
-                        float near = WF_Streak(px + lean, t, 250.0 + abs(wind) * 60.0, 7.0, 61.0, 0.17 * _WF_Sky.x, 3.0, 11.0);
-                        float far = WF_Streak(px + lean * 0.5 + float2(37.0, 11.0), t, 170.0, 4.0, 43.0, 0.30 * _WF_Sky.x, 4.0, 5.0);
-                        float3 drop = lerp(float3(0.60, 0.70, 0.88), float3(1.0, 1.0, 1.0), _WF_Storm.x);
-                        lit = lerp(lit, drop, near * 0.50 + far * (1.0 - near) * 0.24);
-                    }
-                    if (_WF_Sky.y > 0.01)
-                    {
-                        // three depths of snowfall: small and slow at the back, bigger and quicker in front
-                        float fl = WF_Flakes(px + 91.0, t, 11.0, 9.0, 1.0, 3.0) * 0.55 + WF_Flakes(px + 53.0, t, 17.0, 16.0, 2.0, 7.0) * 0.85 + WF_Flakes(px, t, 29.0, 26.0, 2.0, 13.0);
-                        lit = lerp(lit, float3(0.97, 0.98, 1.0), saturate(fl) * _WF_Sky.y);
-                    }
-                }
-
-                // lightning: the world lit from the side the bolt came down on, the bolt itself a tree of
-                // segments grown fresh for every strike, living and flickering for half a second
+                // lightning: the world lit from the side the bolt came down on (the bolt itself is the weather's)
                 if (_WF_Storm.x > 0.001 && _WF_Sky.w > 0.5)
                 {
                     float fl = _WF_Storm.x;
@@ -124,31 +102,12 @@ Shader "Wakefire/Composite"
                     float3 lum = w * (1.0 + lit0 * 0.9) + lit0 * float3(0.16, 0.20, 0.30);
                     lit = lerp(lit, lum, saturate(lit0 * 1.2));
                 }
-                if (_WF_Strike.x > 0.02 && _WF_Strike.w > 0.5 && _WF_Sky.w > 0.5)
+
+                // the weather, laid over it a whole pixel of the picture at a time
+                if (_WF_WxOn > 0.5)
                 {
-                    float bl = _WF_Strike.x;
-                    float2 uv = float2(i.uv.x, i.uv.y);
-                    float px = _MainTex_TexelSize.x;
-                    float best = 1e6;
-                    int n = (int)_WF_Strike.w;
-                    for (int k = 0; k < 48; k++)
-                    {
-                        if (k >= n) break;
-                        float4 sg = _WF_Bolt[k];
-                        float2 a = sg.xy, b = sg.zw;
-                        float2 ab = b - a;
-                        float t = saturate(dot(uv - a, ab) / max(dot(ab, ab), 1e-5));
-                        float2 q = a + ab * t;
-                        // (in pixels, so the width is the same whatever the picture's shape)
-                        float2 dd = (uv - q) / float2(px, _MainTex_TexelSize.y);
-                        best = min(best, length(dd));
-                    }
-                    // core one pixel wide (two when blazing), a halo of blue out to six
-                    float core = step(best, bl > 0.6 ? 1.5 : 0.8);
-                    float halo = saturate(1.0 - best / 6.0) * bl;
-                    lit = lerp(lit, float3(0.35, 0.45, 0.85), halo * halo * 0.9);
-                    lit = lerp(lit, float3(1.0, 1.0, 1.0), core * saturate(bl * 1.5));
-                    lit += core * bl * 0.4;
+                    float4 wx = tex2D(_WxTex, uv);
+                    lit = lit * (1.0 - wx.a) + wx.rgb;
                 }
 
                 // the corners fall away into the night

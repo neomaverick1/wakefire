@@ -39,6 +39,16 @@ namespace Wakefire
         public static bool ColdAt(Vector2 at) => Cold && Outdoors && !(Dream.I && Dream.I.IsDreamAt(at));
 
         static readonly Color Moonlit = new Color(0.80f, 0.82f, 0.97f);
+
+        /// <summary>How far the wind has blown so far, in pixels of the picture: what drifts goes by this, so that it slows and
+        /// turns with a gust instead of jumping.</summary>
+        float blown;
+        /// <summary>Is there anything for the weather's picture to show (WFWeather)? There always is under the open sky (clouds going
+        /// over, the sea giving back what stands on it); under a roof only where there is water, or a floor somebody polished.</summary>
+        public static bool InPicture => !Title.I && Game.I && (Outdoors || Map.HasWater || Map.Polish > 0f);
+        /// <summary>x = how much the clouds shade the ground (there are none to be seen in the rain, and little of them by day),
+        /// y = how much water gives back, z = how much a polished floor does.</summary>
+        public static Vector4 Air => new Vector4(Outdoors && I && !Cloudless ? (1f - I.rain) * (1f - 0.55f * I.snow) * (1f - 0.35f * I.day) * (1f - 0.8f * I.fog) : 0f, 1f, Map.Polish, 0);
         Color lastSet = Moonlit;
         bool mine;
         AudioSource wet, roof, wind, stone, puddle, leaves, sea;
@@ -116,6 +126,10 @@ namespace Wakefire
             return Mathf.Max(b, r1, r2, r3) * (a < 0.65f ? 1f : Mathf.Max(0f, 1f - (a - 0.65f) * 6f));
         }
         float windTo, gustIn = 6f, boltIn = 14f;
+        /// <summary>The wind held still at one strength, and no clouds going over (for pictures that are to be laid side by side; nothing
+        /// in the game does either).</summary>
+        public static float? Held;
+        public static bool Cloudless;
         float castFlip;
         /// <summary>Thunder on its way: when it arrives, and how loud.</summary>
         readonly System.Collections.Generic.List<(float at, float loud, int kind)> thunder = new System.Collections.Generic.List<(float, float, int)>();
@@ -158,6 +172,7 @@ namespace Wakefire
         public void Snap()
         {
             rain = Raining ? 1 : 0; snow = Cold ? 1 : 0; day = Day ? 1 : 0; fog = FogWanted;
+            if (Raining) rained = 1f;          // (it has been raining here all along: the puddles are full)
             mine = false;
         }
 
@@ -168,9 +183,10 @@ namespace Wakefire
             var noon = new Color(1.12f, 1.05f, 0.93f);
             var c = Color.Lerp(night, noon, day);
             // rain: lower, and greyer
-            c = Color.Lerp(c, new Color(c.r * 0.60f, c.g * 0.64f, c.b * 0.74f), rain);
-            // snow on the ground gives the night back some of its light, and takes the warmth out of the day
-            c = Color.Lerp(c, Color.Lerp(new Color(1.00f, 1.04f, 1.16f), new Color(1.10f, 1.12f, 1.16f), day), snow * 0.9f);
+            c = Color.Lerp(c, new Color(c.r * 0.66f, c.g * 0.72f, c.b * 0.84f), rain);
+            // snow on the ground gives the night back some of its light, and it is a blue one (not so much that a torch no longer
+            // counts for anything beside it), and takes the warmth out of the day
+            c = Color.Lerp(c, Color.Lerp(new Color(0.75f, 0.82f, 1.02f), new Color(1.06f, 1.08f, 1.12f), day), snow);
             // fog: the moon is in it somewhere. Everything is a little lighter than it was and has no colour to speak of.
             // (The morning burns it off: under the Horn's sun there is none.)
             float fg = fog * (1f - day);
@@ -247,6 +263,8 @@ namespace Wakefire
             }
             if (Mathf.Abs(windNow - windTo) < 0.05f && Mathf.Abs(windTo) > 0.1f && gustIn < 3f) windTo = 0f;      // the gust dies before the next
             windNow = Mathf.MoveTowards(windNow, windTo, dt * 0.9f);
+            if (Held.HasValue) windNow = windTo = Held.Value;
+            blown = Mathf.Repeat(blown + (windNow * 46f + (snow > 0.5f ? 5f : 0f)) * dt + 20000f, 40000f) - 20000f;
             // lightning
             flash = Mathf.MoveTowards(flash, 0f, dt * 8f);
             if (storm && !(Story.I && Story.I.Running) && (boltIn -= dt) <= 0)
@@ -274,7 +292,7 @@ namespace Wakefire
             // (they swing away from where it struck: a bolt on the left throws them right)
             if (castFlip > 0) { castFlip -= dt; float sw = (boltSide - 0.5f) * -1.6f; Shader.SetGlobalVector("_WF_Cast", new Vector4(sw, -0.3f, 0, 0)); }
             else Shader.SetGlobalVector("_WF_Cast", new Vector4(MoonCast.x, MoonCast.y, 0, 0));
-            Shader.SetGlobalVector("_WF_Storm", new Vector4(open ? flash : 0f, windNow, rained, boltSeed));
+            Shader.SetGlobalVector("_WF_Storm", new Vector4(open ? flash : 0f, windNow, rained, blown));
         }
 
         /// <summary>Houses have roofs for the rain to be heard on. A tomb is under a hill: nothing is heard there.</summary>
