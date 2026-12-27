@@ -128,6 +128,7 @@ namespace Wakefire
             p.SetState(Player.State.Free, "idle");
             Controls.FakeHold = Controls.Interact; Controls.FakePress = Controls.Interact;
             yield return new WaitForSeconds(0.3f);
+            Frame(new Vector2(240, 176));           // (the bull and the man both in it)
             bull.Pose("shoot", Facing.Down);
             for (int i = 0; i < 8; i++)
             {
