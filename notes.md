@@ -2,6 +2,23 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.9: everybody has a face, nothing lies about, and every sound was checked.**
+
+A test build. Nothing in the story or the puzzles has changed, and one thing in the fights, the first one here.
+
+- **Everybody has a face.** Ninety of them, and no two alike: eyes, brows, a nose, a mouth, a beard, each face drawn by the pixel for the one who wears it. They blink, their mouths move when they talk, and their eyes are shut when they sleep. The Captain and the two generals wear theirs in an open helmet. And nobody goes about in somebody else's looks any more: thirty-two people used to, the merchant as the priest, eight children in one and the same helmet.
+- **And everybody is somebody.** One is as wide as a door and one is a broomstick; one stoops, one leans back to carry his own stomach. They stand the way they are, fists on the hips, arms folded, a hand behind the ear, and they have their trade in their hands and something to do with it: the sweeper sweeps, the poet plays, the merchant tosses his purse and catches it, the herald puts the horn to his mouth. Whoever lies there asleep has his face turned to you.
+- **In the dream too.** The dream paints the world over, and it used to paint the people with it: grey faces, like the dead. The living keep their own colours there now. And red hair or cloth of gold does not glow like something burning any more.
+- **Nothing lies about any more.** Stone anchors, coils of rope, loose sacks, jars and crates, shards, sandals, cushions, driftwood: some hundred and fifty things that were only there to be walked round are gone, in every place in the game. What still stands somewhere is used by somebody.
+- **They stand on their own two feet.** All of them, soldiers and statues too, used to stand with one foot a stride in front of the other, and from above that is a step nobody ever finishes. And they keep still: a head goes from one whole pixel to the next.
+- **Behind the shield he gives half a step.** That is what a heavy blow was always meant to push him back. But the smoother the game ran the farther it pushed, and at sixty pictures a second it slid him three tiles.
+- **Eleven sounds of their own.** The yawn that is caught, the bull's breath, the king's wave and his bolt, the net thrown, the pilot's lead coming down, the thurifer's cough, the Snuffer rearing up, the debt's tablets stacking themselves and its bill, the Holdfast landing: each of them used to borrow the noise of something else.
+- **Seven tunes clicked** where they go round. They do not any more.
+- **Levels.** Every effect was measured the way it is heard in the game. What was too loud for its kind has come down (coins, the menu, a fall), and what could hardly be heard has come up (steps on wood, a jar rolling, far thunder). Nothing starts late, nothing ends with a click.
+- **Jars look like jars.** Pots, wine jars, the urns of the dead, sacks, crates, baskets, stools, drums: all made again, so that each is known at a glance. The water jar, the oracle's censers and the potter's wheel looked like somebody small in a hood; now they look like what they are.
+- **Torches** stand on three bronze feet, with a bowl and a fire worth the name.
+- **Graves** have a headstone and an edge of stone.
+
 **New in 3.1.8: the whole land drawn again.**
 
 A test build. Nothing in the story, the puzzles or the fights has changed. This one is about how it looks, everywhere.
