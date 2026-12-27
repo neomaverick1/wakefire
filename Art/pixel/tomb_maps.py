@@ -7,6 +7,7 @@ his birds on one side of it and his steward on the other.
 import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
+import puzzle
 import town
 import necro
 import kit
@@ -120,6 +121,7 @@ def tomb_1():
     well = F.room("well", 3, 0, name="The Well")
     cist = F.room("cistern", 3, 1, name="The Cistern")
     cist.secret = True
+    sky = F.room("sky", 2, 1, name="The King's Sky")
     F.link(1, 2, 's', 'out', to="necropolis", spawn="door", name="south")
     F.link(1, 2, 'n')
     F.link(1, 1, 'w')
@@ -127,6 +129,7 @@ def tomb_1():
     F.link(1, 0, 'w')
     F.link(1, 0, 'e')
     F.link(2, 0, 'e')
+    F.link(2, 1, 'n')
     F.link(1, 0, 'n', 'stairs', to="tomb_2", spawn="south", name="top", door='lock', id="t1_door")
     # an eight-sided antechamber; a passage with a stub; an L; a pillared hall with its corners built up; a room
     # with two of them; a walk with a bay either side; a hall cut in two by its well
@@ -137,8 +140,8 @@ def tomb_1():
     F.corners(hall, 32)
     F.corners(tre, 32, which='ne se')
     walk.passage = True
-    F.shape(walk, [(16, 88, 400, 168), (96, 48, 176, 88), (240, 168, 320, 208)])
-    F.corners(well, 32)
+    F.shape(walk, [(16, 88, 400, 168), (96, 48, 176, 88), (168, 168, 248, 208)])
+    F.corners(well, 32); F.corners(sky, 32)
     F.shape(cist, [(112, 48, 304, 184)])
     T = F.lay()
     # the pillared hall: the stair to the inner halls stands on a terrace a tile above the floor
@@ -205,6 +208,7 @@ def tomb_1():
             kind="scale", data={"id": "t1_scale"}, lights=False)
     F.bars(store, 316, 170, "t1_storebars", "on:t1_scale", w=10.5,
            say="The pan goes down, and a grille goes up.^The king has been paid. He will want a receipt.")
+    F.inlay(store, "t1_scale", (130, 104), (264, 104), (264, 146))
     F.chest(store, 316, 196, "t1_map", "map_tomb")
     F.plaque(store, 250, "{g}'OFFERINGS TO THE KING ARE WEIGHED ON ARRIVAL. THE KING IS NOT.'{/}")
     for (x, y) in ((40, 66), (56, 62), (72, 66), (150, 62), (166, 66), (330, 62), (346, 66), (362, 62)):
@@ -253,10 +257,34 @@ def tomb_1():
     F.plaque(walk, 136, "{g}'THE LAMPS OF THE KING ARE CARRIED, NEVER SET DOWN.'{/}^{g}'A BEARER WHO SETS HIS LAMP DOWN IS RELIEVED.'{/}| Nobody has ever been relieved.")
     F.enemy(walk, "bearer", 120, 128, "t1_b0", once=True)
     F.enemy(walk, "bearer", 300, 128, "t1_b1", once=True)
-    for i, (x, y) in enumerate(((110, 62), (160, 62), (256, 198), (304, 198))):
+    for i, (x, y) in enumerate(((110, 62), (160, 62), (177, 190), (239, 190))):
         kit.urn(m, *walk.p(x, y), i + 1)
     F.set(walk, 'hanging', 246, 89, "The month, in gold thread: new moon, half, full, half, new.^The bearers have walked past it every night since it was hung.| They still could not tell you what day it is.", 'blue', 'moons')
     F.set(walk, 'hanging', 310, 89, None, 'blue', 'moons'); F.set(walk, 'hanging', 66, 89, None, 'fig', 'eye')
+
+    # ---------------------------------------------------------------- the king's sky
+    # he could not sleep, so he had the night brought indoors and let into a floor where he could look at it lying down; and as
+    # the night had nothing in it that he wanted, he had it corrected. Three of the stars are still where the movers put them down
+    BED = {'post': (112, 88), 'pillow': (160, 136), 'foot': (288, 120)}; ALL = "t1_star0+t1_star1+t1_star2=t1_sky"
+    F.plate(sky, *BED['post'], "t1_star0"); F.plate(sky, *BED['pillow'], "t1_star1"); F.plate(sky, *BED['foot'], "t1_star2")
+    F.inlay(sky, "t1_star0", (112, 94), (112, 168)); F.inlay(sky, "t1_star1", (147, 136), (112, 136)); F.inlay(sky, "t1_star1", (160, 142), (160, 168))
+    F.inlay(sky, "t1_star2", (288, 126), (288, 168))
+    F.inlay(sky, ALL, (112, 168), (288, 168)); F.inlay(sky, ALL, (112, 168), (112, 192))
+    F.inlay(sky, ALL, (288, 168), (288, 192)); F.inlay(sky, ALL, (288, 168), (352, 168), (352, 112))
+    # The floor is polished like the night itself: a star that is given a push does not stop where the man stops. It goes on until
+    # something catches it: a socket, a wall, one of the stars that are fixed, or another loose one. (tools: a search over a few
+    # hundred thousand layouts; from here it is one push for the first star, two for the second, four for the third.)
+    F.block(sky, 112, 152, "t1_stone0", glide=True); F.block(sky, 192, 120, "t1_stone1", glide=True); F.block(sky, 48, 136, "t1_stone2", glide=True)
+    for (x, y) in ((96, 136), (192, 152), (256, 136)):
+        F.look("fixed_star", puzzle.fixed(), sky, x, y, (-8, -12, 8, 0), "A star. This one is fixed. It says so, on the back.")
+    F.partition_ns(sky, 312, 48, 104)
+    F.bars(sky, 358, 110, "t1_skybars", "on:t1_sky", w=4.75,
+           say="The Bed burns in the floor from end to end, and in the corner a grille goes up.^Four hundred years late, somebody has made the king's bed.")
+    F.chest(sky, 358, 90, "t1_sky_chest", "shekels:120")
+    F.plaque(sky, 152, "{g}'THE NIGHT, AS CORRECTED BY THE KING.'{/}^{g}'NEW IN THE WESTERN SKY: THE CONSTELLATION OF THE BED.'{/}| {g}'STARS FALL UNTIL SOMETHING CATCHES THEM. MIND YOUR FEET.'{/}")
+    F.plaque(sky, 264, "A delivery note, in clay.^{g}'3 STARS, LOOSE. WHERE DO YOU WANT THEM?'{/}^Under it: {g}'IN THE BED.'{/}| Under that: {g}'WHICH BED?'{/}^There is no answer. That was the day he died.")
+    F.torch(sky, 40, 190); F.torch(sky, 376, 196)
+    F.enemy(sky, "scarab", 236, 190, "t1_s7"); F.enemy(sky, "scarab", 336, 146, "t1_s8")
 
     # ---------------------------------------------------------------- the well
     # (the well has a floor: whoever goes down it comes down in the cistern, and climbs out on the side he went in from)
@@ -389,6 +417,7 @@ def tomb_2():
     F.brazier(lyre, 96, 170, "lyre_1")
     F.pit(lyre, 308, 48, 372, 96, seed=314)
     gong_wall(F, lyre, 340, "t2_gong0")
+    F.inlay(lyre, "t2_gong0", (340, 100), (340, 128), (398, 128))
     F.plaque(lyre, 110, "{g}'FOUR FIRES FOR THE FOUR WATCHES OF THE NIGHT. THEN HE WILL SEE YOU.'{/}^"
                         "Under it, smaller: {g}'THE FIRES ARE KEPT IN FOUR HALLS, SO THAT NO ONE SERVANT CAN LIGHT THEM ALL AND GET IT OVER WITH.'{/}")
     F.enemy(lyre, "ushabti", 150, 110, "t2_g2", once=True)
@@ -418,6 +447,7 @@ def tomb_2():
     # the way north, and the gong that opens it, over a drop
     F.pit(roller, 300, 48, 364, 96, seed=315)
     gong_wall(F, roller, 332, "t2_gong1")
+    F.inlay(roller, "t2_gong1", (296, 78), (208, 78), (208, 56))
     F.plaque(roller, 250, "{g}'THE KING'S SUN. IT IS CARRIED BEFORE HIM IN THE MORNING AND BEHIND HIM AT NIGHT.'{/}^{g}'IT IS NOT TO BE ROLLED.'{/}| "
                           "Something has been rolling something. There is a groove in the floor a hand deep.")
     F.torch(roller, 44, 100); F.torch(roller, 372, 100); F.torch(roller, 60, 196); F.torch(roller, 356, 196)
@@ -429,6 +459,7 @@ def tomb_2():
     F.partition(court, 336, 368, 120, h=0.5)
     F.pit(court, 352, 112, 400, 208, seed=316)
     gong_stand(F, court, 372, 70, "t2_gong2")
+    F.inlay(court, "t2_gong2", (346, 164), (150, 164), (150, 188), (96, 188), (96, 176))
     # the third fire, in a cage against the court's north wall
     F.partition_ns(court, 52, 116, 168)
     F.partition_ns(court, 132, 116, 168)
@@ -677,6 +708,7 @@ def tomb_hi():
     for (a, b, c, d) in ((120, 88, 296, 112), (120, 160, 296, 184), (120, 112, 184, 160), (232, 112, 296, 160)):
         F.pit(roost, a, b, c, d, seed=337 + a + b)
     gong_stand(F, roost, 208, 146, "t3_gong")
+    F.inlay(roost, "t3_gong", (300, 144), (344, 144), (344, 112))
     cage(F, roost, 344, 108, "t3_vesselcage", "gong:t3_gong",
          say="The gong on its island sings.^In the corner, a grille lifts. The old bird does not look round. It has heard gongs.")
     F.chest(roost, 344, 92, "t3_vessel", "vessel")

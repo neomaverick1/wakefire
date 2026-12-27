@@ -82,6 +82,7 @@ namespace Wakefire
                 inside = true;
                 if (!exitArmed) continue;
                 if (!string.IsNullOrEmpty(mk.who) && !ExitOpen(mk.who, p.pos)) continue;
+                if (p.Pushing || Stone.Covers(r)) continue;          // (his weight is on a stone, not on what the stone was standing on)
                 if (warp) StartCoroutine(WarpRoutine(mk));
                 else Go(mk.id, mk.text);
                 return;
@@ -100,7 +101,8 @@ namespace Wakefire
         static bool Swept(Rect r, Vector2 a, Vector2 b)
         {
             float d = Vector2.Distance(a, b);
-            if (d < 0.02f || d > 1.2f) return false;
+            // (a frame that took a third of a second is a long step, and still a step: he was once walked clean through a stair)
+            if (d < 0.02f || d > Mathf.Max(1.2f, 7f * Time.deltaTime)) return false;
             int n = Mathf.CeilToInt(d / 0.08f);
             for (int i = 1; i < n; i++) if (r.Contains(Vector2.Lerp(a, b, i / (float)n))) return true;
             return false;

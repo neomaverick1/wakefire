@@ -62,7 +62,7 @@ namespace Wakefire
             new Def { id = "figs", name = "Old Belu's Figs", art = "figs", have = () => Story.Has("item_figs") && !Story.Has("figs_given"),
                       about = "Four hundred years late, for a widow in the Lower Town.|He would like her to know he is sorry about the wait." },
             new Def { id = "drumstick", name = "Kessi's Drumstick", art = "drumstick", have = () => Story.Has("item_drumstick"),
-                      about = "A forearm of olive wood with a wad of wool on one end. The other end has been chewed.|The dance drum on the threshing floor of the Olive Terraces has been waiting for it." },
+                      about = "Olive wood, with a wad of wool on one end. The other end has been chewed.|The dance drum on the threshing floor of the Olive Terraces is waiting for it." },
             new Def { id = "scrolls", name = "Scrolls", art = "scroll", have = () => Scrolls > 0,
                       about = "A plan of every place that had one to find. Inside that place, the map page shows it.|Somebody drew a goat on the crypt's. Nobody admits to the goat." },
         };
@@ -111,13 +111,14 @@ namespace Wakefire
         }
 
         static readonly System.Collections.Generic.Dictionary<string, Sprite> sprites = new System.Collections.Generic.Dictionary<string, Sprite>();
-        /// <summary>An item's picture as a sprite for the HUD (the same sixteen pixels the item page shows).</summary>
+        /// <summary>An item's picture as a sprite for the box on the game's own screen (twenty pixels across).</summary>
         public static Sprite Icon(Def d)
         {
             if (d == null) return null;
             string art = d.Art;
             if (sprites.TryGetValue(art, out var s) && s) return s;
-            var t = Resources.Load<Texture2D>("Menu/" + art);
+            var t = Resources.Load<Texture2D>("UI/hold_" + art);
+            if (!t) t = Resources.Load<Texture2D>("Menu/" + art);
             if (!t) return null;
             t.filterMode = FilterMode.Point;
             s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0, 1), 1f);

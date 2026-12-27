@@ -216,10 +216,28 @@ def take(X, Y):
 
 def climb(X, Y):
     """Climbing: a ladder, four rungs of it."""
-    left = stroke(X, Y, [(-0.30, 0.68), (-0.22, -0.68)], [0.07, 0.07])
-    right = stroke(X, Y, [(0.30, 0.68), (0.22, -0.68)], [0.07, 0.07])
+    rail = lambda k: stroke(X, Y, [(k * (0.30 - 0.08 * i / 20), 0.68 - 1.36 * i / 20) for i in range(21)], [0.055] * 21)
+    left, right = rail(-1), rail(1)
     rungs = np.minimum.reduce([box(X, Y, 0, y, 0.25, 0.045) for y in (-0.42, -0.12, 0.18, 0.48)])
     return np.minimum.reduce([left, right, rungs]), None
+
+
+def turn(X, Y):
+    """Turning a thing round where it stands: two arrows after each other round a post."""
+    d = circle(X, Y, 0, 0, 0.13)
+    for k in (0, 1):
+        a0 = math.radians(200 + 180 * k); n = 12
+        arc = [(0.50 * math.cos(a0 + math.radians(118) * i / n), 0.50 * math.sin(a0 + math.radians(118) * i / n)) for i in range(n + 1)]
+        d = np.minimum(d, stroke(X, Y, arc, [0.05 + 0.035 * i / n for i in range(n + 1)]))
+        e = a0 + math.radians(118); ex, ey = 0.50 * math.cos(e), 0.50 * math.sin(e); tx, ty = -math.sin(e), math.cos(e)
+        tip = (ex + tx * 0.26, ey + ty * 0.26)
+        for q in (-1, 1):
+            nx, ny = math.cos(e) * q, math.sin(e) * q
+            bx, by = ex + nx * 0.19 - tx * 0.02, ey + ny * 0.19 - ty * 0.02
+            for f in (0.0, 0.33, 0.66, 1.0):                                   # (the head, filled: from its tip to four places along its base)
+                qx, qy = ex + (bx - ex) * f, ey + (by - ey) * f
+                d = np.minimum(d, stroke(X, Y, [(tip[0] + (qx - tip[0]) * i / 14, tip[1] + (qy - tip[1]) * i / 14) for i in range(15)], [0.03] * 15))
+    return d, None
 
 
 def rosette(X, Y):
@@ -346,7 +364,7 @@ def save(name, rgba):
 
 
 SIZES = {'attack': 40, 'nod': 30, 'item': 30, 'talk': 30, 'roll': 30, 'pause': 20, 'stick_base': 62, 'stick_knob': 28,
-         'act_open': 30, 'act_look': 30, 'act_guard': 30, 'item_wheel': 30, 'item_fork': 30, 'act_take': 30, 'item_pocket': 30, 'act_climb': 30}
+         'act_open': 30, 'act_look': 30, 'act_guard': 30, 'item_wheel': 30, 'item_fork': 30, 'act_take': 30, 'item_pocket': 30, 'act_climb': 30, 'act_turn': 30}
 
 if __name__ == '__main__':
     made = {}
@@ -364,6 +382,7 @@ if __name__ == '__main__':
     made['act_take'] = relief(SIZES['act_take'] * DENSITY, take, sign_scale=0.68)
     made['item_pocket'] = relief(SIZES['item_pocket'] * DENSITY, pouch, sign_scale=0.68)
     made['act_climb'] = relief(SIZES['act_climb'] * DENSITY, climb, sign_scale=0.66)
+    made['act_turn'] = relief(SIZES['act_turn'] * DENSITY, turn, sign_scale=0.70)
     made['pause'] = relief(SIZES['pause'] * DENSITY, bars, rim=0.17, beads=0, sign_scale=0.62)
     made['stick_base'] = ring(SIZES['stick_base'] * DENSITY)
     made['stick_knob'] = knob(SIZES['stick_knob'] * DENSITY)
@@ -380,7 +399,7 @@ if __name__ == '__main__':
                 d.rectangle([i + (j // 40 % 2) * 40, j, i + (j // 40 % 2) * 40 + 76, j + 36], fill=(96 + (i * 7 + j * 3) % 24, 88 + (i * 5 + j) % 20, 92))
         d.rectangle([0, 280, W, H], fill=(150, 120, 84))
         x = 20
-        for k in ('attack', 'nod', 'item', 'talk', 'roll', 'act_open', 'act_look', 'act_guard', 'act_take', 'act_climb', 'item_wheel', 'item_fork', 'item_pocket', 'pause'):
+        for k in ('attack', 'nod', 'item', 'talk', 'roll', 'act_open', 'act_look', 'act_guard', 'act_take', 'act_climb', 'act_turn', 'item_wheel', 'item_fork', 'item_pocket', 'pause'):
             im = ims[k]; s = SIZES[k] * 5                 # 1080p: five screen pixels to the game pixel
             sm = im.resize((s, s), Image.LANCZOS)
             a = sm.split()[3].point(lambda v: int(v * 0.94))

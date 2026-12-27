@@ -375,7 +375,7 @@ def boundary():
 def open_grave():
     """A grave, dug, with the earth beside it and the spade left standing in the earth."""
     m = Model()
-    m.part(); m.quad((-0.5, 0.06, 0.012), (0.5, 0.06, 0.012), (0.5, 1.3, 0.012), (-0.5, 1.3, 0.012), M('dark', 0.4))
+    m.part(); m.quad((-0.5, 0.06, 0.012), (0.5, 0.06, 0.012), (0.5, 1.3, 0.012), (-0.5, 1.3, 0.012), M('dark', 0.4, burns=True))
     for (x0, y0, x1, y1) in ((-0.62, 0.0, 0.62, 0.09), (-0.62, 1.26, 0.62, 1.38), (-0.62, 0.0, -0.48, 1.38), (0.48, 0.0, 0.62, 1.38)):
         m.part(); m.box(x0, y0, 0, x1, y1, 0.07, M('mud', 2.7, m_mottle(3, 0.8)), top=M('mud', 3.3, m_mottle(3, 0.9)))
     r = rnd(4)

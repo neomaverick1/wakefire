@@ -62,10 +62,10 @@ namespace Wakefire
                 Rooms.I.current.id == "west" && p.state == Player.State.Free && Count("hall") == 0 && Count("west") == 1);
             yield return t.Shot("r3-west", 0.2f);
             var bars = Map.Current.Find("z1_bars");
-            Check("the bars are down before the plate is pressed", bars && bars.sr.enabled && bars.solid != null);
-            Story.Set("on_z1_plate");
-            yield return new WaitForSeconds(0.3f);
-            Check("the plate lifts them", bars && !bars.sr.enabled && bars.solid == null);
+            Check("the bars are down before the buttons are", bars && bars.sr.enabled && bars.solid != null);
+            Story.Set("on_z1_plate"); Story.Set("on_z1_plate2");
+            for (float w = 0; w < 5f && bars.sr.enabled; w += Time.deltaTime) yield return null;       // (light runs along the floor to them first)
+            Check("the two of them lift it", bars && !bars.sr.enabled && bars.solid == null);
             Story.Abort();
             p.SetState(Player.State.Free, "idle");
             // back east, then north through the locked door

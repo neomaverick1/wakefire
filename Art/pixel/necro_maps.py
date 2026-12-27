@@ -12,6 +12,7 @@ import region_art as G
 import dress
 import dlook as L
 import wild
+import puzzle
 import town
 import necro
 import kit
@@ -301,7 +302,7 @@ def necro_road():
             data={"id": "nr_vault", "text": "plate:nr_weigh",
                   "say": "The grille of the assessor's vault goes up.^It has been waiting three hundred years to hear the end of this."})
     kit.chest(m, 500, 92, "nr_assessor", "shekels:120")
-    m.model("plate", town.plate(), 500, 148, box=None, kind="plate", data={"id": "nr_weigh"}, shadow=False)
+    m.model("plate_weigh", lambda fi: puzzle.plate('weigh', fi), 500, 148, box=None, frames=4, names=[f"plate_weigh_{i}" for i in range(4)], still=True, kind="plate", data={"id": "nr_weigh"}, shadow=False, lights=False)
     kit.stele(m, 532, 146, 2, text="{g}THE ASSESSOR OF THE DEAD.{/}^{t}DEBTS ARE WEIGHED HERE. THE VAULT OPENS TO WHAT IS OWED, WHEN IT COMES TO BE WEIGHED, "
                                    "OR TO THE NEWS THAT IT IS PAID.{/}| Scratched under it: {t}I STOOD ON THE PLATE. I AM OWED PLENTY. NOTHING.{/}")
     # what he had cut so as never to be without them, in a pen of their own beside his door

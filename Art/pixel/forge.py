@@ -55,10 +55,11 @@ def hexes(*hs):
 class Mat:
     """A surface: a ramp of tones (dark to light), where on the ramp it sits in full moonlight,
     and the marks that make it brick, plaster, planks or leaves."""
-    def __init__(self, ramp, base, marks=None, ramp2=None, glow=False, gloss=0.0, soft=False, name=''):
+    def __init__(self, ramp, base, marks=None, ramp2=None, glow=False, gloss=0.0, soft=False, name='', burns=False):
         self.ramp = ramp if isinstance(ramp, np.ndarray) else hexes(*ramp)
         self.ramp2 = None if ramp2 is None else (ramp2 if isinstance(ramp2, np.ndarray) else hexes(*ramp2))
         self.base, self.marks, self.glow, self.gloss, self.soft, self.name = base, marks, glow, gloss, soft, name
+        self.burns = burns                                 # what the marks pick out (in ramp2) is light, and light does not fall on it
 
 
 # marks: f(u, v, P, seed) -> (tone change, use second ramp?)   u, v are whole texels on the face
@@ -614,6 +615,7 @@ def draw(model, seed=0, ink=True, sky=True, shadow=True, pad=2):
     out = Drawn()
     rgb = np.zeros((H, W, 3)); tone_ix = np.zeros((H, W), int)
     burning = np.zeros((H, W), bool)                    # pixels of anything that gives its own light
+    plain = np.zeros((H, W), bool)                      # ...and of a sign that burns in a face (they get no normal: the game leaves them as they are)
     mid = MAT[t]
     for k, mat in enumerate(model.mats):
         m = on & (mid == k)
@@ -639,12 +641,18 @@ def draw(model, seed=0, ink=True, sky=True, shadow=True, pad=2):
             if mat.gloss:
                 hv = _n(MOON + VIEW)
                 tone = tone + np.where((nrm[m] @ hv) > 1 - mat.gloss, 1.6, 0.0)
+        if mat.burns and sel is None: plain |= m            # (all of it: the black at the bottom of a hole takes no light either, and no snow)
         ramp = mat.ramp
         ix = np.clip(np.round(tone), 0, len(ramp) - 1).astype(int)
         col = ramp[ix]
         if sel is not None and mat.ramp2 is not None:
             r2 = mat.ramp2
             col = np.where(sel[:, None], r2[np.clip(np.round(tone), 0, len(r2) - 1).astype(int)], col)
+            if mat.burns and sel.any():
+                hot = dt[sel]
+                col[sel] = r2[len(r2) - 2 + (hot > hot.min() + 0.5).astype(int)]
+                b = burning[m]; b |= sel; burning[m] = b
+                b = plain[m]; b |= sel; plain[m] = b
         rgb[m] = col; tone_ix[m] = ix
 
     if ink:
@@ -698,6 +706,7 @@ def draw(model, seed=0, ink=True, sky=True, shadow=True, pad=2):
     nm = np.zeros((H, W, 4), np.uint8)
     nm[..., :3] = np.clip((nrm * 0.5 + 0.5) * 255, 0, 255).astype(np.uint8)
     nm[..., 3] = np.clip(1 + Q[..., 2] * 24, 1, 255).astype(np.uint8)
+    nm[plain, :3] = 128
     nm[~on] = (128, 128, 255, 1)
     out.normal = nm
     out.ax, out.ay = -x_lo, -y_lo

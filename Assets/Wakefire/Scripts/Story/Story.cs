@@ -361,61 +361,46 @@ namespace Wakefire
             while (t < s) { t += Time.deltaTime; yield return null; }
         }
 
-        /// <summary>Azar lifts a new item over his head while the fanfare plays.</summary>
-        /// <summary>One of the few things the whole game turns on, lifted out of a great chest: it rises
+        /// <summary>One of the few things the whole game turns on, lifted out of a great chest: it rises, turning,
         /// in its own light, the music stands aside for a fanfare, and only then does anyone speak.</summary>
         public static IEnumerator MainItemGet(string itemSprite, string text)
         {
             var p = Player.I;
             p.Face(Facing.Down);
             p.SetState(Player.State.ItemGet, "itemget");
-            var go = new GameObject("ItemShown");
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sharedMaterial = Map.SpriteMat;
-            sr.sprite = Map.GetSprite("Items/" + itemSprite, 8, 16);
-            sr.sortingOrder = Map.Order(p.pos.y) + 4;
-            var glow = LightBlob.Create(go.transform, p.pos, 1.0f, new Color(1f, 0.86f, 0.5f), 0.9f, true);
-            glow.height = 2.4f;
+            var shown = ItemShown.Create(p, itemSprite, true);
             Music.Duck(0.25f, 5.6f);
             Sfx.Play("main_item", 1f, 0f);
-            Vector2 from = p.pos + new Vector2(0, 0.9f), to = p.pos + new Vector2(0, 2.75f);
-            for (float t = 0; t < 2.1f; t += Time.deltaTime)
+            for (float t = 0; t < ItemShown.SlowRise; t += Time.deltaTime)
             {
-                float k = Mathf.SmoothStep(0, 1, t / 2.1f);
-                go.transform.position = Vector2.Lerp(from, to, k);
-                glow.radius = Mathf.Lerp(1.0f, 6.5f, k);
-                if (Random.value < 0.5f) Fx.Sparks((Vector2)go.transform.position + Random.insideUnitCircle * 0.35f, new Color(1f, 0.9f, 0.55f), 1);
+                if (Random.value < 0.5f) Fx.Sparks(shown.At + Random.insideUnitCircle * 1.2f, new Color(1f, 0.9f, 0.55f), 1);
                 yield return null;
             }
             PixelView.I.Shake(1, 0.25f);
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < 20; i++)
             {
-                float a = i / 16f * Mathf.PI * 2f;
-                Fx.Spawn(to, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 3.4f, 0.2f, 1.5f, 0.7f, new Color(1f, 0.92f, 0.6f), new Color(0.9f, 0.5f, 0.15f), 0f, 1);
+                float a = i / 20f * Mathf.PI * 2f;
+                Fx.Spawn(shown.At, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 4.4f, 0.2f, 1.5f, 0.8f, new Color(1f, 0.92f, 0.6f), new Color(0.9f, 0.5f, 0.15f), 0f, 1);
             }
             yield return Wait(1.3f);
             yield return Narrate(text);
-            Destroy(go);
+            shown.Away();
             p.SetState(Player.State.Talk, "idle");
             if (Game.I && Game.I.CurrentMap != null) Save.Write(Game.I.CurrentMap, Game.I.CurrentSpawn);
         }
 
+        /// <summary>Azar lifts a new thing over his head, and it turns there while the words are read.</summary>
         public static IEnumerator ItemGet(string itemSprite, string text)
         {
             var p = Player.I;
             p.Face(Facing.Down);
             p.SetState(Player.State.ItemGet, "itemget");
-            var go = new GameObject("ItemShown");
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sharedMaterial = Map.SpriteMat;
-            sr.sprite = Map.GetSprite("Items/" + itemSprite, 8, 16);
-            go.transform.position = (Vector3)(p.pos + new Vector2(0, 2.55f));
-            sr.sortingOrder = Map.Order(p.pos.y) + 2;
+            var shown = ItemShown.Create(p, itemSprite, false);
             Sfx.Play("itemget", 1f, 0f);
             PixelView.I.Shake(0, 0);
-            yield return Wait(0.5f);
+            yield return Wait(0.7f);
             yield return Narrate(text);
-            Destroy(go);
+            shown.Away();
             p.SetState(Player.State.Talk, "idle");
             if (Game.I && Game.I.CurrentMap != null) Save.Write(Game.I.CurrentMap, Game.I.CurrentSpawn);
         }

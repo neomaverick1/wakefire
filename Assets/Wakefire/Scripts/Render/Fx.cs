@@ -17,6 +17,17 @@ namespace Wakefire
         /// drawn with cuts away anything under half strength; this one lays it over what is there by as much as there is of it.)</summary>
         public static Material Veil { get { if (!veil) veil = Resources.Load<Material>("Materials/Veil"); return veil; } }
 
+        static Material glow;
+        /// <summary>The same for what is light, and is there whether his eyes are open or shut: a line burning in a floor, a beam.</summary>
+        public static Material Glow
+        {
+            get
+            {
+                if (!glow) { glow = new Material(Veil) { name = "Glow" }; glow.SetFloat("_Dreams", 1f); }
+                return glow;
+            }
+        }
+
         static void Ensure()
         {
             if (I) return;

@@ -1110,13 +1110,58 @@ class Floor:
         X, Y = rm.p(x, y)
         self.m.enemy(kind, X, Y, uid, once=once)
 
-    def block(self, rm, x, y, uid):
-        X, Y = rm.p(x, y)
-        self.m.model("block", town.stone_block(), X, Y, box=(-8, -12, 8, 0), kind="block", data={"id": uid})
+    # ---- the working parts of a puzzle (puzzle.py): the stones that can be pushed, the buttons they go on, the bronze in the floor
+    MADE_OF = {'crypt': 'watch', 'temple': 'sun', 'tomb': 'star'}
 
-    def plate(self, rm, x, y, uid):
-        X, Y = rm.p(x, y)
-        self.m.model("plate", town.plate(), X, Y, box=None, kind="plate", data={"id": uid}, shadow=False)
+    def block(self, rm, x, y, uid, kind=None, layer=0, glide=False):
+        """A stone that can be pushed. Its middle at x, its front at y; it goes a tile at a time, so a button for it has to be a
+        whole number of tiles away. layer 1 / 2: one that only the waking / only a dreamer can see, and push. glide: once it is
+        going it goes on until something stops it."""
+        import puzzle
+        X, Y = rm.p(x, y); k = kind or self.MADE_OF.get(self.style, 'watch')
+        self.m.model(f"stone_{k}", lambda fi: puzzle.stone(k, fi == 1), X, Y, box=(-8, -12, 8, 0), frames=2, names=[f"stone_{k}", f"stone_{k}_lit"], still=True,
+                     layer=layer, kind="block", data={"id": uid, "who": "glide"} if glide else {"id": uid}, lights=False)
+
+    def mirror(self, rm, x, y, uid, lean='ne'):
+        """A stone with a mirror on it, to throw the light of a raised shield round a corner: 'ne' runs up to the right seen from
+        above, 'nw' up to the left. It is pushed like the others, and turned by hand."""
+        import puzzle
+        X, Y = rm.p(x, y); ways = [lean, 'nw' if lean == 'ne' else 'ne', 'edge']
+        self.m.model(f"mirror_sun_{lean}", lambda fi: puzzle.mirror(ways[fi], 'sun'), X, Y, box=(-8, -12, 8, 0), frames=3, names=[f"mirror_sun_{w}" for w in ways],
+                     still=True, kind="block", data={"id": uid, "who": "mirror " + lean}, lights=False)
+
+    def plate(self, rm, x, y, uid, kind=None):
+        """A button let into the floor, where a stone pushed to (x, y) stands on it."""
+        import puzzle
+        X, Y = rm.p(x, y); k = kind or self.MADE_OF.get(self.style, 'watch')
+        self.m.model(f"plate_{k}", lambda fi: puzzle.plate(k, fi), X, Y, box=None, frames=4, names=[f"plate_{k}_{i}" for i in range(4)], still=True,
+                     kind="plate", data={"id": uid}, shadow=False, lights=False)
+
+    def inlay(self, rm, uid, *pts, cold=None):
+        """Bronze let into the floor from a thing (uid; or 'a+b': two of them, both) to what it opens, round these corners. It is
+        dull until the thing is done; then light runs along it (World/Inlay.cs), and the bars wait for it. cold: silver, and blue."""
+        cold = self.style == 'tomb' if cold is None else cold
+        a = self.g.a; P = [rm.p(x, y) for (x, y) in pts]
+        hi, lo = ((150, 164, 196), (92, 104, 140)) if cold else ((190, 130, 60), (122, 74, 34))
+
+        def put(x, y, c, k=1.0):
+            if 0 <= y < a.shape[0] and 0 <= x < a.shape[1]:
+                a[y, x, :3] = (a[y, x, :3] * k).astype(np.uint8) if c is None else c
+        for (x0, y0), (x1, y1) in zip(P, P[1:]):
+            n = max(abs(x1 - x0), abs(y1 - y0))
+            steep = abs(y1 - y0) > abs(x1 - x0)
+            for i in range(n + 1):
+                x = round(x0 + (x1 - x0) * i / max(n, 1)); y = round(y0 + (y1 - y0) * i / max(n, 1))
+                for d, c, k in ((-2, None, 0.42), (1, None, 0.42), (-1, hi, 1), (0, lo, 1)):
+                    put(x + d if steep else x, y if steep else y + d, c, k)
+        # a stud at every corner and at both ends
+        for (x, y) in P:
+            for dy in range(-3, 3):
+                for dx in range(-3, 3):
+                    rim = dx in (-3, 2) or dy in (-3, 2)
+                    put(x + dx, y + dy, None if rim else (hi if dy < 0 else lo), 0.38 if rim else 1)
+            put(x - 1, y - 1, tuple(min(255, int(v * 1.35)) for v in hi))
+        self.m.marker("inlay", P[0][0], P[0][1], id=uid, who="cold" if cold else "warm", text=" ".join(f"{x},{y}" for (x, y) in P))
 
     def bars(self, rm, x, y, uid, when, w=5.25, opts="", say=None):
         """A grille across part of a room, running east-west, its middle at (x, y). say: what the game

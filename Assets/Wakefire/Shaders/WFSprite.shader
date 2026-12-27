@@ -33,6 +33,7 @@ Shader "Wakefire/Sprite"
         _Leafy ("Leaves: snow lies on them in clumps, and drops patter in them", Float) = 0
         _Settled ("How much snow has settled on a figure", Float) = 0
         _Printed ("Drawn on a page of the menus and not in the world (its alpha is how solid it is, not a note for the weather)", Float) = 0
+        _Lies ("Lies flat on the floor (a button): the floor has nothing of it to give back", Float) = 0
         _Burns ("There is a flame in it, that no weather touches (1 = a warm one, 2 = one of the cold ones of the dead)", Float) = 0
     }
     SubShader
@@ -79,7 +80,7 @@ Shader "Wakefire/Sprite"
                 float _Leafy;
                 float _Settled;
                 float _Burns;
-                float _Printed;
+                float _Printed, _Lies;
             CBUFFER_END
             float4 _MainTex_TexelSize;
             TEXTURE2D(_SnowTex);
@@ -152,6 +153,8 @@ Shader "Wakefire/Sprite"
                 float d = (bayer - 0.5) * 0.5;
                 float2 s = q + float2(seed * 3.0, seed * 7.0);
                 float2 ty = float2(0.0, _MainTex_TexelSize.y);
+                float3 o = col;
+                bool done = false;                   // (one way out of each loop: what comes out is always something that was put in)
                 // (nothing lies on a flame, nor on what has one over it: the bowl of a torch, the coals)
                 if (_Burns > 0.5)
                     for (int f = 0; f < 8; f++)
@@ -159,8 +162,9 @@ Shader "Wakefire/Sprite"
                         float2 v = uv + ty * f;
                         if (v.y >= 1.0) break;
                         float4 a = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, v, 0);
-                        if (a.a > 0.5 && Flame(a.rgb)) return col;
+                        if (a.a > 0.5 && Flame(a.rgb)) { done = true; break; }
                     }
+                if (done) return o;
                 float topHere = step(0.80, nn.z) * (1.0 - _Leafy);
                 float thick = saturate(amount * 1.5 - 0.35);
                 if (topHere > 0.5)
@@ -188,11 +192,12 @@ Shader "Wakefire/Sprite"
                     float atop = there * step(0.80, a.z * 2.0 - 1.0) * _HasNormal * (1.0 - _Leafy);
                     if (there > 0.5 && atop < 0.5) { if (k > cap + 1 && hang < 0.5) break; continue; }
                     // (between leaves the open air is a gap no wider than a leaf: nothing lies on that)
-                    if (k <= cap) return WF_Snow(k < 1.5 ? 5.0 : k >= cap - 0.5 ? 2.0 : 4.0);
-                    if (atop > 0.5 && hang > 0.5 && k > cap && k <= cap + len) return k >= cap + len - 1.0 ? float3(0.72, 0.89, 1.0) : float3(0.27, 0.45, 0.75);
-                    if (k <= cap + 1.5 && cap > 0.5) return col * 0.34;
+                    if (k <= cap) { o = WF_Snow(k < 1.5 ? 5.0 : k >= cap - 0.5 ? 2.0 : 4.0); done = true; }
+                    else if (atop > 0.5 && hang > 0.5 && k <= cap + len) { o = k >= cap + len - 1.0 ? float3(0.72, 0.89, 1.0) : float3(0.27, 0.45, 0.75); done = true; }
+                    else if (k <= cap + 1.5 && cap > 0.5) { o = col * 0.34; done = true; }
                     break;
                 }
+                if (done) return o;
                 if (_Leafy > 0.5)
                 {
                     if (nn.z * 0.55 + lump * 0.75 + nn.y * 0.22 > lerp(1.7, 0.80, thick)) return WF_Snow(max(2.6 + (lump - 0.5) * 3.4 + nn.z * 1.5 + d, 1.0));
@@ -405,6 +410,7 @@ Shader "Wakefire/Sprite"
                         }
                     }
                 }
+                if (_Lies > 0.5) note = 1.0;
                 float3 dcol = lerp(WF_DreamPalette(col) + col * _DreamGlow, col * 1.08, _DreamKeep);
                 col = lerp(col, dcol, dream);
                 col = lerp(col, float3(1.0, 0.55, 0.14), saturate(WF_RingAt(i.world)));

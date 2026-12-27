@@ -83,7 +83,7 @@ def crypt():
     F.link(2, 1, 'w'); F.link(2, 1, 'e')
     F.link(1, 1, 'w')
     F.link(2, 1, 'n', 'lock', id="crypt_door")
-    F.link(2, 0, 'w', 'bars', id="crypt_den", when="plate:crypt_plate", say="A weight drops somewhere in the wall.^To the west, bronze bars lift.")
+    F.link(2, 0, 'w', 'bars', id="crypt_den", when="plate:crypt_plate;plate:crypt_plate2", say="Two weights drop, somewhere in the wall.^To the west, bronze bars lift.")
     F.link(1, 0, 'w', 'bars', id="crypt_shut", when="flag:prequel_done", opts="shut:den")
     F.link(0, 1, 'n', 'bars', id="crypt_south", when="flag:item_wakefire")
     # the walk: a straight passage with a niche off it where the watch kept what it was not using
@@ -207,14 +207,23 @@ def crypt():
     F.set(run, 'roots_down', 208, None, None, 0, 1.6, 1.2)
     F.torch(run, 126, 64); F.torch(run, 290, 64)
     hole(F, run, 208, 82, "crypt_r7"); hole(F, run, 356, 130, "crypt_r8")
-    for (x, y) in ((104, 96), (312, 180), (104, 180)):
+    for (x, y) in ((104, 96), (128, 172), (288, 172)):          # (the two at the bottom stand where a stone would go straight up to its button)
         F.pillar(lamps, x, y)
-    for (x, y) in ((60, 150), (150, 196), (266, 196), (356, 150)):
+    for (x, y) in ((56, 182), (150, 202), (266, 202), (356, 150)):
         F.torch(lamps, x, y, light=3.8)
     # (under the stone, where it has stood for four hundred years: the head of the larder stair)
     F.hatch(lamps, 240, 170, "crypt_hatch", "crypt", "larder_stair", "lamps_hatch", w=20, d=14)
-    F.block(lamps, 240, 168, "crypt_block2")
-    F.plate(lamps, 176, 136, "crypt_plate")
+    F.block(lamps, 240, 168, "crypt_block2"); F.block(lamps, 176, 168, "crypt_block3")
+    F.plate(lamps, 128, 104, "crypt_plate"); F.plate(lamps, 288, 104, "crypt_plate2")
+    # (the straight way up to them has a pillar in it, and two of the watch lie across the middle: a stone has to go up between
+    # the two captains, and then out to its own side)
+    for k, x in enumerate((168, 248)):
+        F.look(f"crypt_slab_{k}", dprops.slab(k), lamps, x, 142, (-17, -13, 17, 0),
+               ("A captain of the First Watch, under his own likeness.^The mason gave him his helmet and his lamp. He has asked twice for a pillow.",
+                "A captain of the First Watch, and at his feet, in stone, his dog.^The dog is the only one in the crypt with its eyes open.")[k])
+    F.inlay(lamps, "crypt_plate", (128, 110), (128, 124), (18, 124))
+    F.inlay(lamps, "crypt_plate2", (288, 82), (288, 68), (40, 68), (40, 114), (18, 114))
+    F.plaque(lamps, 104, "{g}'STONE ON BUTTON. LIGHT IN FLOOR. DOOR.'{/}^{g}'IF YOU HAVE PUT ONE IN A CORNER: GO OUT, COME BACK IN, SAY NOTHING.'{/}| It is signed by eleven different watchmen.")
     F.brazier(lamps, 152, 84, uid="crypt_l0"); F.brazier(lamps, 264, 84, uid="crypt_l1")
     F.plaque(lamps, 208, "{g}'TWO FIRES, FOR THE TWO HALVES OF THE NIGHT.'{/}^{g}'LIGHT BOTH, AND THE WATCH WILL REMEMBER YOU IN ITS WILL.'{/}")
     # what the watch left in its will

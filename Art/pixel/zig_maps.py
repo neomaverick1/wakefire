@@ -70,7 +70,6 @@ def zig_1():
     L.medal(F, hall, 208, 136, 34, 'moon', 5)
     L.way(F, hall, [(16, 128), (172, 128)], 24, 5); L.way(F, hall, [(244, 128), (400, 128)], 24, 6)
     L.way(F, west, [(400, 128), (300, 130), (16, 128)], 24, 5)
-    L.rut(F, west, [(180, 158), (330, 158)], 4, 5)
     L.way(F, east, [(16, 128), (240, 128)], 24, 5)
     L.way(F, proc, [(208, 208), (208, 48)], 46, 5)
     L.mat(F, stair, 46, 170, 34, 22, 'lapis', 'gold', 4, weave='stripe'); L.way(F, stair, [(16, 128), (150, 130)], 24, 5); L.medal(F, stair, 350, 142, 25, 'star', 7)
@@ -97,16 +96,21 @@ def zig_1():
     F.set(hall, 'lamp_tree', 66, 203); F.set(hall, 'lamp_tree', 350, 203)
     # west: a block, a plate, and bars that lift on the map of the place
     F.partition_ns(west, 116, 48, 108)
-    F.bars(west, 66, 108, "z1_bars", "plate:z1_plate", w=6.25, say="Somewhere in the wall, a weight drops. The bronze bars lift.")
+    F.bars(west, 66, 108, "z1_bars", "plate:z1_plate;plate:z1_plate2", w=6.25, say="Two weights drop, somewhere in the wall, a night apart. The bronze bars lift.")
     F.chest(west, 66, 86, "z1_map", "map_zig")
-    F.block(west, 240, 152, "z1_block")
-    F.plate(west, 176, 136, "z1_plate")
+    # one stone and two buttons. It is there for the waking, and it is there for a dreamer, and those are not the same stone:
+    # asleep, it dreams that nobody ever moved it
+    F.block(west, 240, 168, "z1_block", layer=1); F.block(west, 240, 168, "z1_block_d", layer=2)
+    F.plate(west, 176, 136, "z1_plate"); F.plate(west, 304, 136, "z1_plate2")
+    F.inlay(west, "z1_plate", (162, 128), (56, 128), (56, 112)); F.inlay(west, "z1_plate2", (304, 142), (304, 184), (82, 184), (82, 112))
+    F.plaque(west, 240, "{g}'ONE STONE. TWO BUTTONS.'{/}^Under it, in a younger hand: {g}'IMPOSSIBLE.'{/}^And under that, in an older one: {g}'SLEEP ON IT.'{/}"
+                        "~~{g}'ONE STONE. TWO BUTTONS.'{/}^The stone stands where it has always stood. It dreams that nobody ever moved it.")
     F.torch(west, 372, 84)
     F.enemy(west, "sentinel", 300, 100, "z1_s1", once=True)
     for (x, y) in ((40, 196), (56, 200), (376, 196)):
         kit.pot(F.m, *west.p(x, y))
-    F.set(west, 'duck_weights', 208, 64, "The temple's weights, in polished stone, in the shape of ducks.^One you can lift. One takes two priests. The black one was made for weighing arguments.| Nobody has ever explained the ducks.")
-    F.set(west, 'offering', 280, 64, None, 0); F.set(west, 'offering', 298, 63, None, 1)
+    F.set(west, 'duck_weights', 190, 64, "The temple's weights, in polished stone, in the shape of ducks.^One you can lift. One takes two priests. The black one was made for weighing arguments.| Nobody has ever explained the ducks.")
+    F.set(west, 'offering', 290, 64, None, 0); F.set(west, 'offering', 308, 63, None, 1)
     # east: a wall only the waking world has, and the key behind it
     F.partition_ns(east, 250, 48, 208, layer=1)
     F.chest(east, 330, 124, "z1_key", "key")
@@ -125,6 +129,7 @@ def zig_1():
     F.set(stair, 'kettledrum', 96, 74, "The temple drum: a bull's hide over a bronze bowl you could bathe in.^It was beaten every noon, so that the priests would know when to stop having breakfast.")
     F.set(stair, 'seated', 48, 68)
     F.disc(stair, 350, "z1_disc")
+    F.inlay(stair, "z1_disc", (350, 58), (386, 58), (386, 128), (398, 128))
     F.pool(stair, 350, 142, r=15)
     F.plaque(stair, 384, "{g}'NINHAL'S LAMP IS THE MOON. HIS FACE IS THE SUN.'{/}^{g}'HAND HIM HIS OWN LIGHT AND HE OPENS HIS HOUSE.'{/}^"
                          "The moon is on the floor, in a pool, through a hole in the roof. The sun is on the wall, and dull. Nothing is handing anything to anything.")
@@ -338,7 +343,7 @@ def zig_hi():
     # nearer the god, and nearer the sky: the moon in every floor, oil under the lamps, plaster under the holes
     L.medal(F, land, 208, 136, 34, 'moon', 5); L.way(F, land, [(16, 128), (172, 128)], 24, 5); L.way(F, land, [(244, 128), (400, 128)], 24, 6)
     L.way(F, lamp, [(16, 128), (208, 128), (208, 82), (376, 82), (376, 128), (400, 128)], 28, 5)
-    L.medal(F, west, 120, 150, 27, 'star', 5); L.way(F, west, [(400, 128), (160, 140)], 24, 6)
+    L.medal(F, west, 312, 166, 27, 'star', 5); L.way(F, west, [(400, 128), (320, 130)], 24, 6)
     L.medal(F, moon, 56, 150, 25, 'star', 5); L.way(F, moon, [(208, 208), (208, 130)], 24, 8)
     L.way(F, last, [(208, 208), (208, 48)], 40, 5)
     L.burn(F, mouths, 104, 57, 140, 30, 5); L.burn(F, mouths, 312, 57, 140, 30, 6); L.burn(F, mouths, 208, 109, 196, 34, 7); L.way(F, mouths, [(16, 128), (70, 134)], 24, 8)
@@ -368,13 +373,24 @@ def zig_hi():
     F.set(land, 'star_table', 164, 74, "Where the priests did their sums: the sky in clay, and a bronze tube on three legs to check it against.^You put your eye to the tube. A moth the size of the moon looks back at you.| It is in the tube.")
     F.set(land, 'lamp_tree', 66, 203)
     # the west light: a pool, a disc, and a pit between
+    # the moon comes down on one side of a wall and the sun hangs on the other: two mirrors on stones, to be stood where the
+    # light has to turn, and one of them is facing the wrong way
     F.disc(west, 120, "zh_d1")
-    F.pool(west, 120, 150, r=15)
+    F.pool(west, 312, 166, r=15)
+    # two suns, and a gate two rooms away that waits for both of them: their lines run side by side out of the door, along the
+    # passage and up to it (World/Inlay.cs)
+    F.inlay(west, "zh_d1", (120, 56), (120, 100), (376, 100), (376, 132), (416, 132)); F.inlay(west, "zh_d2", (208, 50), (208, 90), (386, 90), (386, 124), (416, 124))
+    F.inlay(moon, "zh_d2", (180, 88), (208, 88), (208, 222))
+    F.inlay(lamp, "zh_d1", (0, 132), (212, 132), (212, 90), (372, 90), (372, 132), (416, 132)); F.inlay(lamp, "zh_d2", (0, 124), (204, 124), (204, 82), (380, 82), (380, 124), (416, 124))
+    F.inlay(land, "zh_d1", (0, 132), (80, 132), (80, 92), (190, 92), (190, 56)); F.inlay(land, "zh_d2", (0, 124), (72, 124), (72, 84), (182, 84), (182, 56))
+    F.partition_ns(west, 212, 112, 208)
+    F.mirror(west, 280, 136, "zh_m1", 'ne'); F.mirror(west, 168, 152, "zh_m2", 'nw')
     F.torch(west, 372, 196); F.torch(west, 36, 196)
     F.enemy(west, "moth", 240, 150, "zh_m0"); F.enemy(west, "moth", 300, 100, "zh_m1")
     F.enemy(west, "sentinel", 280, 160, "zh_s2", once=True)
     F.enemy(west, "thurifer", 330, 104, "zh_th1", once=True)
-    F.set(west, 'seated', 284, 66, "A priest of Ninhal in black stone, his face turned up to the hole in the ceiling.^They moved the hole.")
+    F.set(west, 'seated', 372, 66, "A priest of Ninhal in black stone, his face turned up to the hole in the ceiling.^They moved the hole.")
+    F.plaque(west, 262, "{g}'LIGHT GOES STRAIGHT. MIRRORS DO NOT.'{/}^{g}'PUSH THEM. TURN THEM. DO NOT LOOK INTO THEM.'{/}| Somebody has looked into them. He has drawn himself underneath, with a much better chin.")
     # the moon room: the pool is across a drop that only a dreamer's road crosses
     F.pit(moon, 96, 48, 176, 208, bridges=[[(182, 128), (90, 128)]], seed=61)
     F.disc(moon, 56, "zh_d2")

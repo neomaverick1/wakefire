@@ -89,7 +89,8 @@ namespace Wakefire
         /// <summary>Move a box (centre p, half size h) by d, sliding along walls. Returns the new centre.</summary>
         public static Vector2 Move(Vector2 p, Vector2 d, Vector2 h, Object ignore = null)
         {
-            const int steps = 4;
+            // (never a stride longer than a twelfth of a tile, however long the frame was: he comes right up to what stops him)
+            int steps = Mathf.Max(4, Mathf.CeilToInt(d.magnitude * 12f));
             Vector2 step = d / steps;
             for (int i = 0; i < steps; i++)
             {

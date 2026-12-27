@@ -311,6 +311,7 @@ namespace Wakefire
             yield return new WaitForSeconds(0.6f);
             yield return Scene();
             Check("the goat is in the pan, and the Pocket is empty", Story.Has("on_t1_scale") && Pocket.Holding == null);
+            for (float w = 0; w < 8f && Shut("t1_storebars"); w += Time.deltaTime) yield return null;
             Check("the king has been paid: the grille lifts", !Shut("t1_storebars"));
             yield return t.Shot("t08-paid", 0.1f);
             yield return Open("t1_map");
@@ -515,6 +516,7 @@ namespace Wakefire
             Check("the wheel rings it, and comes home", Story.Has("on_t2_gong1") && Thrown.Out("wheel") == 0);
             yield return new WaitForSeconds(0.5f);
             yield return Scene();
+            for (float w = 0; w < 8f && Shut("t2_northbars"); w += Time.deltaTime) yield return null;
             Check("north lifts", !Shut("t2_northbars"));
             // the sun court
             yield return Stand("suncourt", 320, 184, Facing.Up);
@@ -538,7 +540,8 @@ namespace Wakefire
             yield return Scene();
             // (the gong hangs a hand from the wall behind it, and this looks a frame after it rings: by then the wheel may be off that wall too)
             Check($"standing on the sun, thrown at the sunrise: off the east wall and into the gong (banks {banks})", Story.Has("on_t2_gong2") && (banks == 1 || banks == 2));
-            yield return new WaitForSeconds(0.5f);
+            // (the light runs along the floor from the gong to the grille first, and the grille waits for it)
+            for (float w = 0; w < 8f && Shut("t2_altarbars"); w += Time.deltaTime) yield return null;
             yield return Scene();
             Check("the grille in front of the third fire lifts", !Shut("t2_altarbars"));
             yield return Light("lyre_2");
@@ -548,6 +551,7 @@ namespace Wakefire
             yield return Flight(t, "lyre", Vector2.up, "on_t2_gong0");
             yield return new WaitForSeconds(0.5f);
             yield return Scene();
+            for (float w = 0; w < 8f && Shut("t2_eastbars"); w += Time.deltaTime) yield return null;
             Check($"the lyre hall's gong sings, and east lifts (gong {Story.Has("on_t2_gong0")}, bars shut {Shut("t2_eastbars")})", Story.Has("on_t2_gong0") && !Shut("t2_eastbars"));
 
             // ------------------------------------------------ the wardens
@@ -766,6 +770,7 @@ namespace Wakefire
             yield return Flight(t, "roost", Vector2.down, "on_t3_gong");
             yield return new WaitForSeconds(0.5f);
             yield return Scene();
+            for (float w = 0; w < 8f && Shut("t3_vesselcage"); w += Time.deltaTime) yield return null;
             Check($"the gong on its island sings to the wheel, and the cage lifts (gong {Story.Has("on_t3_gong")}, cage shut {Shut("t3_vesselcage")})", Story.Has("on_t3_gong") && !Shut("t3_vesselcage"));
             max0 = p.health.max;
             yield return Open("t3_vessel");

@@ -39,8 +39,8 @@ namespace Wakefire
         float scan;
         float shine;
         Prop shining;
-        SpriteRenderer beam;
-        LightBlob beamLight;
+        Beam beam;
+        readonly List<Vector2> path = new List<Vector2>();
 
         public static string ClearFlag(string mapName, string room) => "clear_" + mapName + "_" + room;
 
@@ -53,7 +53,7 @@ namespace Wakefire
 
         void Build()
         {
-            if (Story.Has("bars_z1")) Story.Set("on_z1_plate");           // a journey from before there were rooms
+            if (Story.Has("bars_z1")) { Story.Set("on_z1_plate"); Story.Set("on_z1_plate2"); }           // a journey from before there were rooms
             var byId = new Dictionary<string, Gate>();
             var broken = new List<Prop>();
             var down = new List<Prop>();
@@ -124,6 +124,9 @@ namespace Wakefire
                     var a = Map.ToWorld(mk.x, mk.y + mk.h);
                     pools.Add(new Rect(a.x, a.y, mk.w / 16f, mk.h / 16f));
                 }
+            Plate.Setup(map);
+            Stone.Setup(map);
+            Inlay.Setup(map);
             foreach (var g in gates) Put(g, Holds(g), true);
             map.PlatePressed += OnPlate;
             if (Player.I) Player.I.Interacted += OnNotify;
@@ -183,6 +186,8 @@ namespace Wakefire
                 if (!string.IsNullOrEmpty(pr.data.say) && Story.I && !Story.I.Running) Story.Run(Story.Narrate(pr.data.say));
                 return;
             }
+            var stone = pr ? Stone.Of(pr) : null;
+            if (stone && stone.Mirror != 0) { stone.Turn(); return; }
             if (!pr || pr.Kind != "gong") return;
             Sfx.Play("gong", 1f, 0.02f);
             Noise.Make(pr.basePos, 26f);
@@ -214,10 +219,11 @@ namespace Wakefire
             string key = k < 0 ? c : c.Substring(0, k), arg = k < 0 ? "" : c.Substring(k + 1);
             switch (key)
             {
-                case "plate": case "gong": case "disc": case "on": return Story.Has("on_" + arg);
+                // (done, and the light has come along the floor from it to here)
+                case "plate": case "gong": case "disc": case "on": return Story.Has("on_" + arg) && !Inlay.Busy(arg);
                 case "off": return !Story.Has("on_" + arg);
                 case "lit":
-                    foreach (var id in arg.Split(',')) if (!Story.Has("on_" + id)) return false;
+                    foreach (var id in arg.Split(',')) if (!Story.Has("on_" + id) || Inlay.Busy(id)) return false;
                     return true;
                 case "clear": return Story.Has(ClearFlag(Game.I.CurrentMap, arg));
                 case "flag": return Story.Has(arg);
@@ -327,10 +333,8 @@ namespace Wakefire
         }
 
         // ---------------------------------------------------------------------------- light off the shield
-        static Sprite white;
-
-        /// <summary>Standing in a pool of moonlight with the mirror shield raised, Azar throws the light
-        /// where he faces. Held on a sun disc for a moment, it lights it.</summary>
+        /// <summary>Standing in a pool of moonlight with the mirror shield raised, Azar throws the light where he faces. A stone with
+        /// a mirror on it throws it on round the corner. Held on a sun disc for a moment, it lights it.</summary>
         void Shine(Player p)
         {
             bool on = false;
@@ -338,52 +342,55 @@ namespace Wakefire
                 foreach (var r in pools) if (r.Contains(p.pos)) on = true;
             if (!on)
             {
-                if (beam) beam.enabled = false;
-                if (beamLight) beamLight.gameObject.SetActive(false);
+                if (beam) beam.Off();
                 shine = 0; shining = null;
                 return;
             }
             Vector2 dir = p.facing == Facing.Down ? Vector2.down : p.facing == Facing.Up ? Vector2.up : p.facing == Facing.Left ? Vector2.left : Vector2.right;
-            Vector2 from = p.pos + dir * 0.5f;
-            // how far the light goes before a wall takes it
-            float reach = 0;
-            for (; reach < 16f; reach += 0.25f)
-                if (Solids.Blocks(new Rect(from + dir * reach - new Vector2(0.08f, 0.08f), new Vector2(0.16f, 0.16f)), from + dir * reach, p)) break;
+            Vector2 at = p.pos + dir * 0.5f;
+            path.Clear();
+            path.Add(at);
+            // (the mirrors are not walls to it)
+            foreach (var pr in map.props) { var s = Stone.Of(pr); if (s && s.Mirror != 0 && pr.solid != null) pr.solid.enabled = false; }
             Prop hit = null;
-            foreach (var pr in map.props)
+            Stone last = null;
+            for (int turn = 0; turn < 9; turn++)
             {
-                if (!pr || pr.Kind != "disc") continue;
-                var d = pr.basePos - from;
-                float along = Vector2.Dot(d, dir), off = Mathf.Abs(d.x * dir.y - d.y * dir.x);
-                if (along > 0 && along < reach + 1.2f && off < 0.75f) { hit = pr; reach = Mathf.Min(reach, along); }
-            }
-            if (!beam)
-            {
-                if (!white)
+                // how far the light goes before a wall takes it
+                float reach = 0;
+                for (; reach < 26f; reach += 0.25f)
+                    if (Solids.Blocks(new Rect(at + dir * reach - new Vector2(0.08f, 0.08f), new Vector2(0.16f, 0.16f)), at + dir * reach, p)) break;
+                Stone next = null;
+                float nd = reach + 0.3f;
+                foreach (var pr in map.props)
                 {
-                    var t = new Texture2D(1, 1) { filterMode = FilterMode.Point };
-                    t.SetPixel(0, 0, Color.white); t.Apply();
-                    white = Sprite.Create(t, new Rect(0, 0, 1, 1), new Vector2(0, 0.5f), 1f);
+                    var s = Stone.Of(pr);
+                    if (!s || s.Mirror == 0 || s == last || (pr.data.layer != 0 && Dream.I && Dream.I.IsDreamAt(pr.basePos) != (pr.data.layer == 2))) continue;
+                    var d = pr.basePos + new Vector2(0, 0.4f) - at;
+                    float along = Vector2.Dot(d, dir), off = Mathf.Abs(d.x * dir.y - d.y * dir.x);
+                    if (along > 0.3f && along < nd && off < 0.52f) { nd = along; next = s; }
                 }
-                var go = new GameObject("Beam");
-                go.transform.SetParent(transform, false);
-                beam = go.AddComponent<SpriteRenderer>();
-                beam.sprite = white;
-                beam.sharedMaterial = Map.SpriteMat;
-                beamLight = LightBlob.Create(transform, from, 2.6f, new Color(0.92f, 0.95f, 1f), 0.9f, false);
-                beamLight.height = 0.9f;
+                if (next)
+                {
+                    at += dir * nd;
+                    path.Add(at);
+                    dir = next.Throw(dir);
+                    last = next;
+                    continue;
+                }
+                foreach (var pr in map.props)
+                {
+                    if (!pr || pr.Kind != "disc") continue;
+                    var d = pr.basePos - at;
+                    float along = Vector2.Dot(d, dir), off = Mathf.Abs(d.x * dir.y - d.y * dir.x);
+                    if (along > 0 && along < reach + 1.2f && off < 0.75f) { hit = pr; reach = Mathf.Min(reach, along); }
+                }
+                path.Add(at + dir * reach);
+                break;
             }
-            beam.enabled = true;
-            beamLight.gameObject.SetActive(true);
-            float pulse = 0.82f + 0.18f * Mathf.Sin(Time.time * 22f);
-            beam.color = new Color(1f, 0.98f, 0.82f, pulse);
-            beam.transform.position = new Vector3(from.x, from.y + 0.9f, 0);
-            beam.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-            beam.transform.localScale = new Vector3(reach, 2f / 16f, 1);
-            beam.sortingOrder = Map.Order(Mathf.Min(from.y, from.y + dir.y * reach)) + 3;
-            var end = from + dir * reach;
-            beamLight.transform.position = new Vector3(end.x, end.y, 0);
-            if (Random.value < 0.3f) Fx.Sparks(end + new Vector2(0, 0.9f), new Color(1f, 0.97f, 0.8f), 1);
+            foreach (var pr in map.props) { var s = Stone.Of(pr); if (s && s.Mirror != 0 && pr.solid != null) pr.solid.enabled = true; }
+            if (!beam) beam = Beam.Create(transform);
+            beam.Draw(path, 0.9f);
             if (hit && !Story.Has("on_" + hit.data.id))
             {
                 if (shining != hit) { shining = hit; shine = 0; }

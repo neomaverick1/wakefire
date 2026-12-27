@@ -194,7 +194,8 @@ namespace Wakefire
             stone = Map.Current.Find("crypt_block2");
             Check($"come at from above, the stone is standing on it again ({(stone ? Vector2.Distance(stone.basePos, InRoom("lamps", 240, 168)) : -1):0.0})",
                 stone && Vector2.Distance(stone.basePos, InRoom("lamps", 240, 168)) < 0.1f);
-            yield return Walk(Vector2.up, 4f, () => Game.Busy);
+            yield return Stones.Push("crypt_block2", "1W", w5 => Check(w5, false));
+            yield return Walk(Vector2.left, 2f, () => Game.Busy);
             yield return Scene(1.0f);
             Check($"lean on the stone, it goes, and the stair under it goes down to the larder ({Rooms.I.current.id})", Rooms.I.current.id == "larder");
 

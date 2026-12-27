@@ -118,7 +118,7 @@ namespace Wakefire
             // (it is the one thing in a dream that is exactly what it was when he lay down)
             if (!ownMat) { ownMat = new Material(Map.SpriteMat); ownMat.SetFloat("_DreamKeep", 1f); }
             a.sr.sharedMaterial = ownMat;
-            a.sr.sprite = Map.GetSprite("Items/anchor_down", 8, 13);
+            a.sr.sprite = Map.GetSprite("Items/anchor_down", 12, 20);
             a.shadow = Npc.MakeShadow(go.transform, WorldLayer.Both, 10);
             a.glow = LightBlob.Create(go.transform, at, 2.4f, new Color(1f, 0.82f, 0.42f), 0.55f, false);
             a.glow.height = 0.35f;
@@ -204,7 +204,8 @@ namespace Wakefire
 
         IEnumerator Arc(Vector2 from, IHoldable on, Vector2 at)
         {
-            var frames = new[] { Map.GetSprite("Items/anchor_fly_0", 8, 8), Map.GetSprite("Items/anchor_fly_1", 8, 8), Map.GetSprite("Items/anchor_fly_2", 8, 8), Map.GetSprite("Items/anchor_fly_3", 8, 8) };
+            var frames = new Sprite[8];
+            for (int i = 0; i < 8; i++) frames[i] = Map.GetSprite("Items/anchor_fly_" + i, 12, 12);
             const float time = 0.24f;
             for (float t = 0; t < time; t += Time.deltaTime)
             {
@@ -213,11 +214,11 @@ namespace Wakefire
                 if (on != null && !(on is Object o && !o)) at = on.HoldPoint;
                 pos = Vector2.Lerp(from, at, k);
                 lift = 0.9f * (1 - k) + Mathf.Sin(k * Mathf.PI) * 0.7f;
-                if (frames[0]) sr.sprite = frames[Mathf.Min(3, (int)(k * 4f))];
+                if (frames[0]) sr.sprite = frames[Mathf.Min(7, (int)(k * 8f))];
                 yield return null;
             }
             pos = at; lift = 0; flying = false;
-            sr.sprite = Map.GetSprite("Items/anchor_down", 8, 13);
+            sr.sprite = Map.GetSprite("Items/anchor_down", 12, 20);
             Record(at, Stood);
             Sfx.Play("anchor_land", 1f, 0.03f);
             PixelView.I.Shake(2, 0.14f);

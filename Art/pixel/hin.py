@@ -482,14 +482,30 @@ def tablet_chest(seed=0):
 
 
 def flour_bin(seed=0):
-    """A bin of palm planks with a lid, white with what is in it. It slides, if a man puts his shoulder to it."""
-    m = Model(); mt = Mats(seed, 0)
-    m.part(); m.box(-0.5, 0.0, 0, 0.5, 0.75, 0.62, M('wood', 4.1, m_planks(4, 'v')), top=M('wood', 4.7, m_planks(4, 'h')))
+    """The baker's flour bin: a chest of cedar planks on two runners, bound at the corners in bronze, a rope to haul it by, open at
+    the top and heaped, with the scoop stood in the heap. It slides, if a man puts his shoulder to it: that is what the runners are for."""
+    m = Model()
+    w, d, h = 0.54, 0.76, 0.74
+    br = M('bronze', 3.4)
+    for x in (-w + 0.06, w - 0.18):                                                              # the runners, turned up at the front
+        m.part(); m.box(x, -0.05, 0, x + 0.12, d + 0.02, 0.09, M('wood', 2.6), top=M('wood', 3.4))
+    m.part(); m.box(-w, 0.0, 0.09, w, d, h, M('cedar', 3.7, m_planks(4, 'h')), top=M('dark', 1.0))
     m.part()
-    for z in (0.12, 0.46):
-        m.box(-0.52, -0.02, z, 0.52, 0.77, z + 0.07, M('wood', 3.2))
-    m.part(); m.box(-0.54, -0.04, 0.62, 0.54, 0.79, 0.7, M('wood', 4.4, m_planks(4, 'h')), top=M('linen', 4.9, m_mottle(5, 0.4)))
-    m.part(); m.blob(0.2, 0.4, 0.74, 0.2, 0.16, 0.05, M('linen', 5.2, soft=True), n=7, rings=3)
+    for q in (0.0, d):                                                                            # the rim of it
+        m.box(-w - 0.02, q - 0.05, h - 0.02, w + 0.02, q + 0.05, h + 0.07, M('wood', 4.0), top=M('wood', 5.0))
+    for q in (-w, w):
+        m.box(q - 0.05, 0.0, h - 0.02, q + 0.05, d, h + 0.07, M('wood', 4.0), top=M('wood', 5.0))
+    # the flour, heaped, and more of it down the front than there should be
+    m.part(); m.blob(0.0, d * 0.52, h - 0.01, 0.46, 0.33, 0.20, M('linen', 4.9, m_mottle(6, 0.3), soft=True), n=14, rings=5)
+    m.part(); m.box(-0.22, -0.012, h - 0.19, -0.04, 0.0, h - 0.02, M('linen', 4.3)); m.box(-0.17, -0.012, h - 0.27, -0.10, 0.0, h - 0.19, M('linen', 4.0))
+    # the corners, and the rope
+    for x in (-w - 0.03, w - 0.10):
+        m.part(); m.box(x, -0.035, 0.09, x + 0.13, 0.05, h + 0.02, br)
+        m.part(); m.box(x + 0.035, -0.05, 0.20, x + 0.095, -0.03, 0.26, M('gold', 3.8)); m.box(x + 0.035, -0.05, 0.54, x + 0.095, -0.03, 0.60, M('gold', 3.8))
+    m.part(); m.limb([(0.06, -0.04, 0.46), (0.10, -0.075, 0.34), (0.20, -0.09, 0.30), (0.30, -0.075, 0.34), (0.34, -0.04, 0.46)], [0.03] * 5, M('straw', 3.9), n=5)
+    # the scoop
+    m.part(); m.limb([(0.16, d * 0.55, h + 0.12), (0.30, d * 0.62, h + 0.40)], [0.035, 0.03], M('wood', 3.6), n=5)
+    m.part(); m.blob(0.32, d * 0.63, h + 0.42, 0.05, 0.05, 0.045, M('wood', 4.2), n=6, rings=3)
     return m
 
 

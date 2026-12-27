@@ -260,12 +260,13 @@ namespace Wakefire
             Check("the way west is barred", grille && grille.solid != null);
             var b2 = Map.Current.Find("crypt_block2");
             var plate = Map.Current.Find("crypt_plate");
-            Check("there is a stone and a plate", b2 && plate);
-            yield return Push(b2, b2.basePos + new Vector2(1.1f, 0.2f), Vector2.left, () => b2.basePos.x <= plate.basePos.x + 0.05f);
-            yield return Push(b2, b2.basePos + new Vector2(0, -0.75f), Vector2.up, () => b2.basePos.y >= plate.basePos.y - 0.05f);
-            yield return new WaitForSeconds(0.5f);
-            Check($"the stone on the plate ({(b2.basePos - plate.basePos).magnitude:0.00} off) lifts the bars ({Story.Has("on_crypt_plate")})",
-                Story.Has("on_crypt_plate") && grille.solid == null);
+            var plate2 = Map.Current.Find("crypt_plate2");
+            Check("there are two stones and two buttons", b2 && plate && plate2 && Map.Current.Find("crypt_block3"));
+            yield return Stones.Push("crypt_block3", "2E 4N 5W", w5 => Check(w5, false));
+            Check($"a stone on the first button ({Story.Has("on_crypt_plate")}): the bars stay down", Story.Has("on_crypt_plate") && grille.solid != null);
+            yield return Stones.Push("crypt_block2", "2W 4N 5E", w5 => Check(w5, false));
+            for (float w5 = 0; w5 < 6f && grille.solid != null; w5 += Time.deltaTime) yield return null;
+            Check($"a stone on the second ({Story.Has("on_crypt_plate2")}), the light runs to the door, and the bars lift", Story.Has("on_crypt_plate2") && grille.solid == null);
             yield return Scene();
             yield return t.Shot("n12-plate", 0.2f);
             // the den

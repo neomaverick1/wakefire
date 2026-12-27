@@ -88,8 +88,8 @@ namespace Wakefire
             frt.pivot = new Vector2(0, 0);
             frt.anchoredPosition = new Vector2(11, -35);
             frt.sizeDelta = new Vector2(4, 24);
-            itemBox = Pixel(root, UISprite("itembox"), 22, 6, "itembox").gameObject;
-            item = Pixel(root, Items.Icon(Items.Current) ?? UISprite("icon_lantern"), 25, 9, "item");
+            itemBox = Pixel(root, UISprite("itembox"), 21, 5, "itembox").gameObject;
+            item = Pixel(root, Items.Icon(Items.Current) ?? UISprite("icon_lantern"), 24, 8, "item");
             shownItem = Items.Current == null ? null : Items.Current.id + ":" + Items.Current.Art;
             // what the action button would do this moment, as a word
             actCv = new PixelCanvas(44, 13);

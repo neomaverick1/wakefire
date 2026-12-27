@@ -191,6 +191,45 @@ def stone_bed(sleeper=True, seed=0):
     return m
 
 
+def slab(k=0, look='sandstone'):
+    """A captain of the First Watch on his tomb: a chest of squared stone with bronze at its corners, and he lies along the top of
+    it, carved and painted, helmet on, his cloak to his heels and both hands round his lamp. k 1: his dog is at his feet."""
+    m = Model()
+    w, d, h = 1.06, 0.80, 0.50
+    st, hi, lo = M(look, 3.0, m_mottle(7, 0.4)), M(look, 4.2, m_mottle(8, 0.25)), M(look, 2.7, m_mottle(7, 0.3))
+    br = M('bronze', 3.6)
+    m.part(); m.box(-w - 0.03, -0.03, 0, w + 0.03, d + 0.03, 0.12, hi)
+    m.part(); m.box(-w + 0.04, 0.03, 0.12, w - 0.04, d - 0.03, h - 0.09, st)
+    for x in (-0.66, 0.0, 0.66):                                                                 # three shields along the side of it
+        m.part(); m.box(x - 0.19, 0.0, 0.16, x + 0.19, 0.04, h - 0.12, M('dark', 1.4))
+        m.part(); m.blob(x, 0.02, 0.27, 0.12, 0.03, 0.10, br, n=8, rings=4)
+    m.part(); m.box(-w - 0.03, -0.03, h - 0.09, w + 0.03, d + 0.03, h, hi, top=hi)
+    m.part(); m.box(-w + 0.09, 0.09, h, w - 0.09, d - 0.09, h + 0.004, lo, top=lo)                # the bed of it, cut a little lower and darker
+    for x in (-w - 0.05, w - 0.09):
+        m.part(); m.box(x, -0.055, 0.0, x + 0.14, 0.08, h + 0.015, br)
+    z = h; cy = d * 0.46
+    cloak = M(('red', 'blue')[k % 2], 1.9, m_mottle(6, 0.35), soft=True); fold = M(('red', 'blue')[k % 2], 3.0, soft=True)
+    m.part(); m.box(-0.90, cy - 0.20, z, -0.50, cy + 0.24, z + 0.05, M('linen', 4.2, soft=True))
+    m.part(); m.limb([(0.72, cy, z + 0.07), (0.40, cy, z + 0.09), (0.05, cy, z + 0.11), (-0.28, cy, z + 0.12), (-0.44, cy, z + 0.10)], [0.10, 0.115, 0.14, 0.185, 0.13], cloak, n=10)
+    for q, x0 in ((-0.05, 0.02), (0.05, 0.10)):
+        m.part(); m.limb([(0.70, cy + q, z + 0.17), (x0, cy + q * 1.4, z + 0.235)], [0.014, 0.018], fold, n=4)
+    m.part(); m.box(0.70, cy - 0.09, z + 0.01, 0.79, cy + 0.09, z + 0.17, M('wood', 3.0))          # his boots, toes up
+    m.part(); m.blob(-0.565, cy, z + 0.14, 0.10, 0.10, 0.11, M('bone', 4.6), n=10, rings=6)         # his face
+    m.part(); m.blob(-0.69, cy, z + 0.12, 0.125, 0.14, 0.13, br, n=10, rings=6)                   # and the helmet on it, with its ridge
+    m.part(); m.limb([(-0.80, cy, z + 0.20), (-0.68, cy, z + 0.27), (-0.60, cy, z + 0.22)], [0.012, 0.025, 0.012], M('gold', 3.8), n=5)
+    arm = M('bone', 3.7)
+    m.part(); m.limb([(-0.26, cy - 0.15, z + 0.18), (-0.12, cy - 0.03, z + 0.26)], [0.035, 0.03], arm, n=6)
+    m.part(); m.limb([(-0.26, cy + 0.15, z + 0.18), (-0.12, cy + 0.03, z + 0.26)], [0.035, 0.03], arm, n=6)
+    m.part(); m.turned(-0.07, cy, [(0.045, z + 0.24), (0.075, z + 0.28), (0.07, z + 0.33), (0.02, z + 0.35)], M('gold', 3.6), n=8)
+    if k:
+        dog = M('stone', 4.0)
+        m.part(); m.blob(0.88, cy + 0.02, z + 0.07, 0.075, 0.15, 0.07, dog, n=8, rings=5)
+        m.part(); m.blob(0.86, cy - 0.14, z + 0.10, 0.06, 0.06, 0.055, dog, n=8, rings=5)
+        for q in (-0.035, 0.035):
+            m.part(); m.limb([(0.86 + q, cy - 0.13, z + 0.13), (0.86 + q, cy - 0.12, z + 0.19)], [0.02, 0.006], M('stone', 3.2), n=4)
+    return m
+
+
 def reach_hole():
     """A hole come up through the flags from underneath, no wider than an arm needs: the stones round it
     lifted and cracked, and nothing to be seen down it."""

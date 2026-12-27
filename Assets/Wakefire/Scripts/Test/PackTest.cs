@@ -60,6 +60,16 @@ namespace Wakefire
             yield return new WaitForSecondsRealtime(0.3f);
             yield return t.Shot("k4-the-ghost-key", 0.2f);
 
+            // the pages to either side of it, in the same frame
+            Pause.TestDo = "page 0";
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return t.Shot("k6-the-journeys", 0.2f);
+            Pause.TestDo = "page 2";
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return t.Shot("k7-the-plan", 0.2f);
+            Pause.TestDo = "page 1";
+            yield return new WaitForSecondsRealtime(0.6f);
+
             // choosing: the horn goes on the button, and the page says so
             Pause.TestDo = "item horn";
             yield return new WaitForSecondsRealtime(0.3f);

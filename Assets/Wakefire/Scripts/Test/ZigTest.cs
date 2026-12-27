@@ -313,7 +313,11 @@ namespace Wakefire
             Check($"and beyond it the west light ({Rooms.I.current.id})", Rooms.I.current.id == "west");
             KillAll();
             yield return new WaitForSeconds(0.5f);
-            yield return Stand("west", 120, 152, Facing.Up);
+            // the first mirror into the moon's way and turned, the second under the sun
+            yield return Stones.Push("zh_m1", "2E 2N", w5 => Check(w5, false));
+            yield return Stones.Push("zh_m2", "3W 3N", w5 => Check(w5, false));
+            Stone.Of(Map.Current.Find("zh_m1")).Turn();
+            yield return Stand("west", 312, 166, Facing.Up);
             yield return Guard(() => Story.Has("on_zh_d1"), 3f);
             Check($"the shield hands the first disc the moon ({Story.Has("on_zh_d1")})", Story.Has("on_zh_d1"));
             yield return t.Shot("z08-first-disc", 0.2f);

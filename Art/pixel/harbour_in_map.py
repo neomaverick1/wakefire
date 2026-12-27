@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import math
 import numpy as np
+import puzzle
 import town
 import shore
 import kit
@@ -346,7 +347,7 @@ def build():
     F.who(hall, 141, 150, "weigher")
     # the king's plate: for what will not go on a pan. Only something left on it weighs (the Sleeper's Anchor will do)
     X, Y = hall.p(300, 128)
-    m.model("plate", town.plate(), X, Y, box=None, kind="plate", data={"id": "hb_beam"}, shadow=False)
+    m.model("plate_weigh", lambda fi: puzzle.plate('weigh', fi), X, Y, box=None, frames=4, names=[f"plate_weigh_{i}" for i in range(4)], still=True, kind="plate", data={"id": "hb_beam"}, shadow=False, lights=False)
     X, Y = hall.p(266, 132)
     kit.say(m, "sign_hb_plate", town.sign(), X, Y, (-2, -4, 2, 0),
             "{g}THE KING'S PLATE.{/}^{t}FOR WHAT WILL NOT GO ON A PAN.{/}| {t}IT WEIGHS WHAT IS LEFT ON IT. IT DOES NOT WEIGH CUSTOMS OFFICERS. THIS HAS BEEN TRIED.{/}")

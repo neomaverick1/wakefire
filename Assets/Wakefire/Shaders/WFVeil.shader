@@ -6,6 +6,7 @@ Shader "Wakefire/Veil"
     {
         [PerRendererData] _MainTex ("Sprite", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
+        _Dreams ("Is it there in a dream as well (light let into a floor, a beam)", Float) = 0
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "Wakefire/Veil"
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
                 float4 _Color;
+                float _Dreams;
             CBUFFER_END
 
             struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -45,7 +47,7 @@ Shader "Wakefire/Veil"
             half4 frag(V i) : SV_Target
             {
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.color;
-                c.a *= 1.0 - WF_DreamAt(i.world);
+                c.a *= 1.0 - WF_DreamAt(i.world) * (1.0 - _Dreams);
                 clip(c.a - 0.01);
                 return c;
             }

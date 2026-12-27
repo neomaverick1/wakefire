@@ -32,9 +32,9 @@ namespace Wakefire
             p.sr.sharedMaterial = Map.SpriteMat;
             p.frames = k switch
             {
-                Kind.Shekel => new[] { Item("shekel_0"), Item("shekel_2"), Item("shekel_1"), Item("shekel_2") },
+                Kind.Shekel => new[] { Item("shekel_0"), Item("shekel_1"), Item("shekel_2"), Item("shekel_3"), Item("shekel_4"), Item("shekel_5") },
                 Kind.Gold => new[] { Item("gold_bar") },
-                _ => new[] { Item("flame_0"), Item("flame_1") },
+                _ => new[] { Item("flame_0"), Item("flame_1"), Item("flame_2"), Item("flame_3"), Item("flame_4"), Item("flame_5") },
             };
             p.sr.sprite = p.frames[0];
             p.shadow = Npc.MakeShadow(go.transform, WorldLayer.Both, 6);
@@ -49,7 +49,7 @@ namespace Wakefire
             return p;
         }
 
-        static Sprite Item(string name) => Map.GetSprite("Items/" + name, name.StartsWith("gold") ? 5 : 4, name.StartsWith("flame") ? 11 : 8);
+        static Sprite Item(string name) => Map.GetSprite("Items/" + name, name.StartsWith("gold") ? 8 : name.StartsWith("flame") ? 7 : 5, name.StartsWith("gold") || name.StartsWith("flame") ? 13 : 9);
 
         /// <summary>What a cut bush or broken jar might give up.</summary>
         public static void Chance(Vector2 at, float shekel = 0.3f, float flame = 0.08f)

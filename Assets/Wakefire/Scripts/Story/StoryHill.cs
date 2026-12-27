@@ -884,8 +884,8 @@ namespace Wakefire
             var held = new GameObject("Horn");
             var hs = held.AddComponent<SpriteRenderer>();
             hs.sharedMaterial = Map.SpriteMat;
-            hs.sprite = Map.GetSprite("Items/dawn_horn", 8, 16);
-            held.transform.position = (Vector3)(p.pos + new Vector2(0, 2.55f));
+            hs.sprite = Relief.Held("dawn_horn", 0);
+            held.transform.position = (Vector3)(p.pos + new Vector2(0, 3.65f));
             hs.sortingOrder = Map.Order(p.pos.y) + 2;
             yield return Wait(0.6f);
             Sfx.Play("horn", 1f, 0f);

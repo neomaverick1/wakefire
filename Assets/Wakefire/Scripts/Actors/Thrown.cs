@@ -81,7 +81,8 @@ namespace Wakefire
             body.transform.SetParent(go.transform, false);
             t.sr = body.AddComponent<SpriteRenderer>();
             t.sr.sharedMaterial = Map.SpriteMat;
-            t.frames = new[] { Map.GetSprite("Items/wheel_0", 6, 6), Map.GetSprite("Items/wheel_1", 6, 6), Map.GetSprite("Items/wheel_2", 6, 6), Map.GetSprite("Items/wheel_3", 6, 6) };
+            t.frames = new Sprite[8];
+            for (int i = 0; i < 8; i++) t.frames[i] = Map.GetSprite("Items/wheel_" + i, 10, 10);
             t.sr.sprite = t.frames[0];
             t.shadow = Npc.MakeShadow(go.transform, WorldLayer.Both, 5);
             // it is the sun, in a small way: it takes its own light with it

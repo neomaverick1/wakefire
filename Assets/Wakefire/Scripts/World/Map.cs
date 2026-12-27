@@ -218,7 +218,12 @@ namespace Wakefire
                 foreach (var b in props)
                 {
                     if (!b || b.Kind != "block") continue;
-                    if (Vector2.Distance(b.basePos, plate.basePos) < 0.3f) Press(plate);
+                    var st = Stone.Of(b);
+                    if (st && (st.Seated || st.Mirror != 0)) continue;
+                    if (Vector2.Distance(b.basePos, plate.basePos) > 0.3f) continue;
+                    if (st) st.Seat(plate);
+                    Press(plate);
+                    break;
                 }
             }
         }
@@ -227,8 +232,8 @@ namespace Wakefire
         public void Press(Prop plate)
         {
             if (!plate || plate.Kind != "plate" || plate.lit) return;
-            plate.lit = true;
-            Sfx.Play("plate");
+            plate.lit = true;                    // (World/Plate.cs sees to how it goes down)
+            Sfx.Play("plate_down", 1f, 0.02f);
             PlatePressed?.Invoke(plate.data.id);
         }
 
@@ -459,40 +464,11 @@ namespace Wakefire
             Destroy(gameObject);
         }
 
-        /// <summary>A stone block shoved one tile along, if nothing is in the way. Plates under it press.</summary>
+        /// <summary>A stone shoved one tile along, if nothing is in the way (World/Stone.cs). Buttons under it go down.</summary>
         public bool Slide(Vector2 dir)
         {
-            if (sliding || solid == null) return false;
-            var r = solid.r;
-            r.position += dir;
-            foreach (var other in Solids.All)
-                if (other != solid && other.enabled && other.r.Overlaps(r) && other.layer == solid.layer) return false;
-            StartCoroutine(SlideRoutine(dir));
-            return true;
-        }
-
-        bool sliding;
-
-        System.Collections.IEnumerator SlideRoutine(Vector2 dir)
-        {
-            sliding = true;
-            var from = basePos;
-            var r0 = solid.r.position;
-            for (float t = 0; t < 1; t += Time.deltaTime / 0.28f)
-            {
-                basePos = from + dir * Mathf.SmoothStep(0, 1, t);
-                transform.position = basePos;
-                solid.r.position = r0 + dir * Mathf.SmoothStep(0, 1, t);
-                sr.sortingOrder = Map.Order(basePos.y);
-                yield return null;
-            }
-            basePos = from + dir;
-            transform.position = basePos;
-            solid.r.position = r0 + dir;
-            sr.sortingOrder = Map.Order(basePos.y);
-            sliding = false;
-            Fx.Dust(basePos, 3);
-            Map.Current.CheckPlates();
+            var s = Stone.Of(this);
+            return s && s.Shove(dir);
         }
 
         public void Cut()

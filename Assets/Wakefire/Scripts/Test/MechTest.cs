@@ -125,18 +125,8 @@ namespace Wakefire
             foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);      // (the room's own sentinels come with the room)
             var blk = Map.Current.Find("z1_block");
             var plate = Map.Current.Find("z1_plate");
-            // the plate is west of the stone and a tile north of it: west as far as the plate, then round to the south side and north
-            p.Face(Facing.Left);
-            Controls.Fake = Vector2.left;
-            for (float w4 = 0; w4 < 7f && blk.basePos.x > plate.basePos.x + 0.1f; w4 += Time.deltaTime) yield return null;
-            Controls.Fake = Vector2.zero;
-            yield return new WaitForSeconds(0.2f);
-            p.pos = blk.basePos + new Vector2(0, -0.95f);
-            p.Face(Facing.Up);
-            yield return new WaitForSeconds(0.1f);
-            Controls.Fake = Vector2.up;
-            for (float w4 = 0; w4 < 4f && !Story.Has("on_z1_plate"); w4 += Time.deltaTime) yield return null;
-            Controls.Fake = Vector2.zero;
+            // the button is west of the stone and two tiles north of it
+            yield return Stones.Push("z1_block", "4W 2N", w5 => t.Note("FAIL " + w5));
             t.Note(V(Story.Has("on_z1_plate")) + $"the stone, pushed west and then north: {(blk.basePos - plate.basePos).magnitude:0.0} tiles from the plate, plate pressed={Story.Has("on_z1_plate")}");
             yield return t.Shot("04-plate", 1.0f);
             // 5. through the dream wall to the key (the room east of the first hall)

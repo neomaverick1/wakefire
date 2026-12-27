@@ -13,7 +13,7 @@ namespace Wakefire
         public static Player I;
         public enum State { Free, Attack, Roll, Nod, Use, Hurt, Dead, Talk, Cutscene, ItemGet, Guard, Throw, Stone, Rail, Held }
         /// <summary>What the action button would do this moment.</summary>
-        public enum Act { None, Talk, Open, Read, Look, Guard, Take, Lower, Climb }
+        public enum Act { None, Talk, Open, Read, Look, Guard, Take, Lower, Climb, Turn }
         public Act Action { get; private set; }
         public bool Guarding => state == State.Guard;
         /// <summary>How fast he went on his last step, and which way, as he went it (his own step over his own frame: a door,
@@ -296,7 +296,7 @@ namespace Wakefire
         void FreeUpdate(Vector2 input, float dt)
         {
             bool moving = input.sqrMagnitude > 0.01f;
-            if (!moving) ledgeClock = 0;
+            if (!moving) { ledgeClock = 0; pushClock = 0; }
             // weight: a short run-up, a short slide to a stop, a skid when he doubles back
             var want = input * speed;
             var was = vel;
@@ -311,15 +311,21 @@ namespace Wakefire
             if (moving)
             {
                 facing = FacingOf(input, facing);
-                var block = PropInFront(0.45f, p => p.Kind == "block");
+                var block = PropInFront(0.45f, p => p.Kind == "block" && Stone.Of(p) && !Stone.Of(p).Seated);
                 bool leaning = block != null && Vector2.Dot(input.normalized, Dir) > 0.8f && Solids.Overlaps(new Rect(pos - half + Dir * 0.12f, half * 2), pos, this);
+                var stone = leaning ? Stone.Of(block) : null;
+                // (it is on its way in front of him, and a step ahead: he is still behind it)
+                if (!leaning && pushed && pushed.Moving && !pushed.Glides && Leant && Vector2.Dot(input.normalized, Dir) > 0.8f && Vector2.Dot(pushed.prop.basePos - pos, Dir) > 0) { stone = pushed; leaning = true; }
                 if (leaning)
                 {
+                    if (stone != pushed || !Leant) { pushed = stone; pushClock = 0; }
+                    pushedAt = Time.time;
                     vel = want;
                     pushClock += dt;
                     anim.Play("push", facing);
                     anim.SetFacing(facing);
-                    if (pushClock > 0.38f && block.Slide(Dir)) { pushClock = 0; Sfx.Play("block_push"); }
+                    stone.Lean(Dir);
+                    if (pushClock > 0.20f && !stone.Moving) stone.Shove(Dir);        // (once it is going it goes on for as long as he leans)
                     return;
                 }
                 // the foot of a stair or a ladder, or the head of one: he is on it
@@ -433,7 +439,7 @@ namespace Wakefire
         public static bool Acts(Prop p) => HouseDoor(p) || HandGong(p) || p.Kind == "latch" || p.Kind == "sign" || p.Kind == "well" || p.Kind == "gate" || p.Kind == "npc" || p.Kind == "pot" || p.Kind == "roots" ||
                                     p.Kind == "chest" || p.Kind == "bigchest" || p.Kind == "lockdoor" || p.Kind == "bigdoor" || p.Kind == "look" || p.Kind == "stairs" ||
                                     p.Kind == "dreamlock" || p.Kind == "plankgap" || p.Kind == "bluelamp" || p.Kind == "standard" || p.Kind == "scale" || p.Kind == "crack" ||
-                                    (p.Kind == "dreamthing" && Pocket.There(p));
+                                    (p.Kind == "dreamthing" && Pocket.There(p)) || (p.Kind == "block" && Stone.Of(p) && Stone.Of(p).Mirror != 0);
 
         /// <summary>A house door standing shut (the map gives it something to say for itself), and a gong that is rung by hand.</summary>
         public static bool HouseDoor(Prop p) => p.Kind == "bars" && p.data.who != null && p.data.who.StartsWith("door|");
@@ -447,6 +453,7 @@ namespace Wakefire
             var pr = ActProp();
             if (pr != null && pr.Kind == "dreamthing") return Act.Take;
             if (pr != null && pr.Kind == "standard" && !Story.Has(pr.data.id)) return Act.Lower;
+            if (pr != null && pr.Kind == "block") return Act.Turn;
             if (pr != null)
                 return pr.Kind == "chest" || pr.Kind == "bigchest" || pr.Kind == "lockdoor" || pr.Kind == "bigdoor" || pr.Kind == "gate" || pr.Kind == "latch" ? Act.Open
                      : pr.Kind == "sign" ? Act.Read : pr.Kind == "npc" ? Act.Talk : Act.Look;
@@ -460,6 +467,13 @@ namespace Wakefire
 
         bool stepPuff;
         float pushClock;
+        Stone pushed;
+        float pushedAt = -9f;
+        /// <summary>He has his shoulder to a stone (or had it there a moment ago).</summary>
+        bool Leant => pushed && Time.time - pushedAt < 0.3f && state == State.Free;
+        /// <summary>...and it is going (or was, a moment ago), and it has a button to go to. Leaning on one that will not go is only standing
+        /// there; and a bin that was only in the way of a stair has done all it is for as soon as he is on the stair.</summary>
+        public bool Pushing => Leant && (pushed.Moving || Time.time - pushed.Stopped < 0.3f) && pushed.Wanted();
         public Vector2 lastSafe;
 
         /// <summary>Is this a place that is only ground in one of the two worlds (water, a drop, the bed of the sea)?</summary>
