@@ -143,6 +143,7 @@ namespace Wakefire
             Normals(gsr, data.normal);
             if (normalBlock != null) { gsr.GetPropertyBlock(normalBlock); normalBlock.SetFloat("_Ground", 1f); gsr.SetPropertyBlock(normalBlock); }
             Weathering.Setup(this, name, gsr);
+            Giants.Setup(this, name);
             // the bed of the sea: a second ground, laid over the first, that only the dream has
             HasBed = !string.IsNullOrEmpty(data.bed) && Wanted(data.bed_need);
             if (HasBed)
@@ -193,6 +194,7 @@ namespace Wakefire
                 var blob = LightBlob.Create(transform, ToWorld(l.x, l.y), l.r, c, l.i, l.f);
                 if (l.h > 0) blob.height = l.h;
                 blob.world = (WorldLayer)l.layer;
+                if (!l.f && l.h > 0.19f && l.h < 0.21f && c.b > 0.95f && c.r < 0.7f) blob.Window();       // (hin.py, House.moon)
             }
         }
 
@@ -378,6 +380,10 @@ namespace Wakefire
                 swayBlock.SetFloat("_Sway", sway);
                 sr.SetPropertyBlock(swayBlock);
             }
+            // what it throws in the light of a fire is its own shape (a house is a wall: Render/Shades.cs)
+            bool gate = k == "bars" || k == "bigdoor" || k == "lockdoor" || k == "gate" || k == "dreamlock";
+            float boxW = (data.bx1 - data.bx0) / 16f, boxH = (data.by1 - data.by0) / 16f;
+            if ((data.solid || gate) && data.h >= 10 && !(boxW >= 1.2f && boxH >= 0.9f)) Shades.Add(this, sr, null, gate || boxW > 1.6f && boxW > boxH * 2.2f, (WorldLayer)data.layer);
             var mat = Map.ShadeMat(data.layer);
             if (mat && !string.IsNullOrEmpty(data.sh))
             {
@@ -646,6 +652,41 @@ namespace Wakefire
         MeshRenderer mr;
         MaterialPropertyBlock mpb;
         float seed;
+        /// <summary>A gleam and not a fire: nothing is seen to throw a shadow in it.</summary>
+        public bool quiet;
+        /// <summary>It is no lamp but the moon through a window (by day the sun): a slant of light, and the window lying on the floor with its bars in it.</summary>
+        public bool pane;
+        public void Window()
+        {
+            pane = quiet = true;
+            radius = 3.1f;
+            intensity *= 2.1f;                                              // (a room at night has its lamps lit; it has to be seen beside them)
+            if (Sky.Day) { color = new Color(1f, 0.84f, 0.55f); intensity *= 1.4f; }
+            else color = new Color(0.46f, 0.72f, 1.30f);                    // (blue: on brown boards a white one only looks like a paler board)
+            if (Sky.Raining || Sky.Foggy) intensity *= 0.5f;                // (behind a cloud)
+            // what a bolt outside does to the room besides: dark until there is one
+            glow = Create(transform.parent, transform.position, 7.5f, new Color(0.62f, 0.74f, 1f), 0f, false);
+            glow.quiet = true;
+            Apply(1f);
+        }
+        LightBlob glow;
+        /// <summary>Does it throw shadows? (Everything but the small glows.)</summary>
+        public bool Throws => !quiet && radius >= 1.5f && intensity > 0.14f;
+        /// <summary>How much brighter than it is written down every fire burns: it has to be seen that it is what lights the place.</summary>
+        public static float Boost => Lit * (1f - 0.24f * (Sky.I && Sky.Outdoors ? Sky.I.snow : 0f));      // (on snow everything is brighter already: there it would be white and nothing else)
+        const float Lit = 1.45f;
+        Vector2 jig;
+        /// <summary>The ground under the flame (which is never quite still, and so nor are the shadows).</summary>
+        public Vector2 Foot => (Vector2)transform.position - new Vector2(0, height) + jig;
+        /// <summary>When it is drawn: one fire after another, each behind its own shadows (Shades). 10000: it throws none.</summary>
+        public void SetOrder(int order)
+        {
+            if (!mr) return;
+            mr.sortingOrder = order;
+            var f = Foot;
+            mpb.SetVector("_At", new Vector4(f.x, f.y, Mathf.Max(0.35f, height), order < 10000 ? 1f : 0f));
+            mr.SetPropertyBlock(mpb);
+        }
 
         public static LightBlob Create(Transform parent, Vector2 at, float radius, Color c, float intensity = 1f, bool flicker = true)
         {
@@ -674,8 +715,17 @@ namespace Wakefire
         {
             Now = k;
             transform.localScale = new Vector3(radius * 2 * k, radius * 2 * k, 1);
-            mpb.SetColor("_Color", color * intensity * (0.85f + 0.15f * k));
+            var c = color * (intensity * (0.85f + 0.15f * k) * Boost);
+            // (a bolt outside: for as long as it burns the window is as white as the sky behind it, and the whole room is seen by it)
+            if (pane)
+            {
+                float bolt = Sky.Outdoors ? 0f : Sky.Flash;
+                if (bolt > 0.01f) c = Color.Lerp(c, new Color(0.86f, 0.93f, 1f) * 2.6f, bolt);
+                if (glow) glow.intensity = 0.75f * bolt;
+            }
+            mpb.SetColor("_Color", c);
             mpb.SetFloat("_World", (float)world);
+            mpb.SetFloat("_Pane", pane ? radius : 0f);
             mr.SetPropertyBlock(mpb);
         }
 
@@ -685,6 +735,7 @@ namespace Wakefire
             float t = Time.time * 7f + seed;
             float k = 0.94f + Mathf.PerlinNoise(t, seed) * 0.12f;
             k = Mathf.Round(k * 16f) / 16f;
+            jig = new Vector2(Mathf.PerlinNoise(t * 1.1f, seed + 7f) - 0.5f, Mathf.PerlinNoise(seed + 3f, t * 1.1f) - 0.5f) * 0.16f;
             Apply(k);
         }
     }

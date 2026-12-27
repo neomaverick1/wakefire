@@ -107,17 +107,27 @@ namespace Wakefire
                     DialogueBox.AutoAdvance = 0.05f;
                     // (on a floor of rooms the picture slides to the room he has turned up in, and the room may say something:
                     // let both finish, then stand him where he was)
-                    yield return null; yield return null;
-                    for (float q = 0; q < 14f && (q < 0.3f || Rooms.Sliding || Game.Busy || (Story.I && Story.I.Running)); q += Time.deltaTime) yield return null;
+                    for (int turn = 0; turn < 2; turn++)
+                    {
+                        p.pos = readAt;
+                        for (float q = 0, quiet = 0; q < 14f && quiet < 0.4f; q += Time.deltaTime)
+                        {
+                            quiet = Rooms.Sliding || Game.Busy || (Story.I && Story.I.Running) ? 0f : quiet + Time.deltaTime;      // (still for a while, and not for one step between two rooms)
+                            yield return null;
+                        }
+                    }
+                    foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);      // (the room filled up when he came into it: a blow, and he reads nothing)
                     p.SetState(Player.State.Free, "idle");
                     p.pos = readAt; p.Face(readTo);
                     yield return null; yield return null;
+                    var before = p.state; var front = p.InFront(0.6f, Player.Acts);
                     Controls.FakePress = Controls.Interact;
                     float w = 0; bool ran = false;
                     while (w < 1.2f && !ran) { ran = Story.I && Story.I.Running; w += Time.deltaTime; yield return null; }
                     w = 0;
                     while (Story.I && Story.I.Running && w < 25f) { w += Time.deltaTime; yield return null; }
-                    Check($"{m.Key}: {read.data.s} read to the end", ran && !(Story.I && Story.I.Running));
+                    bool done = ran && !(Story.I && Story.I.Running);
+                    Check($"{m.Key}: {read.data.s} read to the end{(done ? "" : $" (it began: {ran}, it is still going on: {Story.I && Story.I.Running}; he was {before} and is {p.state}, in front of him {(front ? front.data.s : "nothing")}, busy {Game.Busy})")}", done);
                     DialogueBox.AutoAdvance = 30f;
                 }
             }

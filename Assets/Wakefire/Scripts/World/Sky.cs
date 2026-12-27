@@ -91,6 +91,14 @@ namespace Wakefire
             }
         }
 
+        /// <summary>A bolt somewhere outside while he is under a roof: nothing is seen of it but what comes in at the windows
+        /// (LightBlob.Window), and then its thunder is heard.</summary>
+        public void StrikeOutside(float dist)
+        {
+            boltAge = 0f; boltDist = dist; boltSeed = Random.Range(1f, 999f); segCount = 0;
+            thunder.Add((Time.unscaledTime + Mathf.Lerp(0.3f, 3.5f, dist), Mathf.Lerp(0.8f, 0.35f, dist), dist < 0.5f ? 1 : 2));
+        }
+
         /// <summary>Grows one channel of the bolt downward from `from`, with `forks` forks off it that grow their own.</summary>
         void Grow(Vector2 from, float reach, float lean, float thin, int depth, int forks)
         {
@@ -128,6 +136,7 @@ namespace Wakefire
         /// <summary>The wind held still at one strength, and no clouds going over (for pictures that are to be laid side by side; nothing
         /// in the game does either).</summary>
         public static float? Held;
+        public static float? BoltAt;
         public static bool Cloudless;
         float castFlip;
         /// <summary>Thunder on its way: when it arrives, and how loud.</summary>
@@ -149,7 +158,7 @@ namespace Wakefire
             I.puddle = I.Loop("rain_puddle");
             I.leaves = I.Loop("rain_leaves");
             I.sea = I.Loop("rain_sea");
-            Shader.SetGlobalVector("_WF_Cast", new Vector4(MoonCast.x, MoonCast.y, 0, 0));
+            Shader.SetGlobalVector("_WF_Cast", Cast());
         }
 
         AudioSource Loop(string name)
@@ -238,12 +247,31 @@ namespace Wakefire
             Fade(puddle, r * rained * 0.5f, dt);
         }
 
+        float leafIn;
+        /// <summary>What the wind takes off the trees goes along with it, as many as there is wind.</summary>
+        void Leaves(float dt, bool open)
+        {
+            float w = Mathf.Abs(windNow);
+            if (!open || w < 0.2f || snow > 0.3f || !PixelView.I || !Map.Current || Game.Paused) return;
+            if ((leafIn -= dt * w) > 0) return;
+            leafIn = Random.Range(0.05f, 0.30f);
+            Vector2 eye = PixelView.I.focus;
+            float wide = PixelView.I.width / 32f + 3f;
+            Prop from = null;
+            int n = 0;
+            foreach (var p in Map.Current.props)
+                if (p && p.Leafy && Mathf.Abs(p.basePos.x - eye.x) < wide && Mathf.Abs(p.basePos.y - eye.y) < 7f && Random.Range(0, ++n) == 0) from = p;
+            if (from) Fx.Blown(from.basePos + new Vector2(Random.Range(-0.8f, 0.8f), 0.1f), windNow);
+        }
+
         /// <summary>Gusts, puddles filling, lightning and its thunder. A bolt lights the whole world white for two frames
         /// and throws every shadow the other way; the thunder arrives as late as the bolt was far.</summary>
         void Storm(float dt, bool open)
         {
             bool dreaming = Dream.I && Dream.I.Dreaming;
-            bool storm = open && rain > 0.9f && !dreaming;
+            // (under the roof of a house it goes on: the rain is heard on it, and a bolt comes in at the windows)
+            bool housed = !open && !Title.I && Raining && !dreaming && Game.I && Game.I.CurrentMap != null && Sheltered(Game.I.CurrentMap);
+            bool storm = housed || open && rain > 0.9f && !dreaming;
             // puddles: they take a minute to gather and an age to go
             rained = Mathf.MoveTowards(rained, Raining ? 1f : 0f, dt * (Raining ? 1f / 50f : 1f / 120f));
             // wind: gusts come and go, lean the rain, the trees and the shadows of the trees
@@ -255,8 +283,11 @@ namespace Wakefire
                     windTo = Random.Range(0.4f, 1f) * (Random.value < 0.6f ? -1f : 1f);
                     Sfx.Play("gust" + Random.Range(0, 3), (0.3f + 0.4f * Mathf.Abs(windTo)) * (snow > 0.5f ? 1.2f : 0.8f), 0.1f);
                 }
+                // (and on a night with nothing else in the air, now and then a breath of it that takes the leaves along)
+                else if (open && !dreaming && Random.value < 0.7f) windTo = Random.Range(0.24f, 0.52f) * (Random.value < 0.6f ? -1f : 1f);
                 else windTo = 0f;
             }
+            Leaves(dt, open && !dreaming);
             if (Mathf.Abs(windNow - windTo) < 0.05f && Mathf.Abs(windTo) > 0.1f && gustIn < 3f) windTo = 0f;      // the gust dies before the next
             windNow = Mathf.MoveTowards(windNow, windTo, dt * 0.9f);
             if (Held.HasValue) windNow = windTo = Held.Value;
@@ -267,13 +298,14 @@ namespace Wakefire
             {
                 boltIn = Random.Range(8f, 22f);
                 boltSeed = Random.Range(1f, 999f);
-                Strike(Random.value);
+                if (open) Strike(Random.value); else StrikeOutside(Random.value);
             }
             // the bolt's life: the flash the world sees follows it, weaker for a far one
             boltAge += dt;
+            if (BoltAt.HasValue) boltAge = BoltAt.Value;
             float bl = boltAge < 0.9f ? Blaze(boltAge, boltSeed % 1f) : 0f;
             flash = Mathf.Max(flash, bl * Mathf.Lerp(1f, 0.4f, boltDist));
-            castFlip = bl > 0.3f ? 0.05f : 0f;
+            castFlip = open && bl > 0.3f ? 0.05f : 0f;
             Shader.SetGlobalVectorArray("_WF_Bolt", bolt);
             Shader.SetGlobalVector("_WF_Strike", new Vector4(bl, boltSide, boltDist, segCount));
             for (int i = thunder.Count - 1; i >= 0; i--)
@@ -281,14 +313,21 @@ namespace Wakefire
                 {
                     var th = thunder[i]; thunder.RemoveAt(i);
                     string clip = th.kind == 0 ? "thunder_near" + Random.Range(0, 3) : th.kind == 1 ? "thunder_mid" + Random.Range(0, 3) : (Random.value < 0.5f ? "thunder_far" : "thunder_far2");
-                    Sfx.Play(clip, th.loud, 0.06f);
-                    if (th.kind == 0 && PixelView.I) PixelView.I.Shake(3f, 0.6f);
+                    Sfx.Play(clip, th.loud * (open ? 1f : 0.7f), 0.06f);
+                    if (th.kind == 0 && open && PixelView.I) PixelView.I.Shake(3f, 0.6f);
                 }
             // the shadows: thrown the other way while the bolt lights the world, back to the moon's the frame after
             // (they swing away from where it struck: a bolt on the left throws them right)
             if (castFlip > 0) { castFlip -= dt; float sw = (boltSide - 0.5f) * -1.6f; Shader.SetGlobalVector("_WF_Cast", new Vector4(sw, -0.3f, 0, 0)); }
-            else Shader.SetGlobalVector("_WF_Cast", new Vector4(MoonCast.x, MoonCast.y, 0, 0));
+            else Shader.SetGlobalVector("_WF_Cast", Cast());
             Shader.SetGlobalVector("_WF_Storm", new Vector4(open ? flash : 0f, windNow, rained, blown));
+        }
+
+        /// <summary>Which way a figure's shadow falls: away from the moon. In the dream it swings, slowly, as if somebody had pushed the moon.</summary>
+        static Vector4 Cast()
+        {
+            float d = Dream.I ? Dream.I.Amount : 0f;
+            return new Vector4(Mathf.Lerp(MoonCast.x, Mathf.Sin(Time.time * 0.42f) * 1.15f, d), MoonCast.y, 0, 0);
         }
 
         /// <summary>Houses have roofs for the rain to be heard on. A tomb is under a hill: nothing is heard there.</summary>

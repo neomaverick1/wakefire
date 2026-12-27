@@ -32,11 +32,24 @@ namespace Wakefire
         static IEnumerator Settle(float limit = 6f)
         {
             for (float s = 0; s < limit && (Rooms.Sliding || Game.Busy || (Story.I && Story.I.Running) || Player.I.state != Player.State.Free); s += Time.deltaTime) yield return null;
+            // (a story takes as long as it takes)
+            for (float s = 0; s < 60f && Story.I && Story.I.Running; s += Time.deltaTime) yield return null;
         }
 
         static void Empty() { foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject); }
 
         static bool InSomething() { var p = Player.I; return Solids.Overlaps(new Rect(p.pos - p.half, p.half * 2), p.pos, p); }
+
+        /// <summary>Where he is and what there is to run into round him, for the note of a fault.</summary>
+        static string Round()
+        {
+            var p = Player.I;
+            var near = new List<Solid>();
+            Solids.On(new Rect(p.pos - p.half - Vector2.one * 0.2f, p.half * 2 + Vector2.one * 0.4f), p.pos, near, p);
+            string s = $"; at {p.pos.x:0.00},{p.pos.y:0.00}, the clock at {Time.timeScale:0.00}";
+            foreach (var o in near) s += $", {(o.owner ? o.owner.name : "a wall")} {o.r.xMin:0.00},{o.r.yMin:0.00} {o.r.width:0.00}x{o.r.height:0.00}";
+            return s;
+        }
 
         /// <summary>How far he gets with the stick pushed this way for so long.</summary>
         static IEnumerator Push(Vector2 dir, float seconds, System.Action<float> far)
@@ -270,6 +283,7 @@ namespace Wakefire
                             if (Solids.Overlaps(new Rect(start - p.half, p.half * 2), start, p)) continue;
                             Rooms.I.Jump(start);
                             Empty();
+                            p.health.hp = p.health.max;
                             p.pos = start; p.SetState(Player.State.Free, "idle");
                             yield return null;
                             yield return Settle(15f);
@@ -297,13 +311,26 @@ namespace Wakefire
                             Controls.Fake = Vector2.zero;
                             yield return new WaitForSeconds(0.45f);
                             yield return Settle();
+                            if (!Rooms.I || Rooms.I.current == null) { bad++; t.Note($"FAIL {what}: after it he is in no room at all ({Game.I.CurrentMap}, {(Player.I ? Player.I.state.ToString() : "nobody")})"); p = Player.I; break; }
                             string room = Rooms.I.current.id;
                             float far = 0;
-                            foreach (var d in new[] { dir, -dir, side, -side })
+                            int hooks = 0; bool root = false;
+                            for (int again = 0; again < 2 && far < 0.5f && (again == 0 || hooks > 0 || root); again++)
                             {
-                                if (far >= 0.5f) break;
-                                yield return Push(d, 0.35f, k => far = Mathf.Max(far, k));
-                                yield return Settle();
+                                if (again == 1)
+                                {
+                                    // (something has hold of him: that is a fight and no doorway)
+                                    t.Note($"     {what}: he gets {far:0.00} tiles with {hooks} of them on his ankle{(root ? " and something that has his shadow" : "")}{Round()}. Once more with nobody there");
+                                    Empty(); p.rooted = 0;
+                                    yield return null;
+                                }
+                                foreach (var d in new[] { dir, -dir, side, -side })
+                                {
+                                    if (far >= 0.5f) break;
+                                    yield return Push(d, 0.35f, k => far = Mathf.Max(far, k));
+                                    hooks = Mathf.Max(hooks, Holdfast.On(p)); root |= p.rooted > 0;
+                                    yield return Settle();
+                                }
                             }
                             var shut = "";
                             if (how == 3 && room == from)
@@ -321,7 +348,7 @@ namespace Wakefire
                             }
                             bool lost = Rooms.I.At(p.pos) == null;
                             if (far < 0.5f || lost || InSomething() || shut != "")
-                            { bad++; t.Note($"FAIL {what}: moves {far:0.00} tiles, {(lost ? "outside every room" : "in " + Rooms.I.current.id)}, {p.state}, in something {InSomething()}{shut}"); }
+                            { bad++; t.Note($"FAIL {what}: moves {far:0.00} tiles, {(lost ? "outside every room" : "in " + Rooms.I.current.id)}, {p.state}, in something {InSomething()}{shut}{Round()}"); }
                         }
                 t.Note($"ok   {map}: {all.Count} doorways between its rooms");
             }

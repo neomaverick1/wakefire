@@ -9,7 +9,7 @@ namespace Wakefire
     {
         static Fx I;
         static Sprite px;
-        class P { public SpriteRenderer sr; public Vector2 pos, vel; public float z, vz, life, max, grav; public Color c0, c1; public bool alive; }
+        class P { public SpriteRenderer sr; public Vector2 pos, vel; public float z, vz, life, max, grav, leaf; public Color c0, c1; public bool alive; }
         readonly List<P> pool = new List<P>();
 
         static Material veil;
@@ -58,7 +58,7 @@ namespace Wakefire
         {
             var p = Get();
             p.alive = true;
-            p.pos = at; p.vel = vel; p.z = z; p.vz = vz; p.life = 0; p.max = life; p.grav = grav; p.c0 = c0; p.c1 = c1;
+            p.pos = at; p.vel = vel; p.z = z; p.vz = vz; p.life = 0; p.max = life; p.grav = grav; p.leaf = 0; p.c0 = c0; p.c1 = c1;
             p.sr.enabled = true;
             p.sr.transform.localScale = new Vector3(size, size, 1);
             p.sr.color = c0;
@@ -72,6 +72,19 @@ namespace Wakefire
                 Spawn(at + Random.insideUnitCircle * 0.3f, v, 0.4f, Random.Range(3f, 7f), Random.Range(0.4f, 0.8f),
                     i % 3 == 0 ? new Color(0.45f, 0.66f, 0.38f) : new Color(0.20f, 0.42f, 0.27f), new Color(0.12f, 0.25f, 0.2f), 16f, i % 4 == 0 ? 2 : 1);
             }
+        }
+
+        /// <summary>A leaf the wind has taken off a tree: it goes a long way, up and down and round, and nobody ever sees it land.</summary>
+        public static void Blown(Vector2 at, float wind)
+        {
+            var p = Get();
+            p.alive = true;
+            p.pos = at; p.vel = new Vector2(wind * Random.Range(4.5f, 7.5f), Random.Range(-0.6f, 0.5f)); p.z = Random.Range(1.2f, 2.4f); p.vz = Random.Range(0.2f, 1.1f);
+            p.life = 0; p.max = Random.Range(1.6f, 2.8f); p.grav = 0.8f; p.leaf = Random.Range(4f, 8f);
+            bool dry = Random.value < 0.3f;
+            p.c0 = dry ? new Color(0.62f, 0.50f, 0.22f) : new Color(0.36f, 0.58f, 0.30f); p.c1 = dry ? new Color(0.44f, 0.32f, 0.14f) : new Color(0.18f, 0.36f, 0.22f);
+            p.sr.enabled = true; p.sr.color = p.c0;
+            p.sr.transform.localScale = new Vector3(2, 1, 1);
         }
 
         public static void Sparks(Vector2 at, Color c, int n = 8)
@@ -108,6 +121,15 @@ namespace Wakefire
                 p.life += dt;
                 if (p.life >= p.max) { p.alive = false; p.sr.enabled = false; continue; }
                 p.pos += p.vel * dt;
+                if (p.leaf > 0)
+                {
+                    // (it turns over as it goes: long, thin, gone, thin, long)
+                    float turn = Mathf.Sin(p.life * p.leaf * 2f);
+                    p.vel += new Vector2(Mathf.Cos(p.life * p.leaf) * 3f, Mathf.Sin(p.life * p.leaf * 0.7f) * 2.4f) * dt;
+                    p.z += Mathf.Sin(p.life * p.leaf) * 1.3f * dt;
+                    p.sr.transform.localScale = new Vector3(turn > 0.35f || turn < -0.35f ? 2 : 1, turn > 0.75f ? 2 : 1, 1);
+                }
+                else
                 p.vel *= 1f - 2.5f * dt;
                 p.vz -= p.grav * dt;
                 p.z += p.vz * dt;

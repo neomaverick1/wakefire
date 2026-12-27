@@ -26,11 +26,16 @@ namespace Wakefire
         float clock = 99f, regen;
         const float Speed = 30f;               // tiles per second
 
+        static Texture2D sky;
         public static Dream Create()
         {
             var go = new GameObject("Dream");
             DontDestroyOnLoad(go);
             I = go.AddComponent<Dream>();
+            // the sky that is under everything in it (Art/pixel/dream_sky.py)
+            // (held on to: what only a shader knows of is thrown out the next time the game tidies up after a map, Tidy.cs)
+            sky = Resources.Load<Texture2D>("Textures/dream_sky");
+            if (sky) { sky.wrapMode = TextureWrapMode.Repeat; sky.filterMode = FilterMode.Point; Shader.SetGlobalTexture("_WF_DreamSky", sky); }
             return I;
         }
 

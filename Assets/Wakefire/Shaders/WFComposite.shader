@@ -70,6 +70,17 @@ Shader "Wakefire/Composite"
                     float ang = atan2(d.y, d.x) + _Time.y * 1.7;
                     rim += on * step(0.84, r) * step(0.35, frac(ang * 0.955));
                 }
+                // the ring of nodding off bends what it goes over, like a hand going under a cloth
+                {
+                    float2 off = here - _WF_Flip.xy;
+                    float edge = length(off) - _WF_Flip.w;
+                    push += normalize(off + 0.0001) * exp(-edge * edge * 1.1) * _WF_FlipState.y * sin(edge * 4.2) * 6.0;
+                }
+                {
+                    float far = saturate((abs(i.uv.y - 0.5) - 0.17) * 4.5) * step(0.5, WF_DreamAt(here));
+                    float row = floor(here.y * 16.0) / 16.0, breath = 0.5 + 0.5 * sin(_Time.y * 1.05);
+                    push.x += sin(row * 1.35 + _Time.y * 0.8) * (0.55 + 0.95 * breath) * far;
+                }
                 uv += floor(push + 0.5) * _MainTex_TexelSize.xy;
                 float3 w = tex2D(_MainTex, uv).rgb;
                 float3 l = tex2D(_LightTex, uv).rgb;

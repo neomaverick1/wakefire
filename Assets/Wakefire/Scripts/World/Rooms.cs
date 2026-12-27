@@ -198,6 +198,11 @@ namespace Wakefire
                 sr.sprite = black;
                 sr.sharedMaterial = Map.SpriteMat;
                 sr.sortingOrder = 32000;
+                // (asleep it is not dark out there: it is the sky)
+                var b = new MaterialPropertyBlock();
+                sr.GetPropertyBlock(b);
+                b.SetFloat("_Void", 1f);
+                sr.SetPropertyBlock(b);
                 dark[i] = go.transform;
             }
         }

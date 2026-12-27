@@ -47,6 +47,7 @@ namespace Wakefire
         float fireAmount;
         Color fireColour = new Color(1f, 0.62f, 0.26f);
         SpriteRenderer shadow;
+        Caster caster;
         bool lookedForShadow;
         /// <summary>Set before the figure is first drawn: the material its shadow is drawn with instead of the usual one.</summary>
         public Material shadeOverride;
@@ -341,6 +342,15 @@ namespace Wakefire
             }
             sr.SetPropertyBlock(mpb);
 
+            // (and one for every fire near it: Render/Shades.cs. The dead have none)
+            if (caster == null && square >= 0)
+            {
+                bool dead = sr.sharedMaterial && sr.sharedMaterial.HasProperty("_Ghost") && sr.sharedMaterial.GetFloat("_Ghost") > 0.2f;
+                caster = Shades.Add(this, null, this, false, WorldLayer.Both);
+                caster.none = dead || shadeOverride;
+            }
+            if (caster != null) caster.own = ownLight;
+
             // the round blob under the actor becomes a real shadow of the figure
             if (!lookedForShadow && sr.transform.parent)
             {
@@ -380,7 +390,7 @@ namespace Wakefire
                 if (!l || l.radius <= 0.1f || l == ownLight || !l.Burning(here)) continue;
                 Vector2 d = (Vector2)l.transform.position - here;
                 float k = l.intensity * Mathf.Clamp01(1f - d.magnitude / (l.radius * 0.95f));
-                if (k > best) { best = k; towards = d; colour = l.color; }
+                if (k > best && Shades.Reaches(l, here - new Vector2(0, 0.8f))) { best = k; towards = d; colour = l.color; }
             }
             float dt = Time.deltaTime;
             var want = anchor.TransformDirection(new Vector3(towards.x, 0.5f, towards.y).normalized);

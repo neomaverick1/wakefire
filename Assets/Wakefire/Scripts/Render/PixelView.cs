@@ -64,6 +64,7 @@ namespace Wakefire
             DontDestroyOnLoad(go);
             var v = go.AddComponent<PixelView>();
             v.Build();
+            Shades.Ensure();
             return v;
         }
 
@@ -96,7 +97,7 @@ namespace Wakefire
             world = MakeCamera("WorldCamera", ~((1 << PixelUILayer) | (1 << LightLayer) | (1 << ModelStage.Layer)), new Color(0.03f, 0.03f, 0.06f, 1), 0);
             light = MakeCamera("LightCamera", 1 << LightLayer, ambient, 1);
             light.allowHDR = true;
-            light.depth = -5;                    // (before the world: the weather is lit by it as soon as the world is drawn)
+            light.depth = 5;                     // (after the world: a fire asks the picture what stands where; and the weather is laid over it all when both are there)
             light.transform.SetParent(world.transform, false);
             ui = MakeCamera("PixelUICamera", 1 << PixelUILayer, new Color(0, 0, 0, 0), 1);
             ui.transform.position = new Vector3(0, -5000, -10);
@@ -139,7 +140,7 @@ namespace Wakefire
         /// <summary>Once the world is drawn: pick out what burns and blur it, for the composite to lay over the display.</summary>
         void AfterCamera(UnityEngine.Rendering.ScriptableRenderContext context, Camera cam)
         {
-            if (cam != world || !glowRT || !worldRT) return;
+            if (cam != light || !glowRT || !worldRT) return;
             if (!ember)
             {
                 var src = Resources.Load<Material>("Materials/Ember");
@@ -220,6 +221,7 @@ namespace Wakefire
             light.orthographicSize = ortho;
             ui.orthographicSize = Height / 2f;
             worldImage.texture = worldRT;
+            Shader.SetGlobalTexture("_WF_World", worldRT);
             composite.SetTexture("_LightTex", lightRT);
             composite.SetTexture("_GlowTex", glowRT);
             composite.SetTexture("_WxTex", weatherRT);
@@ -265,7 +267,7 @@ namespace Wakefire
                 lightScore[slot] = score;
                 // exactly what the light layer draws for it: where it shows, how wide its rings are this instant, how high it burns
                 lightAt[slot] = new Vector4(p.x, p.y, Mathf.Max(0.01f, l.radius * l.Now), l.height);
-                var lc = (l.color * (l.intensity * (0.85f + 0.15f * l.Now))).linear;
+                var lc = (l.color * (l.intensity * (0.85f + 0.15f * l.Now) * LightBlob.Boost)).linear;
                 lightColour[slot] = new Vector4(lc.r, lc.g, lc.b, 1);
             }
             Shader.SetGlobalVectorArray("_WF_Lights", lightAt);
@@ -297,7 +299,7 @@ namespace Wakefire
         {
             if (Screen.width != lastW || Screen.height != lastH) Resize();
             else if (Screen.safeArea != lastSafe) Insets();
-            light.backgroundColor = ambient;
+            light.backgroundColor = new Color(ambient.r, ambient.g, ambient.b, 0);      // (its alpha is where the shadows of the fires are written, one fire at a time)
             composite.SetFloat("_Strength", nightStrength);
             Fires();
             if (target)

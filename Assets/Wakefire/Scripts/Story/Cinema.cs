@@ -245,7 +245,7 @@ namespace Wakefire
                 float all = quick > 0 ? quick : c.time;
                 for (Into = 0f; Into < all && !past;)
                 {
-                    float dt = Mathf.Min(Time.unscaledDeltaTime, 0.06f) * Pace;
+                    float dt = Mathf.Min(Clock.Real, 0.06f) * Pace;
                     Into += dt;
                     alive = Time.unscaledTime;
                     open = Mathf.MoveTowards(open, 1f, dt / 0.35f);

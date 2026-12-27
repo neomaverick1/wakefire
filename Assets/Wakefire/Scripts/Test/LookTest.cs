@@ -88,8 +88,10 @@ namespace Wakefire
                         if (Story.I && Story.I.Running) { Story.Abort(); p.SetState(Player.State.Free, "idle"); }
                         yield return new WaitForSeconds(0.25f);
                     }
+                // -wfBoltAt 0.12: the bolt stands still at that moment of its life
+                if (float.TryParse(Boot.Arg("-wfBoltAt") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float stopped)) Sky.BoltAt = stopped;
                 // -wfStrike 0.1: a bolt that near (0 overhead, 1 far off), a moment before the picture; -wfFrames 6: that many pictures a tenth of a second apart
-                if (float.TryParse(Boot.Arg("-wfStrike") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float off)) { Sky.I.Strike(off, 0.62f); yield return new WaitForSeconds(0.12f); }
+                if (float.TryParse(Boot.Arg("-wfStrike") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float off)) { if (Sky.Outdoors) Sky.I.Strike(off, 0.62f); else Sky.I.StrikeOutside(off); yield return new WaitForSeconds(0.12f); }
                 if (int.TryParse(Boot.Arg("-wfFrames") ?? "", out int many) && many > 1)
                     for (int f = 1; f < many; f++) yield return t.Shot($"{n:00}-{parts[0]}-{(int)x}-{(int)y}-f{f}", 0.1f);
                 yield return t.Shot($"{n:00}-{parts[0]}-{(int)x}-{(int)y}", Boot.Arg("-wfStrike") != null ? 0f : 0.4f);

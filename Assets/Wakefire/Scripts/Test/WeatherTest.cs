@@ -198,7 +198,7 @@ namespace Wakefire
             // (a terrace wall is let into the ground, and the snow used to go over it as if it were grass)
             yield return Go("terraces", 660, 210, "cold");
             w = Read(v.worldRT);
-            float wall = WhiteIn(w, v.worldRT, 560, 163, 740, 178), field = WhiteIn(w, v.worldRT, 700, 184, 740, 196);
+            float wall = WhiteIn(w, v.worldRT, 560, 163, 740, 178), field = WhiteIn(w, v.worldRT, 748, 184, 788, 196);      // (outside the light of his lamp)
             yield return t.Shot("a wall in the snow", 0f);
             Check($"the snow goes on top of a wall and not over it ({wall * 100:0}% of the face of it is white, {field * 100:0}% of the field in front of it)", wall < 0.4f && field > 0.8f);
             yield return Go("temple_yard", 320, 470, "cold");

@@ -2,8 +2,8 @@
 
 The twelfth step comes down and the sky empties itself on a city that went to bed in summer. What it leaves is painted here, map by
 map, over the ground as it is: a blanket on the grass, thinner on the paving, where the wind has had it off the crowns of the
-stones and left it in the joints; banks against whatever stands in the wind's way, ridges the wind combed into it, ice where there was
-water, and the tracks of the few things that are still awake. The game lays this ground over the other one as the snow comes down (the
+stones and left it in the joints; banks against whatever stands in the wind's way, ice where there was
+water. The game lays this ground over the other one as the snow comes down (the
 picture's own alpha says which pixel goes white when), and takes it off again on the thirteenth.
 
 The rain is told to the game in numbers instead: where the puddles gather and when each pixel of one fills, how well each stone holds
@@ -64,26 +64,6 @@ def solids(m, H, W):
     return wall, feet, pit
 
 
-def tracks(m, H, W, on, seed):
-    """Something has been out in it: a few lines of prints, two and two, wandering from one side to another."""
-    out = np.zeros((H, W)); rng = np.random.RandomState(seed)
-    for k in range(max(2, W * H // 90000)):
-        x, y = rng.uniform(20, W - 20), rng.uniform(20, H - 20); a = rng.uniform(0, 2 * np.pi); n = rng.randint(14, 34)
-        kind = k % 3
-        for i in range(n):
-            a += rng.normal(0, 0.16)
-            step = (7.5, 5.0, 4.0)[kind]
-            x += np.cos(a) * step; y += np.sin(a) * step * 0.8
-            s = (1 if i % 2 else -1) * (1.6, 1.2, 0.8)[kind]
-            px, py = int(round(x - np.sin(a) * s)), int(round(y + np.cos(a) * s))
-            if not (2 <= px < W - 3 and 2 <= py < H - 3) or not on[py, px]: continue
-            out[py, px] = -1.9
-            if kind == 0: out[py - 1, px] = -1.6
-            if kind == 2: out[py, px + 1] = -1.2; out[py - 1, px + 2] = -1.0
-            out[py + 1, px] = max(out[py + 1, px], 0.8)
-    return out
-
-
 def ice(H, W, water, seed):
     """The sea and the ponds: plates a few paces across, a tone apart, with the cracks between them gone white, snow blown over them in
     long tongues, and clear black windows where the wind keeps it swept."""
@@ -136,16 +116,17 @@ def paint(name, seed=None):
     broad = fbm(X / 72, Y / 44, seed, 2); mid_ = fbm(X / 25, Y / 16, seed + 1, 2); fine = fbm(X / 9, Y / 6.5, seed + 2, 2)
     comb = np.sin(v * 0.50 + fbm(u / 46, v / 15, seed + 3, 2) * 8.5); combed = np.clip((fbm(X / 60, Y / 38, seed + 4, 2) - 0.47) * 6, 0, 1)
     bank = 3.0 * np.exp(-dW / 7.5) * (0.6 + 0.8 * fbm(X / 21, Y / 21, seed + 5, 2)) + 1.5 * np.exp(-dF / 3.6)
-    h = broad * 21.0 + mid_ * 6.2 + fine * 1.5 + np.clip(comb, -0.4, 1) * combed * 0.9 + bank - way * 2.6
+    h = ndimage.gaussian_filter(broad * 27.0 + mid_ * 3.0 + np.clip(comb, -0.2, 1) * combed * 0.2 + bank - way * 2.2, 2.4)      # (big soft shapes: nothing in it smaller than a stride)
 
-    # ---- where it lies: nearly everywhere on the soft ground, two thirds of the paving, and in the joints of the rest
-    lie = 0.55 * broad + 0.33 * mid_ + 0.12 * fine + 0.05 * (hash2(xi, yi, seed + 6) - 0.5)
+    # ---- where it lies: all over; but for a patch here and there that the wind keeps swept, with a clean edge to it
+    lie = 0.64 * broad + 0.36 * mid_
     lie = lie + 0.20 * np.exp(-dW / 9.0) + 0.14 * np.exp(-dF / 4.0) - 0.05 * way
-    need = ndimage.gaussian_filter(np.where(soft, 0.315, 0.452), 5.0)      # (no ruled line where one kind of ground gives way to another)
-    on = (lie > need) & ~water
-    on = ndimage.binary_opening(on, iterations=1) | (on & soft)
-    on |= joint & (hash2(xi // 2, yi // 2, seed + 7) < 0.78)
-    on = on & ~water & ~pit
+    need = ndimage.gaussian_filter(np.where(soft, 0.17, 0.315), 5.0)      # (no ruled line where one kind of ground gives way to another)
+    # (it lies everywhere, but not on what stands upright: the ground's own shape says which stones do. What melts it is the game's business, round a fire and under his feet)
+    face = ndimage.binary_closing(gn[..., 1] < 36, iterations=2) & ~water
+    lab, many = ndimage.label(face); size = np.bincount(lab.ravel()); face &= size[lab] >= 50
+    deck = is_({'plank'}); deck = ndimage.binary_closing(deck, iterations=2) & ~water
+    on = ~water & ~pit & ~face & ~(deck & ~ndimage.binary_erosion(deck, iterations=3))      # (and a jetty keeps its edges)
     ice_t, blown = ice(H, W, water, seed + 40) if water.any() else (None, None)
     if water.any():
         wide = ndimage.uniform_filter(water.astype(float), 41) > 0.28           # (the sea, or a pond: a garden's channel keeps its lines)
@@ -159,32 +140,37 @@ def paint(name, seed=None):
 
     # ---- its light: the moon is in the north-west, so what rises to the south-east is lit
     lit = shift(h, 1, 1) - shift(h, -1, -1)
-    tone = 3.55 + np.clip(lit * 0.90, -1.9, 2.1) + (fbm(X / 120, Y / 80, seed + 8, 2) - 0.5) * 1.3
-    tone += (np.roll(BAYER, 0) [yi % 4, xi % 4] - 0.5) * 0.34
+    # (four flat tones of it, laid side by side like cut paper: the lie of the land, not a grain of anything)
+    tone = ndimage.gaussian_filter(4.75 + np.clip(lit * 1.15, -1.8, 1.7), 2.6)
+    tone = np.where(tone > 5.42, 6.0, np.where(tone > 3.95, 5.0, 4.0))
+    # (over the paving it is trodden: one flat tone, a little bluer, so that a street is still a street. Its edge is where feet have been and not where the
+    # mason stopped: it wanders, there is a low step down into it on the moon's side and a bright one up out of it on the other)
+    stray = (fbm(X / 13, Y / 10, seed + 21, 2) - 0.5) * 1.15 + (fbm(X / 34, Y / 27, seed + 22, 2) - 0.5) * 0.9
+    road = ndimage.gaussian_filter((~soft & ~water).astype(float), 6.0) > np.clip(0.5 + stray, 0.06, 0.94)
+    road = ndimage.binary_closing(ndimage.binary_opening(ndimage.gaussian_filter(road.astype(float), 2.0) > 0.5, iterations=4), iterations=4)
+    tone = np.where(road, np.where(tone > 5.5, 5.0, 4.5), tone)
+    broken = fbm(X / 9, Y / 9, seed + 23, 2) > 0.40
+    tone = np.where(road & (~shift(road, 0, -1) | ~shift(road, -1, 0)) & broken, 3.5, tone)
+    tone = np.where(~road & (shift(road, 0, -1) | shift(road, -1, 0)) & broken, 6.0, tone)
     # what is under it shows a little where it is thin: the crown of a stone, a tuft
-    thin = np.clip((need + 0.10 - lie) / 0.10, 0, 1) * on
-    tone += thin * np.clip(low * 9, -0.9, 0.7)
-    tone += np.where(on, tracks(m, H, W, on & ~wall & ~feet & (dW > 3), seed + 9), 0)
+    thin = np.zeros((H, W))
     # its own thickness: a bright lip where it faces the moon, a blue foot where it ends to the south
     n_, w_, s_, e_ = shift(on, 0, -1), shift(on, -1, 0), shift(on, 0, 1), shift(on, 1, 0)
     lip = on & (~n_ | ~w_); foot = on & ~s_; foot2 = on & s_ & ~shift(on, 0, 2)
-    tone = np.where(lip, np.maximum(tone, 4.4), tone); tone = np.where(foot, 1.7, tone); tone = np.where(foot2 & ~lip, np.minimum(tone, 3.0), tone)
-    # a few grains that catch the light
-    tone += (hash2(xi, yi, seed + 10) > 0.9965) * 1.6
+    tone = np.where(lip, 6.0, tone); tone = np.where(foot, 1.7, tone); tone = np.where(foot2 & ~lip, np.minimum(tone, 3.0), tone)
 
     # ---- what the snow does not cover: the same ground, cold and a little wet, with the shadow of the snow's edge on it
     bare = g.astype(float) * np.array([0.66, 0.74, 0.92])
     under = ~on & (shift(on, 0, -1) | shift(on, -1, -1))
     bare[under & ~pit] *= 0.62
     bare[pit] = g[pit]
-    frost = ~on & ~water & ~pit & (hash2(xi, yi, seed + 11) < 0.045)
     out = np.clip(bare, 0, 255).astype(np.uint8)
-    out[frost] = SNOW[3]
     if water.any():
         w = water & ~on
         out[w] = ICE[np.clip(np.round(ice_t[w] + (BAYER[yi % 4, xi % 4][w] - 0.5) * 0.3), 0, 6).astype(int)]
         out[w & under] = (out[w & under] * 0.72).astype(np.uint8)
-    out[on] = SNOW[np.clip(np.round(tone[on]), 0, 6).astype(int)]
+    half = np.stack([SNOW[0]] + [c for k in range(1, 7) for c in ((SNOW[k - 1].astype(float) + SNOW[k]) / 2, SNOW[k])]).astype(np.uint8)      # (and a tone between each two of them)
+    out[on] = half[np.clip(np.round(tone[on] * 2), 0, 12).astype(int)]
     # blades that stand up out of it
     blade = on & green & (mt >= 4) & (low > 0.05) & (thin > 0.05) & (hash2(xi, yi, seed + 12) < 0.75)
     out[blade] = (g[blade] * np.array([0.55, 0.66, 0.70])).astype(np.uint8)
@@ -219,22 +205,27 @@ def wet(name, seed=None):
     dW = ndimage.distance_transform_edt(~(wall | feet))
     # hollows: long shallow ones on the paving, rounder ones trodden into the paths, a few in the grass
     sand = is_({'sand', 'ash', 'sere', 'straw', 'beach', 'sern'})
-    f = 0.70 * fbm(X / 44, Y / 20, seed, 1) + 0.30 * fbm(X / 17, Y / 8, seed + 1, 1)
     ok = ~water & ~face & ~pit & (dW > 2.2) & (ndimage.distance_transform_edt(~face) > 3.5)      # (nor on the treads of a stair)
-    need = np.full((H, W), 9.0)
-    for S, share in ((green & ~sand, 0.012), (sand, 0.07), (soft & ~green & ~sand, 0.19), (~soft, 0.17)):
-        if (ok & S).sum() > 400: need[S] = np.quantile(f[ok & S], 1 - share)
-    sm = ndimage.gaussian_filter(np.maximum(f - need, -0.2), 1.6)      # (water has no ragged edges)
-    on = ndimage.binary_opening(ok & (sm > 0), iterations=1)
-    lab, n = ndimage.label(on)
-    if n:
-        size = ndimage.sum(on, lab, np.arange(1, n + 1)); on &= np.isin(lab, 1 + np.nonzero(size >= 60)[0])
-    deep = np.clip(sm / 0.13, 0, 1)
+    holds = np.where(green & ~sand, 0.16, np.where(sand, 0.42, np.where(soft, 0.62, 0.80)))       # (how ready each kind of ground is to hold water)
+    rng = np.random.default_rng(seed); on = np.zeros((H, W), bool)
+    for gy in range(0, H, 54):
+        for gx in range(0, W, 84):
+            cx, cy, luck = gx + rng.uniform(14, 70), gy + rng.uniform(12, 42), rng.random(); r = rng.uniform(12, 23); s = rng.uniform(0.44, 0.56); side = 1 if rng.random() < 0.5 else -1
+            lobes = [(cx, cy, r, r * s), (cx + side * r * rng.uniform(0.75, 1.0), cy + r * s * rng.uniform(-0.55, 0.55), r * rng.uniform(0.45, 0.68), r * s * rng.uniform(0.50, 0.72))]
+            if rng.random() < 0.5: lobes.append((cx - side * r * rng.uniform(0.7, 0.95), cy + r * s * rng.uniform(0.1, 0.6), r * rng.uniform(0.35, 0.5), r * s * rng.uniform(0.40, 0.6)))
+            if not (0 <= cx < W and 0 <= cy < H) or luck > holds[int(cy), int(cx)]: continue
+            y0, y1, x0, x1 = max(0, int(cy - 26)), min(H, int(cy + 27)), max(0, int(cx - 52)), min(W, int(cx + 53)); yy, xx = Y[y0:y1, x0:x1], X[y0:y1, x0:x1]
+            one = np.zeros(yy.shape, bool)
+            for (px, py, rx, ry) in lobes: one |= ((xx - px) / rx) ** 2 + ((yy - py) / ry) ** 2 <= 1
+            if (one & ok[y0:y1, x0:x1]).sum() < 0.95 * one.sum(): continue                       # (never cut off by a wall)
+            on[y0:y1, x0:x1] |= one
+    on = (ndimage.gaussian_filter(on.astype(float), 1.8) > 0.5) & ok                              # (water has no corners)
+    deep = np.clip(ndimage.distance_transform_edt(on) / 7.0, 0, 1)                                # (it stands in the middle first, and grows)
     fill = np.where(on, np.clip(70 + deep * 185, 70, 255), 0)
     # the light a wet stone throws back: each its own, none from the joints, next to none from grass
     joint = (low < -0.04) & ~soft
     grain = fbm(X / 7, Y / 5, seed + 5, 2)
-    shine = np.where(green, 14, np.where(soft, 70, 175)) + (grain - 0.5) * 150 + np.clip(low, -0.1, 0.12) * 500
+    shine = np.where(green, 14, np.where(soft, 60, 165)) + (grain - 0.5) * 60 + np.clip(low, -0.1, 0.12) * 300
     shine = np.where(joint, 0, shine); shine[face | water | pit] = 0
     hard = np.where(green, 20, np.where(soft, 70, 255)); hard[water | pit] = 0
     out = np.dstack([fill, np.clip(shine, 0, 255) // 12 * 12, hard, np.full((H, W), 255)]).astype(np.uint8)

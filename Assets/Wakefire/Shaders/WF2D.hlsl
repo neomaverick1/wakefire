@@ -24,7 +24,10 @@ float WF_RingAt(float2 world)
     float edge = abs(distance(world, _WF_Flip.xy) - _WF_Flip.w);
     float core = step(edge, 0.07);
     float fringe = step(edge, 0.19) * step(0.5, frac((floor(world.x * 16) + floor(world.y * 16)) * 0.5));
-    return max(core, fringe * 0.6) * _WF_FlipState.y;
+    // two echoes run after it, each fainter than the last
+    float behind = _WF_Flip.w - distance(world, _WF_Flip.xy), net = step(0.5, frac((floor(world.x * 16) + floor(world.y * 16)) * 0.5));
+    float after = max(step(abs(behind - 1.15), 0.05) * 0.55, step(abs(behind - 2.05), 0.05) * net * 0.45);
+    return max(max(core, fringe * 0.6), after) * _WF_FlipState.y;
 }
 
 float WF_Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }

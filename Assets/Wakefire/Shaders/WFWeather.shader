@@ -28,6 +28,7 @@ Shader "Hidden/Wakefire/Weather"
             float4 _WF_Lights[12];
             float4 _WF_LightColors[12];
             float _WF_LightCount;
+            float4 _WF_Fog;              // x = how much fog there is
             float4 _WF_Air;              // x = how much the clouds shade the ground, y = how much a sheet of water gives back, z = a polished floor
 
             struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -136,14 +137,22 @@ Shader "Hidden/Wakefire/Weather"
                     }
                     else if (pool)
                     {
-                        // black water with the sky in it: a thin light lying along it here and there, the far bank dark, the near one lit
-                        float bank = World(uv + float2(0, 1) * tx).a > 0.35 ? 1.0 : 0.0, brim = World(uv - float2(0, 1) * tx).a > 0.35 ? 1.0 : 0.0;
-                        float lie = step(0.60, WF_Noise(float2(px.x / 13.0 + shiver * 0.1 + t * 0.12, px.y / 1.7 + 11.0))) * (1.0 - bank);
-                        float3 c = lerp(sky + lie * (float3(0.018, 0.030, 0.066) + l * 0.022), seen * float3(0.70, 0.80, 0.98), have);
-                        c += road * 0.62 * (1.0 - have * 0.6);
-                        c += ring * (float3(0.05, 0.08, 0.14) + l * 0.13);
-                        Over(C, A, c * (1.0 - 0.6 * bank), 0.90);
-                        C += brim * step(0.34, WF_Hash2(floor(px / float2(5.0, 1.0)))) * (float3(0.030, 0.046, 0.085) + l * 0.060);
+                        // water: blue, by night too, in two tones that lie in lines along it; the bank behind it dark, the brim in front of it bright.
+                        // (Black, with nothing but the night in it, it could be taken for a hole, or for something that lives there.)
+                        float above = World(uv + float2(0, 1) * tx).a, under = World(uv - float2(0, 1) * tx).a;
+                        float bank = above > 0.35 ? 1.0 : 0.0, brim = under > 0.35 ? 1.0 : 0.0;
+                        float near = World(uv - float2(0, 2) * tx).a > 0.35 ? 1.0 : 0.0;
+                        float lie = step(0.60, WF_Noise(float2(px.x / 11.0 + shiver * 0.12 + t * 0.14, px.y / 1.8 + 11.0)));
+                        float glint = lie * step(0.80, WF_Noise(float2(px.x / 5.0 - t * 0.5, px.y / 1.5 + 41.0)));
+                        float much = 0.60 + 0.34 * saturate(dot(l, float3(0.333, 0.333, 0.333)));
+                        float3 water = lerp(lerp(float3(0.034, 0.084, 0.245), float3(0.066, 0.150, 0.370), max(lie, near)), lerp(float3(0.22, 0.37, 0.58), float3(0.34, 0.52, 0.74), max(lie, near)), day) * much;
+                        water += glint * float3(0.16, 0.24, 0.32) * much + flash * float3(0.30, 0.36, 0.52);
+                        float3 c = lerp(water, seen * float3(0.62, 0.78, 1.04) + water * 0.35, have * 0.62);
+                        c += road * 0.30 * (0.35 + 0.65 * lie) * (1.0 - have * 0.6);
+                        c += ring * (float3(0.13, 0.19, 0.28) + l * 0.12);
+                        c = lerp(c, c * 0.34, bank);
+                        c = lerp(c, float3(0.30, 0.44, 0.64) * much + road * 0.4, brim * (1.0 - bank));
+                        Over(C, A, c, 0.96);
                     }
                     else if (floors)
                     {
@@ -165,12 +174,39 @@ Shader "Hidden/Wakefire/Weather"
                 {
                     float2 c = px + float2(-t * 5.5 - _WF_Storm.w * 0.25, t * 1.3);
                     float n = WF_Noise(c / float2(190.0, 118.0)) * 0.66 + WF_Noise(c / float2(71.0, 47.0) + 31.0) * 0.34;
-                    float s = floor(smoothstep(0.47, 0.66, n) * 4.0 + bayer) / 4.0;
+                    float s = floor(smoothstep(0.49, 0.60, n) * 3.0 + bayer) / 3.0;                // (a cloud has an edge)
                     float moon = saturate(dot(_WF_Ambient.rgb, float3(0.33, 0.34, 0.33)) / max(dot(l, float3(0.33, 0.34, 0.33)), 0.01));
                     Over(C, A, C * 0.0, s * 0.30 * _WF_Air.x * moon * moon);
                 }
 
                 float3 own = _WF_Ambient.rgb, fire = max(l - own, 0.0);
+
+                // ---- in thick air every lamp has a ball of light round it: in fog most of all, in rain and falling snow a little
+                float thick = saturate(max(_WF_Fog.x * open, max(rain * 0.62, snow * 0.40)));
+                if (thick > 0.02)
+                {
+                    float3 ball = 0;
+                    for (int g = 0; g < 12; g++)
+                    {
+                        if (g >= _WF_LightCount) break;
+                        float4 L = _WF_Lights[g];
+                        float b = saturate(1.0 - length(wp - L.xy) / (0.8 + L.z * 0.40));
+                        b *= b * (0.80 + 0.32 * WF_Noise(px / float2(11.0, 6.0) + float2(t * 0.6 - _WF_Storm.w * 0.02, t * 0.25)));
+                        ball += _WF_LightColors[g].rgb * floor(b * 7.0 + bayer) / 7.0;
+                    }
+                    C += ball * thick * 0.34 * (1.0 - 0.7 * day);
+                }
+
+                // ---- where the clouds part the light comes down in shafts: the sun's by day, and at night, thinner, the moon's
+                float clear_ = open * (1.0 - rain) * (1.0 - snow) * (1.0 - 0.8 * _WF_Fog.x);
+                if (clear_ > 0.02)
+                {
+                    float lean = px.x + px.y * 0.58;
+                    float r = WF_Noise(float2(lean / 43.0 - t * 0.050, 3.0 + t * 0.013)) * 0.62 + WF_Noise(float2(lean / 15.0 + t * 0.030, 9.0)) * 0.38;
+                    float part = smoothstep(0.42, 0.62, WF_Noise(float2(px.x / 210.0 - t * 0.021, px.y / 260.0 + 17.0)));
+                    float s = floor(smoothstep(0.56, 0.80, r) * part * 4.0 + bayer) / 4.0;
+                    C += s * clear_ * lerp(float3(0.020, 0.028, 0.050), float3(0.120, 0.100, 0.058), day) * (stands ? 0.65 : 1.0);
+                }
 
                 // ---- rain
                 if (rain > 0.01)
@@ -191,7 +227,7 @@ Shader "Hidden/Wakefire/Weather"
                     }
                     else
                     {
-                        float roof = step(0.02, m.a);
+                        float roof = step(0.5, fmod(floor(m.a * 255.0 + 0.5), 2.0));
                         float hit = roof * step(WF_Hash2(px + beat * float2(5.0, 3.0)), 0.010);
                         Over(C, A, air * 1.6, hit * 0.62 * rain);
                     }

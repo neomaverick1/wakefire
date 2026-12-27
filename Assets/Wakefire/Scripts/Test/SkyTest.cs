@@ -205,6 +205,24 @@ namespace Wakefire
             Check($"and when his ten minutes are up it is night again ({Sky.Day}, {Sky.I.day:0.0})", !Sky.Day && Sky.I.day < 0.1f);
             yield return Go("lowtown", null);
             Check($"and what walks the night is back ({Enemy.All.Count(e => e && Story.NightOnly(e))})", Enemy.All.Any(e => e && Story.NightOnly(e)));
+            // a picture that only a shader knows of is thrown out when the game tidies up after a map (Tidy.cs): the sky of the dream is held on to
+            var under = Shader.GetGlobalTexture("_WF_DreamSky");
+            Check($"after all those maps the dream still has its sky ({(under ? under.width : 0)} across)", under && under.width == 512);
+            // a storm goes on over a roof: a bolt outside is seen in the windows and nowhere else
+            Sky.Set("rain", true);
+            yield return Go("harbour_in", "hb_customs_in");
+            var panes = LightBlob.All.Where(l => l && l.pane).ToArray();
+            Sky.I.StrikeOutside(0.1f);
+            Sky.BoltAt = 0.12f;
+            yield return null; yield return null;
+            float seen = Sky.Flash, world = Shader.GetGlobalVector("_WF_Storm").x;
+            yield return t.Shot("k9-a-bolt-at-the-windows", 0.05f);
+            Sky.BoltAt = null;
+            Check($"a bolt outside: {panes.Length} windows on this map, {seen:0.00} of it comes in at them, {world:0.00} of it falls on the room as if there were no roof", panes.Length > 3 && seen > 0.5f && world == 0f);
+            float dark = 1f;
+            for (float s = 0; s < 3f && dark >= 0.05f; s += Time.deltaTime) { yield return null; dark = Mathf.Min(dark, Sky.Flash); }
+            Check($"and then it is dark again ({dark:0.00})", dark < 0.05f);
+            Sky.Set("rain", false);
             t.Note(bad == 0 ? "SKY OK" : $"SKY FAILED: {bad}");
         }
     }

@@ -38,6 +38,7 @@ Shader "Wakefire/Sprite"
         _Leafy ("Leaves: snow lies on them in clumps, and drops patter in them", Float) = 0
         _Settled ("How much snow has settled on a figure", Float) = 0
         _Printed ("Drawn on a page of the menus and not in the world (its alpha is how solid it is, not a note for the weather)", Float) = 0
+        _Void ("There is nothing there: the dark round a room, and in the dream the sky", Float) = 0
         _Lies ("Lies flat on the floor (a button): the floor has nothing of it to give back", Float) = 0
         _Burns ("There is a flame in it, that no weather touches (1 = a warm one, 2 = one of the cold ones of the dead)", Float) = 0
     }
@@ -58,6 +59,7 @@ Shader "Wakefire/Sprite"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "WF2D.hlsl"
+            #include "WFShadow.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
@@ -90,7 +92,7 @@ Shader "Wakefire/Sprite"
                 float _Leafy;
                 float _Settled;
                 float _Burns;
-                float _Printed, _Lies;
+                float _Printed, _Lies, _Void;
             CBUFFER_END
             float4 _MainTex_TexelSize;
             TEXTURE2D(_SnowTex);
@@ -110,9 +112,10 @@ Shader "Wakefire/Sprite"
             // turned to the fire takes more of it, a wall turned away or a roof above it takes none.
             // Returned as the factor to multiply the pixel by before the light layer does its part (and `fire`: how much of the light here is
             // the fires', colour by colour).
-            float3 FireShape(float3 n, float h, float2 world, float2 pix, out float3 fire)
+            // (and if it stands up, whether anything is between it and the fire: the floor asks that of the light layer itself)
+            float3 FireShape(float3 n, float h, float2 world, float2 pix, float stands, float dream, out float3 fire)
             {
-                float bay = (WF_Bayer(pix) - 0.5) * 0.5;
+                float dot4 = WF_Bayer(pix), bay = (dot4 - 0.5) * 0.5;
                 float3 assumed = _WF_Ambient.rgb, shaped = _WF_Ambient.rgb;
                 float3 P = float3(world.x, world.y - h, h);
                 for (int k = 0; k < 12; k++)
@@ -127,8 +130,10 @@ Shader "Wakefire/Sprite"
                     float3 dir = normalize(at - P);
                     float flatZ = normalize(at - float3(world, 0.0)).z;
                     float g = min(saturate(dot(n, dir)) / max(flatZ, 0.05), 1.9);
+                    float seen = 1.0;
+                    if (_WF_Shadows * stands * q * g > 0.01) seen = WF_Seen(P, at, dream, dot4);
                     assumed += b;
-                    shaped += b * g;
+                    shaped += b * g * seen;
                 }
                 fire = (assumed - _WF_Ambient.rgb) / assumed;
                 return shaped / assumed;
@@ -180,17 +185,17 @@ Shader "Wakefire/Sprite"
                 if (topHere > 0.5)
                 {
                     float n1 = WF_Noise(s / float2(21.0, 12.0)), n2 = WF_Noise(s / float2(7.0, 5.0));
-                    float have = 0.62 * n1 + 0.38 * n2;
-                    if (have < lerp(1.02, 0.20, thick)) return col * lerp(float3(1, 1, 1), float3(0.66, 0.74, 0.92), amount);
+                    float have = 0.88 * n1 + 0.12 * n2;
+                    if (have < lerp(1.02, 0.03, thick)) return col * lerp(float3(1, 1, 1), float3(0.66, 0.74, 0.92), amount);
                     float4 b = SAMPLE_TEXTURE2D_LOD(_NormalTex, sampler_PointClamp, uv - ty, 0);
                     float under = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, uv - ty, 0).a;
                     float edge = 1.0 - step(0.80, b.z * 2.0 - 1.0) * step(0.5, under);
-                    float tone = 3.7 + (n1 - 0.5) * 2.4 + (n2 - 0.5) * 1.3 + d;
+                    float tone = 4.4 + (n1 - 0.5) * 2.6;
                     return WF_Snow(edge > 0.5 ? 5.2 : tone);
                 }
                 // how far up it is to a top, or to the open air
                 float lump = WF_Noise(s / float2(5.5, 4.0));
-                float cap = _Leafy > 0.5 ? floor(2.6 * WF_Noise(s / 5.0) + 0.3) : 1.0 + floor(2.7 * WF_Noise(float2(s.x / 4.5, seed)));
+                float cap = _Leafy > 0.5 ? 0.0 : 1.0 + floor(2.7 * WF_Noise(float2(s.x / 4.5, seed)));
                 cap = floor(cap * thick + 0.5);
                 float hang = step(0.80, WF_Hash(q.x * 1.7 + seed)) * step(0.9, hgt) * thick;
                 float len = 3.0 + floor(6.0 * WF_Hash(q.x * 1.31 + seed + 5.0));
@@ -210,7 +215,17 @@ Shader "Wakefire/Sprite"
                 if (done) return o;
                 if (_Leafy > 0.5)
                 {
-                    if (nn.z * 0.55 + lump * 0.75 + nn.y * 0.22 > lerp(1.7, 0.80, thick)) return WF_Snow(max(2.6 + (lump - 0.5) * 3.4 + nn.z * 1.5 + d, 1.0));
+                    // (the line round it stays, all the way round)
+                    float2 tx1 = float2(_MainTex_TexelSize.x, 0.0);
+                    float round4 = min(min(SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, uv + ty, 0).a, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, uv - ty, 0).a),
+                                       min(SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, uv + tx1, 0).a, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_PointClamp, uv - tx1, 0).a));
+                    if (round4 < 0.5) return col * lerp(float3(1, 1, 1), float3(0.36, 0.49, 0.61), amount);
+                    float up = (nn.y + nn.z) * 0.62;
+                    if (thick > 0.02 && col.g > col.r * 1.03 && max(col.g, col.b) > 0.02)
+                    {
+                        if (up > lerp(0.92, 0.80, thick)) return WF_Snow(6.0);
+                        if (up > lerp(0.88, 0.60, thick)) return WF_Snow(4.0);
+                    }
                     return col * lerp(float3(1, 1, 1), float3(0.36, 0.49, 0.61), amount);
                 }
                 return col * lerp(float3(1, 1, 1), float3(0.80, 0.86, 0.96), amount);
@@ -218,19 +233,49 @@ Shader "Wakefire/Sprite"
 
             // A figure keeps its own colours beside a fire: the flat wash of the light layer is turned
             // down on it (the model is lit from the fire's side instead, in its own shader).
-            float3 FireOnFigure(float2 world, float2 pix)
+            // (lamps: a bit for every fire that gets to where he stands)
+            float3 FireOnFigure(float2 world, float2 pix, float lamps)
             {
                 float bay = (WF_Bayer(pix) - 0.5) * 0.5;
-                float3 sum = 0;
+                float3 sum = 0, have = 0;
                 for (int k = 0; k < 12; k++)
                 {
                     if (k >= _WF_LightCount) break;
                     float4 L = _WF_Lights[k];
                     float f = saturate(1.0 - length(world - L.xy) / L.z);
                     f = f * f * (3.0 - 2.0 * f);
-                    sum += _WF_LightColors[k].rgb * (max(floor(f * 5.0 + 0.5 + bay), 0.0) / 5.0);
+                    float3 b = _WF_LightColors[k].rgb * (max(floor(f * 5.0 + 0.5 + bay), 0.0) / 5.0);
+                    sum += b;
+                    have += b * step(0.5, fmod(floor(lamps / exp2(k) + 0.001), 2.0));
                 }
-                return (_WF_Ambient.rgb + sum * 0.38) / (_WF_Ambient.rgb + sum);
+                return (_WF_Ambient.rgb + have * 0.38) / (_WF_Ambient.rgb + sum);
+            }
+
+            // What is under and round everything in the dream: the sky, a picture of it (Art/pixel/dream_sky.py), going by at half the speed of the ground
+            // and drifting by itself.
+            TEXTURE2D(_WF_DreamSky);
+            float3 DreamSky(float2 world)
+            {
+                float2 q = floor(world * 16.0) - floor(_WF_RTWorld.xy * 8.0) + floor(float2(_Time.y * 2.2, _Time.y * 0.9));
+                q.x += floor(sin(q.y * 0.035 + _Time.y * 0.35) * 2.0 + 0.5);
+                float3 s = SAMPLE_TEXTURE2D_LOD(_WF_DreamSky, sampler_PointRepeat, (q + 0.5) / 512.0, 0).rgb;
+                // (the stars are never all out at once)
+                float twinkle = 0.70 + 0.30 * step(0.3, frac(WF_Hash2(floor(q / 5.0)) * 7.0 + _Time.y * 0.23));
+                return s * (max(s.r, s.g) > 0.18 ? twinkle : 1.0);
+            }
+
+            // How the light falls there: as if down through water. Two slow swells, each bent by a third, and where they are level with one another there is a line of it.
+            float3 DreamLight(float3 c, float2 world, float much)
+            {
+                float2 px = floor(world * 16.0), p = px / 16.0 * float2(0.55, 0.80);
+                float t = _Time.y * 0.42;
+                float2 w = float2(WF_Noise(p * 0.7 + float2(3.0 + t * 0.31, -t * 0.23)), WF_Noise(p * 0.7 + float2(11.0 - t * 0.27, 5.0 + t * 0.19)));
+                float a = WF_Noise(p + w * 1.6 + float2(t * 0.35, -t * 0.22)), b = WF_Noise(p * 1.25 + float2(-1.3, 1.2) * w + float2(17.0 - t * 0.30, 9.0 + t * 0.27));
+                float r = abs(a - b);
+                float bright = floor(saturate(1.0 - r / 0.085) * 2.0 + 0.35) * 0.5;                    // (two tones of it, with an edge: it is drawn, not blurred)
+                float near = floor(saturate(1.0 - r / 0.30) * 3.0 + WF_Bayer(px)) / 3.0;
+                c *= 1.0 - 0.20 * much * (1.0 - near);
+                return c + (c * float3(0.60, 0.95, 1.08) + float3(0.002, 0.006, 0.007)) * bright * much;
             }
 
             TEXTURE2D(_WFModels);          // sampler_PointClamp comes with Core.hlsl
@@ -287,7 +332,7 @@ Shader "Wakefire/Sprite"
             }
 
             struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
-            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; float2 world : TEXCOORD1; float2 foot : TEXCOORD2; };
+            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; float2 world : TEXCOORD1; float2 foot : TEXCOORD2; nointerpolation float lamps : TEXCOORD3; };
 
             V vert(A i)
             {
@@ -301,6 +346,18 @@ Shader "Wakefire/Sprite"
                 o.color = i.color * _Color;
                 o.world = ws.xy;
                 o.foot = foot.xy;
+                o.lamps = 4095.0;
+                if (_Model > 0.5 && _WF_Shadows > 0.5)
+                {
+                    o.lamps = 0.0;
+                    float dream = WF_DreamAt(foot.xy);
+                    for (int k = 0; k < 12; k++)
+                    {
+                        if (k >= _WF_LightCount) break;
+                        float4 L = _WF_Lights[k];
+                        if (length(foot.xy - L.xy) < L.z + 1.5 && WF_Seen(float3(foot.xy, 0.8), float3(L.x, L.y - L.w, L.w), dream, 0.5) > 0.5) o.lamps += exp2(k);
+                    }
+                }
                 return o;
             }
 
@@ -331,7 +388,7 @@ Shader "Wakefire/Sprite"
                     clip(bayer - saturate((_WF_Peek.z - length(pd)) / 0.5) * 0.8);
                 }
                 float3 col = c.rgb;
-                if (_Model > 0.5 && _WF_LightCount > 0.5) col *= FireOnFigure(i.world, i.positionCS.xy);
+                if (_Model > 0.5 && _WF_LightCount > 0.5) col *= FireOnFigure(i.world, i.positionCS.xy, i.lamps);
                 if (_HoleDark.a > 0.001) col = lerp(col, col * _HoleDark.rgb, floor(_HoleDark.a * 6.0 + bayer) / 6.0);
                 if (_Ghost > 0.01)
                 {
@@ -358,15 +415,22 @@ Shader "Wakefire/Sprite"
                     col = lerp(col, stone, saturate(_Stone));
                 }
                 float note = 0.0;         // (a figure, a flame, a thing with no shape of its own to tell: it stands up)
+                float high = max(i.world.y - i.foot.y, 0.0);
+                float cloth = 0.0;        // (a rug, a tile, a painted wall: as gold as it may be, it does not burn. What burns on the ground carries no normal)
+                float nothing = _Void, floored = _Lies;                // (floored: how much of the dream's light lies on it)
                 if (_HasNormal > 0.5)
                 {
                     half4 nt = SAMPLE_TEXTURE2D(_NormalTex, sampler_PointClamp, i.uv);
+                    // (a drop, marked by a three in the height; and in a place with a roof, whatever was left black)
+                    if (_Ground > 0.5 && dream > 0.5)
+                        nothing = max(abs(nt.a * 255.0 - 3.0) < 0.5 ? 1.0 - smoothstep(0.005, 0.022, dot(col, 0.333)) : 0.0, (1.0 - _WF_Sky.w) * max(step(dot(col, 0.333), 0.0042), step(length(col - float3(0.0040, 0.0033, 0.0075)), 0.0012)));       // (the second is the dark round the rooms of a house)
                     float2 q = floor(i.world * 16.0);
                     float open = _WF_Sky.w * (1.0 - dream), t = _Time.y;
                     float rain = open * _WF_Sky.x, cold = open * _WF_Sky.y;
                     bool white = false;
                     // (a wall, a stair or a cliff that is let into the ground stands up all the same: the snow goes on top of it, not over it)
                     bool raised = _Ground > 0.5 && nt.a * 255.0 > 3.5;
+                    if (_Ground > 0.5) floored = raised ? 0.35 : nt.a < 0.002 ? 0.6 : 1.0;
                     if (_Ground > 0.5 && !raised && cold > 0.01 && fmod(_Laid, 2.0) > 0.5)
                     {
                         // the cold has it: the ground the snow has not reached yet, or the one it has
@@ -394,8 +458,10 @@ Shader "Wakefire/Sprite"
                     // flames and lit windows carry no normal: they are light, they don't take it
                     else if (dot(n, n) > 0.25)
                     {
+                        cloth = _Ground;
                         float h = max(nt.a * 255.0 - 1.0, 0.0) / 24.0;
                         float3 nn = normalize(n);
+                        high = h;
                         if (_Ground > 0.5 || (nn.z > 0.8 && h < 0.10)) note = nn.z > 0.5 ? 1.0 : 0.0;
                         else note = nn.z > 0.8 ? 0.05 : 0.0;
                         // a floor somebody polished (marked by a two in the height: Art/pixel/ground.py)
@@ -405,7 +471,7 @@ Shader "Wakefire/Sprite"
                         if (_WF_LightCount > 0.5)
                         {
                             float3 fire;
-                            col *= FireShape(nn, h, i.world, i.positionCS.xy, fire);
+                            col *= FireShape(nn, h, i.world, i.positionCS.xy, note < 0.10 ? 1.0 : 0.0, dream, fire);
                             // snow is no colour of its own: beside a torch it is the torch's
                             float f = max(fire.r, max(fire.g, fire.b));
                             if (cold > 0.01 && f > 0.01) col *= lerp(float3(1.0, 1.0, 1.0), fire / f * 1.22, f * 0.62 * cold);
@@ -450,13 +516,23 @@ Shader "Wakefire/Sprite"
                     }
                 }
                 if (_Lies > 0.5) note = 1.0;
+                // (what stands up says how far up this pixel of it is, in thirds of a tile, and whether it is a top: for the fires, WFShadow.hlsl)
+                if (note < 0.10) note = (floor(min(high * 3.0, 10.0)) * 2.0 + (note > 0.02 ? 1.0 : 0.0) + 0.2) / 255.0;
                 // (the dream repaints the world, and not the living: whoever has a face keeps most of his colours, a grey face is a dead man's)
                 float own = _Model > 0.5 && _Face.z > 0.5 && _Ghost < 0.01 ? max(_DreamKeep, 0.6) : _DreamKeep;
                 float3 dcol = lerp(WF_DreamPalette(col) + col * _DreamGlow, col * 1.08, own);
+                if (dream > 0.5 && floored > 0.01) dcol = DreamLight(dcol, i.world, floored);
+                if (dream > 0.5 && nothing > 0.01) dcol = lerp(dcol, DreamSky(i.world), nothing);
                 col = lerp(col, dcol, dream);
                 col = lerp(col, float3(1.0, 0.55, 0.14), saturate(WF_RingAt(i.world)));
                 col = lerp(col, _FlashColor.rgb, saturate(_Flash));
                 // (cloth is not fire: only what burns on him may be as warm and as bright as the glow pass wants it)
+                // (gold on the ground keeps its colour, and is never as bright as a flame)
+                if (_Model < 0.5 && cloth > 0.5 && _Flash < 0.01 && col.r >= col.b)
+                {
+                    float top = max(col.r, col.g), full = (top - min(col.b, col.g)) / max(top, 0.001);
+                    col *= lerp(1.0, min(1.0, 0.70 / max(top, 0.001)), smoothstep(0.66, 0.75, full));
+                }
                 if (_Model > 0.5 && burning < 0.5 && _Flash < 0.01 && col.r >= col.b)
                 {
                     float hi = max(col.r, col.g);

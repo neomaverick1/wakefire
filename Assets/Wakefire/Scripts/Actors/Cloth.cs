@@ -133,7 +133,9 @@ namespace Wakefire
             for (int k = 0; k < cols; k++) p[k] = prev[k] = Local(pin.TransformPoint(pinLocal[k]));
             if (limbA == null) { limbA = new Vector3[body.Length]; limbB = new Vector3[body.Length]; }
             for (int j = 0; j < body.Length; j++) { limbA[j] = Local(body[j].a.position); limbB[j] = Local(body[j].b.position); }
-            var fall = new Vector3(0, -gravity * actor.def.scale, 0);
+            // (in the dream it weighs next to nothing, and stirs as if he were standing on the bottom of the sea)
+            float asleep = Dream.I ? Dream.I.Amount : 0f, lap = Time.time;
+            var fall = new Vector3(Mathf.Sin(lap * 1.3f) * 1.4f * asleep, -gravity * (1f - 0.86f * asleep) + (Mathf.Sin(lap * 0.9f) * 1.6f + 0.6f) * asleep, Mathf.Cos(lap * 1.1f) * 1.2f * asleep) * actor.def.scale;
             for (int i = cols; i < p.Length; i++)
             {
                 var vel = (p[i] - prev[i]) * damping;
