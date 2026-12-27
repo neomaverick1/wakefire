@@ -2,6 +2,23 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.5: the puzzles, and everything he carries.**
+
+A test build. The buttons in the floors and the stones that go on them have been made again, with four puzzles to use them in. Every item in the game has been made again too, and so has the pack they are kept in.
+
+- **The buttons.** Bronze in the crypt, blue stone and gold in the ziggurat, black stone and silver in the king's tomb, each with the sign of its house let into it. A button gives under you with a click and comes up again when you step off. Under a stone it goes all the way down and the sign burns.
+- **Light in the floor.** From every button there is a line of metal in the floor to whatever it opens. When the button goes down, light runs along it, and the bars go up when the light gets there. The gongs, the king's scale and the sun discs have lines now too. The two suns of the High Halls send theirs side by side through two rooms to the same gate.
+- **The stones** carry the sign of the button they belong on. Lean on one and it goes on for as long as you do. One that has ended up in a corner is back where it stood when you leave the room.
+- **The Hall of Lamps,** in the crypt: two stones and two buttons, and there is a pillar in the straight way.
+- **The Weighing Room,** in the ziggurat: one stone and two buttons. There is a note about it on the wall.
+- **The West Light,** at the top of the ziggurat: the moon comes down on one side of a wall and the sun hangs on the other. There are two mirrors on stones. Push them, turn them, raise the shield.
+- **The King's Sky,** a new room in his tomb, south of the Lamp Walk. He could not sleep, so he had the night brought in and let into a floor where he could look at it lying down. The floor is polished, and a star that is pushed goes on until something catches it. Three of them are loose.
+- **Thirty things, made again.** The Wakefire, the blade, the mirror shield, the Sun Wheel, the Dawn Horn, the anchor, the keys, the forks, the figs, the goat: each one is a solid now, drawn from all the way round in the game's own colours.
+- **The pack.** Stone, bronze and the temple's blue brick, a tray for everything, and a niche with a lamp in it where whatever you are looking at stands and turns. His flames, his silver and his keys are on the page as well.
+- **Getting something.** It comes up out of his hands, turning, with light behind it, and the room goes dark round the two of them.
+- **Out in the world:** the Sun Wheel in the air, the anchor going end over end, and the silver, the gold and the flames on the ground.
+- **Put right on the way.** When a phone stutters, he no longer walks past a stair in the one long frame, and no longer stops short of the edge he is leaning on.
+
 **New in 3.1.4: the ground swept, and the weather built again.**
 
 A test build. What was only lying about has gone, and the snow, the rain and everything they do have been thrown out and made from nothing. The rain starts the first time you go out to the Olive Terraces in chapter one, and the snow comes down when you have danced the rain out.
