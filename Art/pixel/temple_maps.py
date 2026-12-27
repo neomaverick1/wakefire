@@ -96,8 +96,9 @@ def temple_yard():
     L.way(F0, R0, [(320, H - 4), (320, 344)], 26, 6); L.way(F0, R0, [(320, 196), (320, 62)], 26, 7); L.way(F0, R0, [(60, 356), (300, 356)], 20, 8); L.way(F0, R0, [(340, 356), (580, 356)], 20, 9)
     T.contact(0, 30, W, 58, reach=7, strength=1.6)
     g = m.bake()
-    G.chasm(g, 0, 200, W, 140)
+    G.chasm(g, 0, 200, W, 140, stone='sandstone')
     m.ground_n[200:340, :] = (128, 128, 255, 1)
+    m.ground_n[203:337, :] = (128, 128, 255, 3)           # (a three: there is no bottom to it)
     # the precinct walls close the sides; the ziggurat's lowest tier rises along the top
     m.set_into_ground(town.precinct_side(H / 16.0), 0, H, seed=3)
     m.set_into_ground(town.precinct_side(H / 16.0), W - 32, H, seed=4)

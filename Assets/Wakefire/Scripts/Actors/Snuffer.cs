@@ -269,8 +269,8 @@ namespace Wakefire
             var v = PixelView.I;
             if (!v || on == darkened) return;
             darkened = on;
-            if (on) { nightWas = v.ambient; v.ambient = new Color(0.035f, 0.03f, 0.045f); }
-            else v.ambient = nightWas;
+            if (on) { PixelView.Borrow(this); nightWas = v.ambient; v.ambient = new Color(0.035f, 0.03f, 0.045f); }
+            else { v.ambient = nightWas; PixelView.GiveBack(this); }
         }
 
         protected override void OnHurt(HitInfo h)

@@ -18,7 +18,7 @@ RAMPS = {
     'brick':  hexes('#2a1620', '#48242a', '#6c3832', '#90503c', '#b06c4a', '#cc8c5c', '#e2ac74'),
     'cobble': hexes('#181e30', '#2a3448', '#404e64', '#5a687e', '#78869a', '#9aa6b6', '#bcc6d0'),
     'grass':  hexes('#10281e', '#184026', '#225a2e', '#307436', '#468e40', '#68aa52', '#92c66e'),
-    'lawn':   hexes('#0c2a20', '#124428', '#1a6030', '#268038', '#3a9c44', '#5cb858', '#8ad478'),
+    'lawn':   hexes('#102e22', '#1a522a', '#2c7430', '#429636', '#5aae40', '#80c854', '#ace078'),
     'path':   hexes('#30263a', '#52404a', '#7a6056', '#a28466', '#c4a67a', '#dcc692', '#f0e0b0'),
     'straw':  hexes('#2a2630', '#484038', '#6a5c44', '#8e7c50', '#b09c62', '#ccbc7c', '#e2d69c'),
     'dry':    hexes('#2a2a20', '#46462a', '#666634', '#868642', '#a6a456', '#c4c070', '#dcd890'),
@@ -40,7 +40,7 @@ RAMPS = {
     'carpet': hexes('#2a0a16', '#4c1020', '#74182c', '#9c2634', '#be3e40', '#da6450'),
     'wall':   hexes('#2e2634', '#50424e', '#7a6660', '#a48a70', '#c8ac84', '#e4cc9c', '#f8e8ba'),
     'ash':    hexes('#231e2c', '#3a3342', '#574d58', '#766b6e', '#968b86', '#b4aa9c', '#d0c6b2'),
-    'sere':   hexes('#26232c', '#403b40', '#5d564f', '#7c745c', '#9a926e', '#b6ae86', '#d0c89e'),
+    'sere':   hexes('#1a1a30', '#2e2e48', '#42435e', '#5a5c76', '#777b8f', '#989ca6', '#c4c6c8'),
     'basalt': hexes('#0d0b15', '#191722', '#282532', '#3a3644', '#4f4b58', '#69656e', '#858188'),
     # the bed of the sea, with the sea gone from it: sand that is still wet, the mud the last of the water left, weed
     'bedsand': hexes('#2a2530', '#443b42', '#625452', '#836f62', '#a38c76', '#c1aa8c', '#dbc8a6'),
@@ -274,20 +274,11 @@ class Terrain:
     def water(self, mask, seed=8, deep=40.0):
         """The sea: pale in the shallows, a line of foam where it meets the land, darkening as it
         deepens. Marked so the game can make its lights move (height below zero)."""
-        X, Y = self.xx, self.yy
-        d = ndimage.distance_transform_edt(mask)
-        wob = (fbm(X / 18.0, Y / 9.0, self.seed + seed, 2) - 0.5) * 6
-        t = np.clip((d + wob) / deep, 0, 1)
-        tone = 4.3 - np.round(t * 3.2 * 2) / 2
-        # long low swells
-        swell = np.sin(Y * 0.55 + fbm(X / 26.0, Y / 26.0, self.seed + seed + 1, 2) * 7 + X * 0.05) > 0.86
-        tone = tone + 0.25 * swell                   # (hardly there: the swell the game makes goes over it)
-        self.put(mask, 'water', tone, np.full((self.H, self.W), -1.0))
-        foam = mask & (d + wob * 0.35 < 2.2) & (hash2(X // 2, Y, self.seed + seed + 2) < 0.8)
-        self.rid[foam] = self.ramp('marble'); self.tone[foam] = 4.5
+        import coast
+        land = ndimage.distance_transform_edt(~mask)
+        coast.paint(self, mask, seed, deep)
         # the land beside it is wet
-        wet = ~mask & (ndimage.distance_transform_edt(~mask) < 4.5 + wob * 0.5)
-        self.tone[wet] -= 0.9
+        self.tone[~mask & (land < 4.5 + (fbm(self.xx / 18.0, self.yy / 9.0, self.seed + seed, 2) - 0.5) * 3)] -= 0.9
 
     def seabed(self, mask, seed=20, base=3.5, weed=0.5):
         """The bottom of a harbour with the sea gone from it: wet sand lying in the long ripples the swell
@@ -381,17 +372,46 @@ class Terrain:
         self.tone[star] = np.where((dx + dy) == 0, 4.6, np.where((dx + dy) == 1, 3.6, 2.8))[star]
         self.hgt[star] = 1.1
 
-    def carpet(self, mask, seed=12, ramp='carpet', base=3.4):
-        """A long red carpet: a gold edge, a lattice woven down the middle."""
-        X, Y = self.xx, self.yy
-        d = ndimage.distance_transform_edt(mask)
-        lattice = (((X + Y) % 8) == 0) | (((X - Y) % 8) == 0)
-        tone = base + (hash2(X // 2, Y // 2, self.seed + seed) - 0.5) * 0.5 + 0.9 * lattice
-        self.put(mask, ramp, tone, np.full((self.H, self.W), 1.6))
-        edge = mask & (d <= 2) & (d > 1)
-        self.rid[edge] = self.ramp('gold'); self.tone[edge] = 3.4
-        rim = mask & (d <= 1)
-        self.tone[rim] = base - 1.6
+    def carpet(self, mask, seed=12, ramp='carpet', base=3.0, edge='gold', sign=True):
+        """A carpet: one deep colour, a gold edge, a row of steps along the sides the way the city's walls have them, and one big sign let into it (at both ends of a
+        long one: the eight-pointed star), with small ones between. Nothing woven all over."""
+        ys, xs = np.nonzero(mask)
+        if not len(ys): return
+        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1; w, h = x1 - x0, y1 - y0
+        X, Y = self.xx, self.yy; a, b = X - x0, Y - y0
+        e = np.minimum(np.minimum(a, w - 1 - a), np.minimum(b, h - 1 - b))
+        self.put(mask, ramp, float(base), 1.6)
+        self.put(mask & (e == 0), ramp, base - 1.9, 1.2)
+        g = 2 if min(w, h) >= 20 else 1
+        self.put(mask & (e >= 1) & (e < 1 + g), edge, np.where((a <= 2) | (b <= 2), 3.9, 3.1), 1.8)
+        self.put(mask & (e == 1 + g), ramp, base - 1.3, 1.4)
+        if min(w, h) >= 22:
+            side = np.minimum(a, w - 1 - a) <= np.minimum(b, h - 1 - b)
+            t = np.where(side, b - h // 2, a - w // 2); q = np.abs(np.mod(t + 4, 8) - 4)
+            step = e - (2 + g)
+            corner = (np.minimum(a, w - 1 - a) < 4 + g) & (np.minimum(b, h - 1 - b) < 4 + g)
+            self.put(mask & (step >= 0) & (step <= 2) & (q <= 3 - step) & ~corner, ramp, base - 1.1, 1.5)
+        def star(cx, cy, r):
+            dx, dy = X + 0.5 - cx, Y + 0.5 - cy; d = np.hypot(dx, dy); an = np.arctan2(dy, dx)
+            for off, tone, k in ((math.pi / 8, 2.4, 0.74), (0.0, 3.6, 1.0)):
+                z = np.abs(((an + off) / (2 * math.pi) * 8 + 0.5) % 1.0 - 0.5) * 2
+                on = mask & (d < r * k * (1 - 0.62 * z))
+                self.put(on, edge, tone + 0.8 * (((an + off) / (2 * math.pi) * 8 % 1.0) > 0.5), 1.9)
+            self.put(mask & (d < r * 0.24), ramp, base - 0.6, 1.9); self.put(mask & (d < r * 0.10 + 0.4), edge, 4.4, 2.0)
+        def lozenge(cx, cy, r):
+            d = np.abs(X + 0.5 - cx) + np.abs(Y + 0.5 - cy)
+            self.put(mask & (d < r), edge, 3.2, 1.8); self.put(mask & (d < r - 2), ramp, base - 0.8, 1.7)
+        if sign:
+            cx, cy = x0 + w / 2.0, y0 + h / 2.0; r = min(w, h) / 2.0 - (5 if min(w, h) < 30 else 9)
+            if r >= 4:
+                long_, L = (h >= w * 1.7 or w >= h * 1.7), max(w, h)
+                if not long_: star(cx, cy, min(r, 15))
+                else:
+                    at = lambda k: (cx, y0 + k) if h > w else (x0 + k, cy)
+                    r = min(r, 11); z = r + (7 if min(w, h) < 30 else 11)
+                    star(*at(z), r); star(*at(L - z), r)
+                    n = max(0, int(round((L - 2 * z) / 26.0)) - 1)
+                    for k in range(n): lozenge(*at(z + (L - 2 * z) * (k + 1) / (n + 1.0)), 4.5 if min(w, h) >= 22 else 3.5)
         south = mask & ~np.roll(mask, -1, 0)
         self.shade[np.roll(south, 1, 0) & ~mask] = 0.8
 
@@ -426,7 +446,7 @@ class Terrain:
         nm_[..., :3] = np.clip((n * 0.5 + 0.5) * 255, 0, 255).astype(np.uint8); nm_[..., 3] = 1
         of = lambda names: np.isin(self.rid, [i for i, nm in enumerate(self.names) if nm in names])
         # water (and the foam on it): flat, and marked for the game by a zero in alpha. (A crack in a rock is deep too, and is not the sea)
-        nm_[(self.hgt < -0.5) & of({'water', 'marble'})] = (128, 128, 255, 0)
+        nm_[(self.hgt < -0.5) & of({'water', 'marble', 'sea'})] = (128, 128, 255, 0)
         lit = ((self.shine == 1) & ~of(DULL)) | ((self.shine == 2) & ~of({'carpet'}))
         nm_[lit & (self.hgt >= -0.5), 3] = 2                         # polished stone, marked by a two (what has been laid over it since is not)
         return rgb, nm_

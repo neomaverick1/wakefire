@@ -218,7 +218,7 @@ namespace Wakefire
         {
             var v = PixelView.I;
             var before = v.ambient;
-            skyBefore = before;
+            skyBefore = before; PixelView.Borrow(this);
             foreach (var (k, t) in new[] { (1.25f, 0.06f), (0.7f, 0.05f), (1.05f, 0.07f) })
             {
                 v.ambient = new Color(0.86f, 0.9f, 1.0f) * k;
@@ -226,7 +226,7 @@ namespace Wakefire
                 v.ambient = before;
                 yield return new WaitForSeconds(0.04f);
             }
-            v.ambient = before;
+            v.ambient = before; PixelView.GiveBack(this);
             skyBefore = null;
             yield return new WaitForSeconds(0.25f);
             Sfx.Play("thunder", 0.9f, 0.08f);

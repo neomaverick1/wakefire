@@ -146,6 +146,7 @@ def m_leaves(density=0.22):
         t = np.where((h < density) & ((u + v) % 2 == 0), 0.9, 0.0)
         t = np.where((h > 1 - density * 0.7) & ((u + v) % 2 == 1), -0.9, t)
         return t, None
+    f.leaf = True
     return f
 
 
@@ -165,6 +166,7 @@ def m_clumps(size=5, lift=1.0, drop=1.0):
         t = np.where((b == 0) & (a >= 1), t - drop, t)                              # the hem
         t = np.where((a == s - 1) & (b <= 1), t - drop * 0.8, t)
         return t, None
+    f.leaf = True
     return f
 
 
@@ -237,9 +239,9 @@ RAMPS = {
     'blue':    hexes('#12143a', '#202866', '#303e96', '#4a5ec0', '#6e8adc', '#a0b8f0'),
     'cream':   hexes('#3e3a50', '#6a6478', '#9890a0', '#c4bcbc', '#e6e0d4', '#fbf6e8'),
     'ochre':   hexes('#3a2414', '#684018', '#986222', '#c48a30', '#e4b44c', '#f8dc80'),
-    'green':   hexes('#10241e', '#1a3a2a', '#265434', '#38703c', '#549048', '#7cb05c', '#a8cc7c'),
-    'olive':   hexes('#14242a', '#203a38', '#305446', '#486e54', '#668c64', '#8eaa7e', '#b4c69a'),
-    'cypress': hexes('#0c1c22', '#14302c', '#1e4436', '#2a5a42', '#3c724e', '#58905e'),
+    'green':   hexes('#10241e', '#1b3d28', '#286030', '#3c8238', '#5caa44', '#8ccc56', '#c6ea86'),
+    'olive':   hexes('#14242a', '#213e3a', '#32604a', '#4a8058', '#6ca468', '#9cc684', '#cce4a6'),
+    'cypress': hexes('#0c1c22', '#14302c', '#1e4436', '#2a5a42', '#3f7650', '#62995f', '#92bd7c'),
     'palm':    hexes('#10261c', '#1a3e26', '#2a5a30', '#40783a', '#5e9a48', '#88ba5e'),
     'trunk':   hexes('#1c1218', '#32202a', '#4c3234', '#6a4840', '#8c6650', '#aa8866'),
     'dark':    hexes('#0c0812', '#140e1c', '#1e1626', '#2a2030', '#382c3c'),
@@ -343,6 +345,12 @@ class Model:
     def box(self, x0, y0, z0, x1, y1, z1, mat, top=None, bottom=False):
         """An upright box. mat covers the walls; top (default the same) the lid."""
         top = top or mat
+        if getattr(mat.marks, 'leaf', False):
+            # a clipped hedge: its front, in lobes that run along it (and up the picture, where it runs away from us)
+            w, h = (x1 - x0) * PPU, (z1 - z0) * PPU; n = max(1, int(round(w / 8.0))); deep = (y1 - y0) * PPU
+            for row in range(max(1, int(round(deep / 8.0)))):
+                for i in range(n):
+                    self.__dict__.setdefault('leafy', []).append((x0 * PPU + (i + 0.5) * w / n, -(y0 * PPU + row * 8.0) - z0 * PPU - h * 0.5, w / n * 0.62 + 1.5, h * 0.60, mat, i))
         self.quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), mat)      # south
         self.quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), mat)      # east
         self.quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), mat)      # north
@@ -398,6 +406,9 @@ class Model:
     def blob(self, cx, cy, cz, rx, ry, rz, mat, seed=0, bump=0.0, n=10, rings=6, facet=False):
         """A rounded lump: a canopy clump, a boulder, a sack. bump roughens it; facet keeps the
         flat chips of a rock instead of smoothing them."""
+        if getattr(mat.marks, 'leaf', False) and min(rx, 0.87 * rz + 0.5 * ry) * PPU >= 4.5:          # (not the moss on a wall)
+            # (leaves: the solid is kept for its shadow, and its picture is painted by hand: leafwork.py)
+            self.__dict__.setdefault('leafy', []).append((cx * PPU, -(cy + cz) * PPU, rx * PPU, (0.87 * rz + 0.5 * ry) * PPU, mat, seed))
         th = np.linspace(0, 2 * math.pi, n + 1); ph = np.linspace(-math.pi / 2, math.pi / 2, rings + 1)
         T, PH = np.meshgrid(th, ph)
         d = np.stack([np.cos(PH) * np.cos(T), np.cos(PH) * np.sin(T), np.sin(PH)], -1)
@@ -577,8 +588,13 @@ def draw(model, seed=0, ink=True, sky=True, shadow=True, pad=2):
     T = len(P)
     # the picture plane
     sx = P[..., 0] * PPU; sy = -(P[..., 1] + P[..., 2]) * PPU
-    x_lo, y_lo = math.floor(sx.min()) - pad, math.floor(sy.min()) - pad
-    W = int(math.ceil(sx.max())) - x_lo + pad; H = int(math.ceil(sy.max())) - y_lo + pad
+    lo_x, hi_x, lo_y, hi_y = sx.min(), sx.max(), sy.min(), sy.max()
+    burn = getattr(model, 'fires', None)
+    if burn:                                      # (room for its fires: they are painted by hand, fires.py)
+        import fires
+        q = fires.reach(burn); lo_x, lo_y, hi_x, hi_y = min(lo_x, q[0]), min(lo_y, q[1]), max(hi_x, q[2]), max(hi_y, q[3])
+    x_lo, y_lo = math.floor(lo_x) - pad, math.floor(lo_y) - pad
+    W = int(math.ceil(hi_x)) - x_lo + pad; H = int(math.ceil(hi_y)) - y_lo + pad
     S = np.stack([sx - x_lo, sy - y_lo], -1)
     depth = P[..., 2] - P[..., 1]
     fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); fn /= (np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12)
@@ -715,6 +731,13 @@ def draw(model, seed=0, ink=True, sky=True, shadow=True, pad=2):
     low = flat[flat[:, 2] < 0.08]
     if len(low):
         out.foot = (low[:, 0].min() * PPU, -low[:, 1].max() * PPU, low[:, 0].max() * PPU, -low[:, 1].min() * PPU)
+
+    if burn:
+        fires.lay(out.rgba, out.normal, out.burning, zbuf, on, burn, x_lo, y_lo)
+
+    if getattr(model, 'leafy', None):
+        import leafwork
+        leafwork.head(out, model, np.where(on, mid, -1), seed)
 
     if shadow:
         # the shadow on the ground: every ground pixel the moon cannot see past the model

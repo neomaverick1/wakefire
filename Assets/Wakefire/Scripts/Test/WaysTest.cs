@@ -3,6 +3,8 @@
 //                    still held on the far side. He must come through once and not be walked straight back; he must be able to move
 //                    when he is there; and turned round, he must be able to go back the way he came.
 //                    (-wfPart 2/3, -wfMap <map>; -wfThumb old: as it was, to see that the test sees it)
+//   -wfScene stutter every one of those ways again: walked at and rolled at on a machine that stumbles, a third of a second at every other
+//                    picture; rolled at on one that does not; and walked at behind his shield. He must go through, and never past it.
 //   -wfScene edges   every doorway between two rooms of a floor, both ways: through the middle of it with the game stumbling half way,
 //                    along either side of it on a slant, and turned round in it at once. He must never be left in a wall, outside
 //                    every room, or shut out of a room he backed out of.
@@ -15,7 +17,7 @@ namespace Wakefire
     public static class WaysTest
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() { AutoTest.Scenes["ways"] = Ways; AutoTest.Scenes["edges"] = Edges; }
+        static void Register() { AutoTest.Scenes["ways"] = Ways; AutoTest.Scenes["edges"] = Edges; AutoTest.Scenes["stutter"] = Stutter; }
 
         static readonly string[] Floors = { "crypt", "zig_1", "zig_2", "zig_hi", "zig_3", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3", "prompt", "ashkel_in", "lowtown_in", "harbour_in", "necro_road_in" };
 
@@ -67,8 +69,8 @@ namespace Wakefire
                 foreach (var ex in System.Array.FindAll(Map.Current.data.markers, m => m.kind == "exit"))
                 {
                     for (float s = 0; s < 20f && Game.Busy; s += Time.deltaTime) yield return null;
-                    var dir = ExitTest.WayIn(map, ex, out var inside);
                     Game.I.EnterMap(map);
+                    var dir = ExitTest.WayIn(map, ex, out var inside);      // (which edge a way is on is asked of the map he is on)
                     Fade.Set(0);
                     yield return null;
                     Empty();
@@ -76,6 +78,7 @@ namespace Wakefire
                     bool asleep = ex.who == "@dream" || (Map.Current.HasBed && Player.OverPit(Map.ToWorld(inside.x, inside.y)));
                     Dream.I.Drowsiness = 1; Dream.I.SetInstant(asleep);
                     p.pos = Map.ToWorld(inside.x, inside.y);
+                    if (Rooms.I) Rooms.I.Jump(p.pos);
                     p.SetState(Player.State.Free, "idle");
                     yield return null; yield return null;
                     yield return Settle(15f);
@@ -146,6 +149,85 @@ namespace Wakefire
             Controls.OldThumb = false;
             t.Note($"{n} ways: walked straight back {bounced}, stuck {stuck}, never through {never}; one way only {noBack}");
             t.Note(bounced + stuck + never == 0 ? "WAYS OK" : "WAYS FAILED");
+        }
+
+        // ------------------------------------------------------------------------------------ on a machine that stumbles
+        class Hitch : MonoBehaviour
+        {
+            int n;
+            void Update()
+            {
+                bool now = ++n % 2 == 0;
+                if (AutoTest.Fast) Time.captureFramerate = now ? 3 : 30;      // (the clock says a third of a second has gone by, and nobody has to wait for it)
+                else if (now) System.Threading.Thread.Sleep(300);
+            }
+            void OnDisable() { if (AutoTest.Fast) Time.captureFramerate = 30; }
+        }
+
+        static IEnumerator Stutter(AutoTest t)
+        {
+            DialogueBox.AutoAdvance = 0.05f;
+            ExitTest.OpenAll();
+            int n = 0, never = 0, off = 0;
+            var hitch = new GameObject("Hitch").AddComponent<Hitch>();
+            hitch.enabled = false;
+            foreach (var map in Mine(ExitTest.Maps))
+            {
+                for (float s = 0; s < 20f && Game.Busy; s += Time.deltaTime) yield return null;
+                Game.I.EnterMap(map);
+                foreach (var ex in System.Array.FindAll(Map.Current.data.markers, m => m.kind == "exit"))
+                    foreach (string how in new[] { "walked at, stumbling", "rolled at, stumbling", "rolled at", "walked at behind the shield" })
+                    {
+                        for (float s = 0; s < 20f && Game.Busy; s += Time.deltaTime) yield return null;
+                        bool rolls = how.StartsWith("rolled"), stumbles = how.EndsWith("stumbling"), shield = how.EndsWith("shield");
+                        Game.I.EnterMap(map);
+                        var dir = ExitTest.WayIn(map, ex, out var inside);      // (which edge a way is on is asked of the map he is on)
+                        Fade.Set(0);
+                        yield return null;
+                        Empty();
+                        var p = Player.I;
+                        var from = Map.ToWorld(inside.x, inside.y);
+                        bool asleep = ex.who == "@dream" || (Map.Current.HasBed && Player.OverPit(from));
+                        Dream.I.Drowsiness = 1; Dream.I.SetInstant(asleep);
+                        p.pos = from;
+                        if (Rooms.I) Rooms.I.Jump(from);         // (straight into that room: carried there by the picture's slide he would walk four tiles on, and out of the door)
+                        p.SetState(Player.State.Free, "idle");
+                        yield return null; yield return null;
+                        yield return Settle(15f);
+                        if (asleep && !Dream.I.Dreaming) { Dream.I.Drowsiness = 1; Dream.I.SetInstant(true); }
+                        p.pos = from;
+                        var hole = new Rect(Map.ToWorld(ex.x, ex.y + ex.h), new Vector2(ex.w, ex.h) / 16f);
+                        foreach (var pr in Map.Current.props) if (pr && pr.Kind == "block" && pr.solid != null && pr.solid.r.Overlaps(hole)) pr.solid.enabled = false;
+                        yield return new WaitForSeconds(0.1f);
+                        n++;
+                        p.health.hp = p.health.max;
+                        string what = $"{map} -> {ex.id} ({ex.text}), {how}";
+                        int at = Game.Passed;
+                        bool through = false, outside = false;
+                        var land = Map.Current.bounds;
+                        hitch.enabled = stumbles;
+                        Controls.Fake = dir;
+                        if (rolls) Controls.FakePress = Controls.Roll;
+                        bool had = p.hasShield;
+                        if (shield) { p.hasShield = true; p.StartGuard(); Controls.FakeHold = Controls.Interact; }
+                        for (float s = 0; s < (shield ? 6f : 4f) && !through; s += Time.deltaTime)
+                        {
+                            Empty();             // (the room has only now sent its soldiers in: a blow on the shield would push him past the door)
+                            yield return null;
+                            through = Game.Passed != at;
+                            if (!through && !land.Contains(p.pos)) outside = true;
+                        }
+                        hitch.enabled = false;
+                        Controls.Fake = Vector2.zero; Controls.FakePress = null; Controls.FakeHold = null;
+                        p.hasShield = had;
+                        if (outside) { off++; t.Note($"FAIL {what}: he was off the edge of the map ({(p.pos - from).magnitude:0.0} tiles on)"); }
+                        else if (!through) { never++; t.Note($"FAIL {what}: he never went through ({p.state}, {(p.pos - from).magnitude:0.0} tiles on: from {from.x * 16f:0},{-from.y * 16f:0} to {p.pos.x * 16f:0},{-p.pos.y * 16f:0}, going {dir}, busy {Game.Busy}, on {(Map.Current ? Map.Current.data.name : "no map")}, {p.health.hp} of {p.health.max} left, a story running {Story.I && Story.I.Running})"); }
+                    }
+                t.Note($"ok   {map}: gone through ({n} so far)");
+            }
+            Object.Destroy(hitch.gameObject);
+            t.Note($"{n} times: never through {never}, off the edge of the map {off}");
+            t.Note(never + off == 0 ? "STUTTER OK" : "STUTTER FAILED");
         }
 
         // ------------------------------------------------------------------------------------ between two rooms

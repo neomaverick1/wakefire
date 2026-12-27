@@ -207,7 +207,7 @@ def thorn_tree(m, x, y):
 
 def straw(T, seed=5):
     """The hill is under grass that died standing: grey, yellower where it lay down last, black earth where even that gave up."""
-    wild.meadow(T, T.all(), seed, ramp='sere', base=2.75, thick=0.6, flowers='w', bloom=0.655)
+    wild.meadow(T, T.all(), seed, ramp='sere', base=2.75, thick=0.24, flowers='')
 
 
 def ways(T, road, paths, seed=7):
@@ -216,11 +216,10 @@ def ways(T, road, paths, seed=7):
     T.slabs(road, seed=seed, rows=(12,), wmin=14, wmax=20, ramp='pale', base=4.2, jitter=0.9, whole=False, wear=0.6)
     T.slabs(paths & ~road, seed=seed + 2, rows=(8,), wmin=8, wmax=12, ramp='flag', base=4.3, whole=False, jitter=0.7, wear=0.3)
     hkit.edge_stones(T, road | paths, 'flag', 2.2)
-    # nobody weeds it: something grey has come up between the stones, and more of it along the kerb
+    # nobody weeds it: something grey has come up along the kerb
     ways_ = road | paths
-    wild.tufts(T, ways_, 0.07, seed + 30, ramp='sere', base=2.6)
     edge = T.grow(ways_, 6) & ~T.grow(ways_, -3)
-    wild.tufts(T, edge, 0.42, seed + 31, cw=11, ch=8, ramp='sere', base=2.9)
+    wild.tufts(T, edge & ~ways_, 0.18, seed + 31, cw=11, ch=8, ramp='sere', base=2.9)
 
 
 def yard(T, x0, y0, x1, y1, seed=0):
@@ -555,10 +554,7 @@ def floor(m, W, H, wall_h=48, seed=300, door=True):
 
 def runner(T, x, y, w, h):
     """A runner of red wool with a gold edge, laid for a procession that came once."""
-    mask = T.rect(x, y, w, h)
-    tone = 2.6 + ((T.yy // 2) % 2) * 0.5 + ((T.xx // 3 + T.yy // 2) % 2) * 0.3
-    T.put(mask, 'carpet', tone, np.full(tone.shape, 1.4))
-    T.border(mask, 'gold', 3.0, 2, 1.5)
+    T.carpet(T.rect(x, y, w, h))
 
 
 def walls(m, W, H, wall_h=48, portal=None, steps_to=None, door=True):

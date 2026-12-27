@@ -261,6 +261,8 @@ namespace Wakefire
             float round = state == State.Cutscene && march.sqrMagnitude > 0.01f ? 0.62f : state == State.Free && !Leant ? 0.42f : 0f;
             if (Passing != null) pos += march * dt;                   // (he is being taken through a doorway: the wall it is in is not in his way)
             else pos = Solids.Move(pos, vel * (hooks > 0 ? Holdfast.Drag(hooks) : 1f) * dt, half, this, round);
+            if (Passing == null && Map.Current && (state == State.Free || state == State.Roll || state == State.Attack || state == State.Guard || state == State.Hurt)) pos = Map.Current.Keep(pos);
+            if (state == State.Hurt && Passing == null && Game.Leaves(stepFrom, pos)) { pos = stepFrom; knock = Vector2.zero; }
             Moved = dt > 0.0001f ? (pos - stepFrom) / dt : Vector2.zero;
             if (Passing == null) CheckGround();
             if (anim.model)
@@ -441,7 +443,7 @@ namespace Wakefire
             Sfx.Play(what == "anchor" ? "anchor_cast" : "wheel_throw", 0.8f, 0.04f);
         }
 
-        void StartGuard()
+        public void StartGuard()
         {
             state = State.Guard;
             stateClock = 0;

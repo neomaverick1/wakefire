@@ -33,7 +33,13 @@ namespace Wakefire
         public RectTransform pixelRoot;
         public Canvas display;
         public RectTransform touchRoot;
-        public Color ambient = new Color(0.80f, 0.82f, 0.97f);
+        public Color ambient = new Color(0.92f, 0.93f, 1.03f);
+        // ---- who has the light of the place for a moment (a Snuffer coming down on it, a treasure held up, lightning). The sky keeps its hands
+        // off it as long as somebody has, and takes it back by itself when nobody has: what was borrowed at dusk is not given back at dusk's colour.
+        static readonly System.Collections.Generic.HashSet<Component> borrowers = new System.Collections.Generic.HashSet<Component>();
+        public static void Borrow(Component who) { if (who) borrowers.Add(who); }
+        public static void GiveBack(Component who) { borrowers.Remove(who); }
+        public static bool Lent { get { if (borrowers.Count > 0) borrowers.RemoveWhere(b => !b); return borrowers.Count > 0; } }
         public float nightStrength = 1f;
 
         public Transform target;

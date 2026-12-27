@@ -123,7 +123,7 @@ namespace Wakefire
             Check("and the crypt has something to say about its lamps", Story.I.Running);
             yield return Scene();
             Check($"the crypt has rooms ({(Rooms.I ? Rooms.I.all.Count : 0)}), he is on the stair ({Rooms.I?.current?.id}), and it is dim (light {PixelView.I.ambient.r:0.00})",
-                Rooms.I && Rooms.I.all.Count == 8 && Rooms.I.current.id == "stair" && PixelView.I.ambient.r < 0.5f);
+                Rooms.I && Rooms.I.all.Count == 8 && Rooms.I.current.id == "stair" && PixelView.I.ambient.r < 0.7f);
             Check($"its music is its own ({Map.Current.data.music})", Map.Current.data.music == "crypt" && Resources.Load<AudioClip>("Music/crypt") && Resources.Load<AudioClip>("Music/crypt_dream"));
             yield return t.Shot("n05-stair", 0.3f);
             yield return Pack(t, "n05a-pack-empty", Pause.ItemPage);

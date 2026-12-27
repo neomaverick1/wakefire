@@ -42,6 +42,8 @@ In chapter three he has blown the Horn, and it was not the god that it woke. The
 | Each of the seven great fights has a way in, and a tune of its own. This one starts with somebody drumming his fingers | The Sleepless King. Four hundred years, and only his eyes go round the room |
 | ![Four walls](docs/screens/106-four-walls.png) | ![On the ladder](docs/screens/107-on-the-ladder.png) |
 | You look down into a room now: it has all four of its walls, with posts in the corners and a rim on top, and a doorway is cut right through one, with a lintel he goes in under | Hand over hand, on the rungs that are drawn. The light hangs at his belt and so does the blade, and his cape goes through it, out of the way of his feet |
+| ![The Hill of Sleepers](docs/screens/108-the-hill-of-sleepers.png) | ![The High Halls](docs/screens/109-the-high-halls.png) |
+| Grass the colour of slate and lavender, and everything the dead were proud of standing out against it: green bronze, pale stone, a little gold | Fired tiles, and a small blue one wherever four of them meet. The two at the foot of the steps are bronze, and have orders to stand quite still until somebody comes in whom they do not know |
 | ![The King's Sky](docs/screens/98-the-kings-sky.png) | ![The West Light](docs/screens/99-the-west-light.png) |
 | He could not sleep, so he had the night let into a floor where he could look at it lying down. A star that is pushed goes on until something catches it. This one is called the Bed | The moon comes down on one side of the wall, the sun hangs on the other, and somebody has left two mirrors |
 | ![The Hall of Lamps](docs/screens/100-the-hall-of-lamps.png) | ![The pack](docs/screens/101-the-pack.png) |

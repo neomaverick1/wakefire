@@ -200,6 +200,7 @@ def _fringe(m, length, h, seed, depth=0.3, gr='green', tone=3.0, every=0.42, lon
     """Grass over the top of something, hanging down its front in tongues."""
     r = rnd(seed + 77)
     g = [M(gr, tone, m_clumps(4), soft=True), M(gr, tone + 0.5, m_clumps(4), soft=True)]
+    for q in g: q.marks.leaf = False                       # (grass, and not a bush: leafwork.py leaves it be)
     x = 0.0
     while x < length:
         w = float(r.uniform(0.7, 1.5)) * every
@@ -213,13 +214,13 @@ def _fringe(m, length, h, seed, depth=0.3, gr='green', tone=3.0, every=0.42, lon
 def fieldwall(length, h=1.15, seed=0, grass=True, tone=3.7, ramp='stone', growth=0.5):
     """A terrace wall of field stones, running east from the origin."""
     r = rnd(seed); m = Model()
-    st = M(ramp, tone, m_fieldstone(9, 6, seed % 97)); cap = M(ramp, tone, m_mottle(6, 0.5))
+    st = M(ramp, tone, m_fieldstone(12, 10, seed % 97)); cap = M(ramp, tone, m_mottle(6, 0.5))
     m.part(); m.box(0, 0, 0, length, 0.3, h - 0.12, st, top=cap)
     # the foot course, bigger, a finger further out
     x = 0.0
     while x < length:
         w = float(r.uniform(0.7, 1.5)); hh = float(r.uniform(0.2, 0.34))
-        m.part(); m.box(x + 0.02, -float(r.uniform(0.05, 0.12)), 0, min(length, x + w), 0.05, hh, M(ramp, tone - 0.3 + float(r.uniform(-0.3, 0.3)), m_fieldstone(11, 7, int(x * 5))), top=cap)
+        m.part(); m.box(x + 0.02, -float(r.uniform(0.05, 0.12)), 0, min(length, x + w), 0.05, hh, M(ramp, tone - 0.3 + float(r.uniform(-0.3, 0.3)), m_fieldstone(13, 9, int(x * 5))), top=cap)
         x += w
     # flat ones along the top, not quite level and not quite in line
     x = 0.0
@@ -443,6 +444,17 @@ def mist_sprites(res):
         a[(X < 3) | (X >= W - 3) | (Y < 1) | (Y >= H - 1)] = 0
         out = np.zeros((H, W, 4), np.uint8); out[..., :3] = 255; out[..., 3] = a
         Image.fromarray(out).save(f"{res}/Objects/mist_{k}.png")
+
+
+# (since 3.1.8 the grass and the ways are ground3.py's: flat colours, and edges made of blades)
+def meadow(T, mask, seed=1, ramp='lawn', base=3.0, thick=0.5, flowers='wy', bloom=0.60):
+    import ground3
+    ground3.meadow(T, mask, seed, ramp, base, thick, flowers)
+
+
+def track(T, mask, seed=3, ramp='dust', base=3.55, edge='earth', eat=6.0, stones=0.5):
+    import ground3
+    return ground3.track(T, mask, seed, ramp, base, edge, eat, stones)
 
 
 def preview(out):

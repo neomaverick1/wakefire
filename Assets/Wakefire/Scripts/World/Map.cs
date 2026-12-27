@@ -21,6 +21,8 @@ namespace Wakefire
         public MapJson data;
         public readonly List<Prop> props = new List<Prop>();
         public Rect bounds;
+        /// <summary>The nearest spot to this one that is on the map: nobody walks, rolls or is knocked off the edge of the country.</summary>
+        public Vector2 Keep(Vector2 p) => new Vector2(Mathf.Clamp(p.x, bounds.xMin + 0.06f, bounds.xMax - 0.06f), Mathf.Clamp(p.y, bounds.yMin + 0.06f, bounds.yMax - 0.06f));
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         static Material spriteMat, lightMat;
         static Mesh quad;

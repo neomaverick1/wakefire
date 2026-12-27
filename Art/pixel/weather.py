@@ -17,13 +17,14 @@ from PIL import Image
 from scipy import ndimage
 from forge import hash2, fbm, hexes
 from ground import RAMPS
+import ground3, coast, sand as _sand            # (their colours are in RAMPS once they are here)
 from mapkit import RES
 
 OPEN = ('ashkel', 'lowtown', 'cliffs', 'terraces', 'temple_yard', 'necro_road', 'necropolis', 'zig_3', 'harbour')
 SNOW = hexes('#2f3c62', '#475a86', '#677ca6', '#8b9ec2', '#b0c0dc', '#d4e0f1', '#f5f9ff')
 ICE = hexes('#0f1f40', '#1b3560', '#2b5080', '#41719f', '#6697bd', '#98c1da', '#d3ebf6')
-SOFT = {'lawn', 'grass', 'dry', 'moss', 'sere', 'ash', 'straw', 'earth', 'dust', 'soil', 'sand', 'flower_w', 'flower_y', 'flower_r', 'basalt'}
-GREEN = {'lawn', 'grass', 'dry', 'moss', 'sere', 'straw'}
+SOFT = {'lawn', 'grass', 'dry', 'moss', 'sere', 'ash', 'straw', 'earth', 'dust', 'soil', 'sand', 'flower_w', 'flower_y', 'flower_r', 'basalt', 'mead', 'sern', 'beach'}
+GREEN = {'lawn', 'grass', 'dry', 'moss', 'sere', 'straw', 'mead', 'sern'}
 WAYS = {'earth', 'dust'}
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
@@ -217,7 +218,7 @@ def wet(name, seed=None):
     lum = (g @ np.array([0.30, 0.59, 0.11])) / 255.0; low = lum - ndimage.uniform_filter(lum, 7)
     dW = ndimage.distance_transform_edt(~(wall | feet))
     # hollows: long shallow ones on the paving, rounder ones trodden into the paths, a few in the grass
-    sand = is_({'sand', 'ash', 'sere', 'straw'})
+    sand = is_({'sand', 'ash', 'sere', 'straw', 'beach', 'sern'})
     f = 0.70 * fbm(X / 44, Y / 20, seed, 1) + 0.30 * fbm(X / 17, Y / 8, seed + 1, 1)
     ok = ~water & ~face & ~pit & (dW > 2.2) & (ndimage.distance_transform_edt(~face) > 3.5)      # (nor on the treads of a stair)
     need = np.full((H, W), 9.0)

@@ -72,10 +72,16 @@ namespace Wakefire
             var p = Player.I;
             var m = Map.Current;
             Vector2 was = seenAt;
+            // (the step he took from there to here may have been the last frame's, and that may have been the long one: a stutter once carried him
+            // clean through a gate and out of the country, because it was measured by the short frame after it)
+            float step = Mathf.Max(Time.deltaTime, seenFor);
+            seenFor = Time.deltaTime;
             if (p) seenAt = p.pos;
             if (!p || !m || Busy) return;
             if (p.state == Player.State.Dead) { StartCoroutine(Respawn()); return; }
-            if (p.state != Player.State.Free) return;
+            // (a way out is a way out however he comes at it: head over heels, behind his shield, or with the blade out. Only a ladder or a hole wants him on his feet)
+            bool free = p.state == Player.State.Free, rolls = p.state == Player.State.Roll;
+            if (!free && !rolls && p.state != Player.State.Guard && p.state != Player.State.Attack) return;
             // nothing may leave him walking about in the dark: if the screen is still black with nobody holding it so
             // (no scene playing, no title up, no way through a door), the game lifts it itself
             if (Fade.Amount > 0.98f && Title.I == null && !(Story.I && Story.I.Running))
@@ -89,11 +95,11 @@ namespace Wakefire
             {
                 // a way out to another place; or a way that comes out somewhere else in this one (a burrow, a ladder)
                 bool warp = mk.kind == "warp";
-                if (mk.kind != "exit" && !warp) continue;
+                if (mk.kind != "exit" && !(warp && free)) continue;
                 if (!Map.Wanted(mk.need)) continue;                  // (a way that the story has opened, or shut)
                 var a = Map.ToWorld(mk.x, mk.y + mk.h);
                 var r = new Rect(a.x, a.y, mk.w / 16f, mk.h / 16f);
-                if (!r.Contains(p.pos) && !Swept(r, was, p.pos)) continue;
+                if (!r.Contains(p.pos) && !Swept(r, was, p.pos, step * (rolls ? 1.6f : 1f))) continue;
                 inside = true;
                 if (!exitArmed) continue;
                 if (!string.IsNullOrEmpty(mk.who) && !ExitOpen(mk.who, p.pos)) continue;
@@ -106,6 +112,7 @@ namespace Wakefire
         }
 
         Vector2 seenAt;
+        float seenFor;
 
         /// <summary>What a way out waits for: a flag of the story; or "@dream", a way that is only there for a man with his
         /// eyes shut (down a drain to the bottom of a sea that a dreamer does not have).</summary>
@@ -113,13 +120,27 @@ namespace Wakefire
 
         /// <summary>Did he pass through this on his way from there to here? (One frame's walk: anything longer was
         /// not a walk, and counts for nothing.)</summary>
-        static bool Swept(Rect r, Vector2 a, Vector2 b)
+        static bool Swept(Rect r, Vector2 a, Vector2 b, float dt)
         {
             float d = Vector2.Distance(a, b);
             // (a frame that took a third of a second is a long step, and still a step: he was once walked clean through a stair)
-            if (d < 0.02f || d > Mathf.Max(1.2f, 7f * Time.deltaTime)) return false;
+            if (d < 0.02f || d > Mathf.Max(1.2f, 7f * dt)) return false;
             int n = Mathf.CeilToInt(d / 0.08f);
             for (int i = 1; i < n; i++) if (r.Contains(Vector2.Lerp(a, b, i / (float)n))) return true;
+            return false;
+        }
+
+        /// <summary>Would this step take him through a way out of here? (Somebody who is knocked over is not knocked out of the house.)</summary>
+        public static bool Leaves(Vector2 a, Vector2 b)
+        {
+            if (!Map.Current) return false;
+            foreach (var mk in Map.Current.data.markers)
+            {
+                if (mk.kind != "exit" || !Map.Wanted(mk.need)) continue;
+                var c = Map.ToWorld(mk.x, mk.y + mk.h);
+                var r = new Rect(c.x, c.y, mk.w / 16f, mk.h / 16f);
+                if (!r.Contains(a) && (r.Contains(b) || Swept(r, a, b, 1f))) return true;
+            }
             return false;
         }
 

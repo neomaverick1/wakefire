@@ -226,16 +226,16 @@ def field_temple(P, m, seed, wide):
     near = np.minimum(a, s - 1 - a) + np.minimum(b, s - 1 - b)         # how far from the nearest crossing of the grid
     cx, cy = (X + s // 2) // s, (Y + s // 2) // s                        # which crossing that is
     dot = near <= 5
-    tone = 3.5 + (P.rnd(ix, iy, seed) - 0.5) * 0.9 + (fbm(ix / 2.4, iy / 2.4, seed + 2, 1) - 0.5) * 1.1      # (a tile is one colour from edge to edge)
+    tone = np.where(P.rnd(ix, iy, seed) > 0.72, 3.0, 4.0)                 # (a tile is one colour from edge to edge, and one of two)
     P.put(m, 'tile', tone, 1.0)
     edge = ((a == s - 1) | (b == s - 1)) & ~dot
-    P.put(m & edge, 'tile', 1.5, 0.0)
-    P.put(m & (near == 6), 'tile', 1.5, 0.0)
-    P.put(m & dot, 'lapis', 2.6 + (P.rnd(cx, cy, seed + 4) - 0.5) * 1.3, 1.1)
+    P.put(m & edge, 'tile', 2.0, 0.0)
+    P.put(m & (near == 6), 'tile', 2.0, 0.0)
+    P.put(m & dot, 'lapis', np.where(near <= 1, 4.0, 3.0), 1.1)
     gold = dot & (near <= 1) & (np.mod(cx + cy, 3) == 0)
     P.put(m & gold, 'gold', 3.2, 1.4)
     # the polish on it: the corner of a tile that has the light
-    P.add(m & ~dot & ~edge & (near > 6) & (a + b < 11) & (a + b > 7) & (P.rnd(ix, iy, seed + 8) > 0.45), 0.7)
+    P.add(m & ~dot & ~edge & (near > 6) & (a + b < 11) & (a + b > 7), 1.0)
 
 
 def field_tomb(P, m, seed, wide):
@@ -245,20 +245,16 @@ def field_tomb(P, m, seed, wide):
     h, w = 20, 32
     row = Y // h; xx = X + (row % 2) * (w // 2); col = xx // w
     a, b = np.mod(xx, w), np.mod(Y, h)
-    tone = 3.05 + (P.rnd(col, row, seed) - 0.5) * 1.0 + (fbm(col / 1.9, row / 2.1, seed + 2, 1) - 0.5) * 1.1      # (a slab is one colour from edge to edge)
+    tone = np.where(P.rnd(col, row, seed) > 0.70, 4.0, 3.0)               # (a slab is one colour from edge to edge, and one of two)
     P.put(m, 'basalt', tone, 1.0)
-    # the shine that is left on it: a soft streak across the middle of a slab
-    shine = (np.abs(b - 6 - (a - w / 2) * 0.12) < 1.4) & (np.abs(a - w / 2) < 9) & (P.rnd(col, row, seed + 5) > 0.55)
-    P.add(m & shine, 0.8)
-    P.put(m & ((a == w - 1) | (b == h - 1)), 'basalt', 1.1, 0.0)
+    P.put(m & (b == 0), 'basalt', tone + 1.0, 1.0)                          # (the light along its near edge)
+    P.put(m & ((a == w - 1) | (b == h - 1)), 'basalt', 1.9, 0.0)
     if wide:
-        sx, sy = X // 18, Y // 18
-        r1, r2, r3 = P.rnd(sx, sy, seed + 11), P.rnd(sx, sy, seed + 12), P.rnd(sx, sy, seed + 13)
-        dx = np.abs(np.mod(X, 18) - (4 + np.floor(r2 * 10))); dy = np.abs(np.mod(Y, 18) - (4 + np.floor(r3 * 10)))
-        on = r1 < 0.34
-        reach = np.where(r1 < 0.05, 2, np.where(r1 < 0.15, 1, 0))
-        star = on & (((dx == 0) & (dy <= reach)) | ((dy == 0) & (dx <= reach)))
-        P.put(m & star, 'gold', np.where(dx + dy == 0, 3.6, 2.4), 1.3)
+        # the night, in the middle of every fifth slab, a knight's move from one to the next: a lozenge of lapis in a bronze edge, and in it one star
+        on = np.mod(col + 2 * row, 5) == 0
+        q = np.abs(a - (w // 2 - 1)) + np.abs(b - (h // 2 - 1))
+        P.put(m & on & (q == 7), 'basalt', 1.6, 0.2); P.put(m & on & (q == 6), 'gold', np.where(b < h // 2 - 1, 2.4, 1.4), 1.3)
+        P.put(m & on & (q <= 5), 'lapis', np.where(q <= 3, 2.4, 1.6), 1.2); P.put(m & on & (q <= 1), 'gold', np.where(q == 0, 4.6, 3.0), 1.4)
 
 
 def field_crypt(P, m, seed, wide):
@@ -271,31 +267,28 @@ def field_crypt(P, m, seed, wide):
     b = (Y - P.y0 + 5) - top
     w = 18 + (P.rnd(ri, 3, seed) * 10).astype(int)
     xx = X + (P.rnd(ri, 5, seed) * 30).astype(int); col = xx // w; a = np.mod(xx, w)
-    tone = 3.05 + (P.rnd(col, ri, seed + 1) - 0.5) * 1.7 + (fbm(col / 1.8, ri / 2.0, seed + 2, 1) - 0.5) * 1.1
-    tilt = (P.rnd(col, ri, seed + 3) - 0.5) * 1.5
+    tone = np.where(P.rnd(col, ri, seed + 1) > 0.74, 4.0, np.where(P.rnd(col, ri, seed + 1) < 0.16, 2.2, 3.1))
+    tilt = 0.0
     P.put(m, 'flag', tone + tilt * (a / w - 0.5), 1.0 + (P.rnd(col, ri, seed + 4) - 0.5) * 0.7)
     j = (a == w - 1) | (b == h - 1)
-    P.put(m & j, 'flag', 1.1, 0.0)
-    moss = j & (P.noise(15.0, 15.0, seed + 6) > 0.57)
+    P.put(m & j, 'flag', 1.4, 0.0)
+    P.add(m & ~j & ((a == 0) | (b == 0)), 0.9)                              # (each has the light along its near edge)
+    moss = j & (P.noise(15.0, 15.0, seed + 6) > 0.66)
     P.put(m & moss, 'moss', 2.4, 0.3)
-    creep = (np.minimum(a, w - 1 - a) + np.minimum(b, h - 1 - b) < 4) & (P.noise(11.0, 11.0, seed + 7) > 0.63) & (P.rnd(X, Y, seed + 8) > 0.35)
+    creep = (np.minimum(a, w - 1 - a) + np.minimum(b, h - 1 - b) < 4) & (P.noise(11.0, 11.0, seed + 7) > 0.74)
     P.put(m & creep, 'moss', 2.9 + (P.rnd(X, Y, seed + 9) > 0.7), 0.6)
 
 
 def field_barrow(P, m, seed, wide):
-    """Brick laid in a herringbone by two crews of masons, one to each general, who did not speak; and the earth the hill is
-    made of coming up through it wherever nobody has walked."""
+    """Brick laid in a herringbone by two crews of masons, one to each general, who did not speak."""
     X, Y = P.X, P.Y
-    s = 4
+    s = 5
     k = np.mod(X // s + Y // s, 4); lying = k < 2
     col = np.where(lying, (X // s - Y // s) // 2 * 7 + Y // s, (X // s - Y // s) // 2 * 13 + X // s)
     j = np.where(lying, (Y % s == s - 1) | ((X // s + Y // s) % 2 == 1) & (X % s == s - 1), (X % s == s - 1) | ((X // s + Y // s) % 2 == 1) & (Y % s == s - 1))
-    tone = 3.4 + (P.rnd(col, lying.astype(int), seed) - 0.5) * 1.3
+    tone = np.where(P.rnd(col, lying.astype(int), seed) > 0.80, 4.0, 3.2)
     P.put(m, 'tile', tone, 1.0)
-    P.put(m & j, 'tile', 1.4, 0.0)
-    up = P.noise(20.0, 17.0, seed + 5) + (P.noise(5.0, 4.0, seed + 6) - 0.5) * 0.16
-    lost = (P.rnd(col, lying.astype(int), seed + 7) > 0.35) & (up > 0.885)          # it takes them brick by brick, and has not got far
-    P.put(m & ((up > 0.93) | lost), 'soil', 2.3 + (P.noise(3.0, 3.0, seed + 8) - 0.5) * 1.6, 0.4)
+    P.put(m & j, 'tile', 2.0, 0.0)
 
 
 POLISHED = ('tomb', 'temple')           # (the king's black stone and the god's fired tiles; nobody ever polished a crypt)
@@ -442,9 +435,13 @@ def mat(F, rm, x, y, w, h, ramp='carpet', edge='gold', seed=1, fringe=True, weav
         t = t + 0.9 * (np.mod(b, 8) < 2)
     elif weave == 'zigzag':
         t = t + 1.0 * (np.mod(b + np.abs(np.mod(a, 12) - 6), 8) < 2)
-    P.put(on, ramp, t, 1.5)
-    P.put(on & (e == 0), ramp, 1.4, 1.2)
-    P.put(on & (e >= 2) & (e <= 3), edge, 3.0 + 0.5 * (np.mod(a + b, 4) < 2), 1.7)
+    if weave == 'lattice':
+        # (the good ones: one colour and one big sign, ground.carpet)
+        F.T.carpet(F.T.rect(rm.ox + x, rm.oy + y, w, h), seed=seed, ramp=ramp, edge=edge)
+    else:
+        P.put(on, ramp, t, 1.5)
+        P.put(on & (e == 0), ramp, 1.4, 1.2)
+        P.put(on & (e >= 2) & (e <= 3), edge, 3.0 + 0.5 * (np.mod(a + b, 4) < 2), 1.7)
     if fringe:
         fr = (P.rect(rm.ox + x - 3, rm.oy + y, rm.ox + x, rm.oy + y + h) | P.rect(rm.ox + x + w, rm.oy + y, rm.ox + x + w + 3, rm.oy + y + h)) if w >= h else \
              (P.rect(rm.ox + x, rm.oy + y - 3, rm.ox + x + w, rm.oy + y) | P.rect(rm.ox + x, rm.oy + y + h, rm.ox + x + w, rm.oy + y + h + 3))

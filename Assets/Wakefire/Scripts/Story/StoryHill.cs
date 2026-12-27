@@ -913,6 +913,7 @@ namespace Wakefire
             var v = PixelView.I;
             var night = v.ambient;
             var day = new Color(1.25f, 1.02f, 0.72f);
+            PixelView.Borrow(this);
             Sfx.Play("dawn_swell", 1f, 0f);
             Music.Play("dawn");
             v.Shake(1, 2.5f);
@@ -924,7 +925,7 @@ namespace Wakefire
             yield return Say("Ninhal", "...Ten more minutes.", "god");
             Sfx.Play("god_rumble");
             for (float t = 0; t < 1f; t += Time.deltaTime / 2.2f) { v.ambient = Color.Lerp(day, night, Mathf.SmoothStep(0, 1, t)); yield return null; }
-            v.ambient = night;
+            v.ambient = night; PixelView.GiveBack(this);
             Destroy(held);
             p.SetState(Player.State.Cutscene, "idle");
             yield return CamBack(1.0f);

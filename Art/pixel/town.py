@@ -477,16 +477,9 @@ def sign():
     return m
 
 
-def flame(m, x, y, z, s=1.0, frame=0, seed=0, tongues=5):
-    """A fire: tongues of flame leaning together, gold at the root and red at the tips, different every frame."""
-    fire = Mat(RAMPS['glow'], 3.3, m_fire(z, 0.66 * s), glow=True)
-    m.part()
-    spots = ((-0.14, 0.34, 0.11), (0.0, 0.62, 0.15), (0.14, 0.4, 0.11), (-0.06, 0.48, 0.12), (0.08, 0.5, 0.12))[:tongues]
-    for i, (dx, hh, rr) in enumerate(spots):
-        k = hash2(frame * 3 + i, seed, 11)
-        h2 = hh * s * (0.8 + 0.45 * k); lean = (hash2(frame, i + seed, 5) - 0.5) * 0.16 * s - dx * 0.25
-        m.limb([(x + dx * s, y, z - 0.04), (x + dx * s + lean * 0.4, y, z + h2 * 0.45), (x + dx * s + lean, y, z + h2)],
-               [rr * s, rr * s * 0.78, 0.012], fire, n=6, cap=False)
+def flame(m, x, y, z, s=1.0, frame=0, seed=0, tongues=5, cold=False):
+    """A fire: tongues nested in one another, white at the root and red at the tips, different every frame. (Painted by hand over the picture: fires.py.)"""
+    m.__dict__.setdefault('fires', []).append((tuple(m._put((x, y, z - 0.04))), s, frame, seed, tongues, cold))
 
 
 def brazier(lit=False, frame=0):
@@ -528,13 +521,31 @@ def wall_torch(frame=0, z=2.8):
     return m
 
 
-def banner(frame=0, h=1.75, w=0.62):
+# the signs the city weaves into its cloths: one to a cloth, as big as the cloth will take
+SIGNS = {
+    'moons': ('.....#.....', '.#...#...#.', '..#..#..#..', '...#####...', '...##.##...', '####...####', '...##.##...', '...#####...', '..#..#..#..', '.#...#...#.', '.....#.....',
+              '...........', '##.......##', '###.....###', '.####.####.', '..#######..', '....###....'),
+    'bull': ('#...........#', '##.........##', '##.........##', '###.......###', '.###.....###.', '..#########..', '.###########.', '##.#######.##', '...#.###.#...', '...#######...', '....#####....', '....#####....', '....#.#.#....', '.....###.....'),
+    'eye': ('..#..#.#..#..', '..#..#.#..#..', '.............', '....#####....', '..###...###..', '.##..###..##.', '##..#####..##', '##..#####..##', '.##..###..##.', '..###...###..', '....#####....', '.............', '..#..#.#..#..', '..#..#.#..#..'),
+    'sun': ('.....#.....', '.#...#...#.', '..#.....#..', '....###....', '...#####...', '##.#####.##', '...#####...', '....###....', '..#.....#..', '.#...#...#.', '.....#.....'),
+}
+
+
+def m_sign(name, cx, cz, edge=None, fold=0.0):
+    """One sign in a second colour, its middle at (cx, cz) on the cloth, and a line of the same down either side."""
+    rows = SIGNS[name]; h, w = len(rows), len(rows[0]); B = np.array([[c == '#' for c in r] for r in rows])
+    def f(u, v, P, seed):
+        X = np.floor(P[..., 0] * 16 - cx * 16 + w / 2.0 + 0.01).astype(int); Z = np.floor((cz - 0.1 - P[..., 1] - P[..., 2]) * 16 + h / 2.0 + 0.01).astype(int)          # (row by row as it is seen)
+        on = (X >= 0) & (X < w) & (Z >= 0) & (Z < h); hit = np.zeros(X.shape, bool); hit[on] = B[Z[on], X[on]]
+        if edge: hit |= np.abs(np.abs(P[..., 0] * 16) - edge) < 0.6
+        return np.where(hit, 0.6, 0.0), hit
+    return f
+
+
+def banner(frame=0, h=1.75, w=0.75):
     """A red banner with a gold sun, hung from a bracket on a wall and moving in the night wind."""
     m = Model(); mt = MT
-    def sun(u, v, P, seed):
-        r2 = (u - np.round(u.min() + (u.max() - u.min()) / 2)) ** 2 + (v - (v.max() - 9)) ** 2
-        return np.where(r2 <= 5, 0.6, 0.0), r2 <= 5
-    cl = M('red', 4.5, sun, ramp2='gold', soft=True)
+    cl = M('red', 3.7, m_sign('sun', 0.0, 2.1 - 0.62), ramp2='gold', soft=True)
     rows, cols = 8, 4
     g = np.zeros((rows, cols, 3))
     for i in range(rows):
@@ -1252,6 +1263,29 @@ def offering_table(seed=0, food=True):
         m.part(); m.turned(-0.36, 0.34, [(0.08, 0.42), (0.17, 0.5), (0.16, 0.52)], M('clay', 4.4), n=9, cap=M('fig', 2.6, m_mottle(2, 0.8)))
         m.part(); m.turned(0.3, 0.38, [(0.07, 0.42), (0.13, 0.48), (0.12, 0.5)], M('clay', 4.2), n=9, cap=M('straw', 4.2, m_mottle(2, 0.8)))
         m.part(); m.turned(0.02, 0.26, [(0.05, 0.42), (0.1, 0.5), (0.08, 0.62), (0.05, 0.66)], M('brick', 4.3), n=8, cap=M('dark', 1.8))
+    return m
+
+
+def niche_lamp(frame=0, cold=False, stone='sandstone', base=4.7, gold=False):
+    """A lamp in a wall: an opening as tall as a forearm, arched, with a frame of dressed stone round it and a sill, and in it a bowl with a fire
+    burning. (How a room gets its light when nobody is to fall over it.)"""
+    m = Model()
+    st, st2 = M(stone, base), M(stone, base - 0.9)
+    z0, z1, w, t = 1.02, 1.98, 0.29, 0.13
+    n = 9; arch = [(w * math.cos(math.pi * k / (n - 1)), z1 - w + w * math.sin(math.pi * k / (n - 1))) for k in range(n)]
+    # the back of it, sooty at the top and lit by its own fire lower down
+    m.part(); m.face([(w, z0)] + arch + [(-w, z0)], -0.012, M('dark', 1.6)); m.face([(w * 0.86, z0)] + [(x * 0.86, z0 + (z - z0) * 0.72) for x, z in arch] + [(-w * 0.86, z0)], -0.02, M('ghost' if cold else 'brick', 2.2 if cold else 3.4))
+    # its frame: two posts, and the stones of the arch, every other one the lighter
+    for sgn in (-1, 1): m.part(); m.box(min(sgn * w, sgn * (w + t)), -0.09, z0, max(sgn * w, sgn * (w + t)), 0, z1 - w, st)
+    r1, r2, cz = w, w + t, z1 - w
+    for k in range(5):
+        a, b = math.pi * k / 5, math.pi * (k + 1) / 5; key = k == 2; out = r2 + (0.05 if key else 0)
+        m.part(); m.quad((r1 * math.cos(a), -0.09, cz + r1 * math.sin(a)), (out * math.cos(a), -0.09, cz + out * math.sin(a)), (out * math.cos(b), -0.09, cz + out * math.sin(b)), (r1 * math.cos(b), -0.09, cz + r1 * math.sin(b)),
+                         (M('gold', 4.0, gloss=0.03) if gold else M(stone, base + 0.5)) if key else st if k % 2 else st2, two=True)
+    # the sill it stands on, and the bowl
+    m.part(); m.box(-w - t - 0.06, -0.24, z0 - 0.13, w + t + 0.06, 0, z0, M(stone, base - 0.3), top=M(stone, base + 0.5))
+    m.part(); m.turned(0, -0.11, [(0.07, z0), (0.15, z0 + 0.07), (0.17, z0 + 0.16)], M('bronze', 4.0, gloss=0.03), n=9, cap=M('dark', 2.0))
+    flame(m, 0, -0.12, z0 + 0.14, 0.72, frame, seed=11, tongues=3, cold=cold)
     return m
 
 

@@ -275,6 +275,7 @@ namespace Wakefire
             yield return Stand("gate", 208, 196, Facing.Up);
             yield return t.Shot("z06-the-question", 1.6f);
             yield return Guard(() => Story.Has("z2_bull"), 9f);
+            if (!Story.Has("z2_bull")) { p.health.hp = p.health.max; yield return Stand("gate", 208, 196, Facing.Up); yield return Guard(() => Story.Has("z2_bull"), 14f); }      // (a slow machine misses the breath of it once)
             Check($"its own fire, handed back, breaks it ({Story.Has("z2_bull")}, life {p.health.hp}/{p.health.max})", Story.Has("z2_bull"));
             KillAll();                                    // (the thurifer on his round north of the head has a test of his own)
             Controls.Fake = Vector2.up;

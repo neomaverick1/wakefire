@@ -11,6 +11,8 @@ import kit
 import hkit
 import shore
 import wild
+import coast
+import sand
 from mapkit import MapBuilder
 
 TW, TH = 56, 36
@@ -44,7 +46,7 @@ def masks():
                 if x0 - 12 <= x <= x1 + 12 and y0 - 12 <= y <= y1 + 12:
                     bridge[r, c] = True
     water &= ~dock
-    return water, dock, bridge & water
+    return water, dock, bridge
 
 
 def boxes(m, mask, layer):
@@ -76,14 +78,15 @@ def build():
     hkit.bed(T, 300, 44, 60, 22, seed=3); hkit.bed(T, 300, 74, 60, 22, seed=4)
     # the rocky rim where the clifftop ends above the sea: the grass gives out in pieces, and what is left is stone
     rim = T.ragged(T.rect(500, 96, 64, 322), 13, 17, seed=4) | T.rect(520, 96, 40, 318)
-    T.rock(rim, seed=5)
-    lip = T.grow(rim, 7) & ~rim & (T.xx < 540)
-    T.put(lip & (T.edge_dist(~rim) <= 1.0), 'earth', 1.6, 0.0)
-    wild.tufts(T, T.ragged(T.rect(486, 96, 40, 318), 8, 13, seed=6), 0.55, 61, cw=11, ch=8)
     # the beach, the cove across the water
     # (a few pixels wider than where the sea is drawn: its edge wanders, and what shows in the gap is to be sand, not a line of grass)
-    T.sand(T.rect(0, 380, 566, 156) | T.rect(794, 96, 102, 242), seed=6)
-    T.water(T.ragged(sea, 3, 11, seed=9), seed=7, deep=46.0)
+    # and no ruled edge to any of it (coast.py): the line between the two is worn round and wanders, and the walls that keep him out of the sea go with it
+    sand.sand(T, T.rect(0, 380, 580, 160) | T.rect(780, 96, 116, 256), 6)
+    land = coast.soften(~big(water | dock), 14, 9, 8.0, 46.0) & ~T.rect(0, 552, W, H - 552)
+    coast.fall(T, rim & land & ~T.rect(0, 414, W, H - 414), ~land, 5)
+    coast.lay(T, land, 7, hard=T.rect(516, 90, 50, 328) | T.rect(516, 90, W - 516, 16))
+    water = (~land).reshape(H // C, C, W // C, C).mean((1, 3)) > 0.5
+    water &= ~dock; water[:12] = False; bridge &= water
     for i, (x, y) in enumerate(((80, 120), (200, 96), (320, 150), (120, 284), (380, 330), (60, 220), (250, 190), (150, 60))):
         wild.shade_under(T, x + 2, y, 22, 10, 1.0)
     wild.tufts(T, T.rect(0, 26, 520, 9), 0.55, 71, cw=11, ch=8); wild.tufts(T, T.rect(0, 366, 500, 14), 0.5, 72, cw=11, ch=8)

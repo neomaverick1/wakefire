@@ -26,6 +26,10 @@ def _foot(m, x0, x1, d, h=0.62):
     m.part(); m.box(x0 - PX, -PX, 0, x1 + PX, d, h, FOOT, top=M('stone', 4.7))
 
 
+# every town has a colour, and it is the colour of its roofs: red up in Ashkel, lapis in the Lower Town, green bronze on the hill, and down here gold
+TILES = lambda: M('gold', 3.0, town.m_glazed(8, 8))
+
+
 def _tally(m, x, z, w=0.8, h=0.56):
     """A board by a door with the day's reckoning chalked on it."""
     m.part(); m.box(x - w / 2 - 0.04, -0.05, z - 0.04, x + w / 2 + 0.04, 0, z + h + 0.04, M('wood', 3.4, m_planks(3, 'h')))
@@ -37,7 +41,7 @@ def harbour_office():
     the money could see her from the balcony while he counted it. The bell under the eaves is rung once for a ship
     in and twice for a ship out. Stone to the knee, a flagstaff, the board of fees by the door."""
     w, d, h = 7.0, 3.5, 3.1
-    mt = Mats(51, 1)
+    mt = Mats(51, 1); mt.roof = TILES()
     m = Model()
     x0, x1 = -w / 2, w / 2
     wall = SALT(4.5)
@@ -89,7 +93,7 @@ def customs_house():
     other third is stone with one door, where what has been looked at too closely is kept. Nothing has ever come
     back out of the stone third. It is the fullest building in Ashkel."""
     w, d, h = 9.0, 3.5, 2.7
-    mt = Mats(53, 3)
+    mt = Mats(53, 3); mt.roof = TILES()
     m = Model()
     x0, x1 = -w / 2, w / 2
     split = 1.4                                  # where the shed stops and the strong room begins
@@ -107,7 +111,7 @@ def customs_house():
     m.part(); m.box(x0, 0, 0, x0 + 0.3, d, h, SALT(4.3), top=mt.roof)
     m.part(); m.quad((x0 + 0.3, d - 0.32, 0), (split, d - 0.32, 0), (split, d - 0.32, h - 0.3), (x0 + 0.3, d - 0.32, h - 0.3), M('dark', 2.2))
     m.part(); m.box(x0 + 0.3, 0.2, 0, split, d - 0.3, 0.04, M('stone', 3.3, m_ashlar(12, 8)), top=M('stone', 3.6, m_ashlar(12, 8)))
-    m.part(); m.box(x0 - 0.1, -0.2, h - 0.26, split + 0.04, d, h, M('reed', 4.0, m_reeds(3)), top=mt.roof)
+    m.part(); m.box(x0 - 0.1, -0.2, h - 0.26, split + 0.04, d, h, M('reed', 4.0, m_reeds(3)), top=M('reed', 4.6, m_reeds(4)))
     m.part(); m.box(x0 - 0.12, -0.24, h - 0.34, split + 0.04, -0.14, h - 0.2, mt.beam)
     for k in range(4):
         px = x0 + 0.16 + (split - x0 - 0.5) * k / 3.0
@@ -135,7 +139,7 @@ def slack_tide():
     driftwood under a sail that was once a ship's, benches under it, the light still in the door; on the roof, where
     they go to get away from the pilot's stories, a mast with a lantern on it that used to be a mast."""
     w, d, h = 8.5, 4.0, 2.5
-    mt = Mats(57, 4)
+    mt = Mats(57, 4); mt.roof = TILES()
     m = Model()
     x0, x1 = -w / 2, w / 2
     m.part(); m.box(x0, 0, 0, x1, d, h, SALT(4.4), top=mt.roof)

@@ -208,15 +208,7 @@ def brackets():
 
 def cold_flame(m, x, y, z, s=1.0, frame=0, seed=0, tongues=5):
     """The blue fire: the same tongues as any fire, the colour of the inside of a shadow."""
-    fire = Mat(COLD, 3.3, town.m_fire(z, 0.66 * s), glow=True)
-    from forge import hash2
-    m.part()
-    spots = ((-0.14, 0.34, 0.11), (0.0, 0.62, 0.15), (0.14, 0.4, 0.11), (-0.06, 0.48, 0.12), (0.08, 0.5, 0.12))[:tongues]
-    for i, (dx, hh, rr) in enumerate(spots):
-        k = hash2(frame * 3 + i, seed, 11)
-        h2 = hh * s * (0.8 + 0.45 * k); lean = (hash2(frame, i + seed, 5) - 0.5) * 0.16 * s - dx * 0.25
-        m.limb([(x + dx * s, y, z - 0.04), (x + dx * s + lean * 0.4, y, z + h2 * 0.45), (x + dx * s + lean, y, z + h2)],
-               [rr * s, rr * s * 0.78, 0.012], fire, n=6, cap=False)
+    town.flame(m, x, y, z, s, frame, seed, tongues, cold=True)
 
 
 def tripod(fire=False, frame=0):

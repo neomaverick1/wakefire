@@ -243,6 +243,7 @@ namespace Wakefire
                 sink = Mathf.Max(sink, Short0(m, right ? "_r" : "_l", footTo[side]) * (1f - air));
             }
             m.rig.position -= f * new Vector3(0, Mathf.Min(sink, 0.3f) * k, 0);
+            for (int side = 0; side < 2; side++) LetGo(m, side == 0 ? "_r" : "_l", side);
             for (int side = 0; side < 2; side++)
             {
                 float x = side == 0 ? 1f : -1f;
@@ -251,6 +252,18 @@ namespace Wakefire
         }
         static readonly Vector3[] footTo = new Vector3[2];
         static readonly float[] treadOf = new float[2], airOf = new float[2];
+
+        /// <summary>A tread that is further off than his leg is long, whatever his hips do, he has to let go of: that foot is on its way a moment sooner.</summary>
+        static void LetGo(ModelActor m, string b, int side)
+        {
+            Transform hip = m.Bone("thigh" + b), knee = m.Bone("calf" + b), foot = m.Bone("foot" + b);
+            if (!hip || !knee || !foot) return;
+            Vector3 ankle = m.Frame * new Vector3(0, 0.09f, -0.10f), d = footTo[side] + ankle - hip.position;
+            float most = ((knee.position - hip.position).magnitude + (foot.position - knee.position).magnitude) * 0.998f;
+            if (d.magnitude <= most) return;
+            footTo[side] = hip.position + d.normalized * most - ankle;
+            airOf[side] = Mathf.Max(airOf[side], 0.5f);
+        }
 
         /// <summary>How far down his hips have to come for this leg to reach that place.</summary>
         static float Short0(ModelActor m, string b, Vector3 to)

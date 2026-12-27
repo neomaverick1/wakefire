@@ -104,6 +104,9 @@ namespace Wakefire
             return defs.TryGetValue(sheet, out var d) ? d : null;
         }
 
+        /// <summary>Everybody there is a model of (for looking at them all).</summary>
+        public static List<string> All() { For("azar"); return defs == null ? new List<string>() : new List<string>(defs.Keys); }
+
         static void Add(string sheet, ModelDef d)
         {
             var lib = ModelLibrary.I;

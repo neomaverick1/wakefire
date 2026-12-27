@@ -32,6 +32,17 @@ namespace Wakefire
         readonly List<string> log = new List<string>();
         public static readonly Dictionary<string, Func<AutoTest, IEnumerator>> Scenes = new Dictionary<string, Func<AutoTest, IEnumerator>>();
 
+        /// <summary>With -wfFast the game goes on a thirtieth of a second at every step, however soon the next one comes, and is drawn only
+        /// when a picture is taken: the same walk, many times as fast, and never a stumble that is the machine's and not the game's.</summary>
+        public static bool Fast { get; private set; }
+        static int shows;
+        static void Draw(bool on)
+        {
+            if (!Fast) return;
+            shows = Mathf.Max(0, shows + (on ? 1 : -1));
+            UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = shows > 0 ? 1 : 1000;
+        }
+
         /// <summary>With -wfFilm the run is filmed: the game advances exactly a sixtieth of a second
         /// a frame however long the frame takes to draw, and every frame is saved.</summary>
         IEnumerator Film()
@@ -53,6 +64,7 @@ namespace Wakefire
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            if (Fast) { Application.targetFrameRate = -1; QualitySettings.vSyncCount = 0; }
             frames++; clock += dt;
             if (dt > longest) longest = dt;
             if (dt > 0.1f) slowFrames++;
@@ -63,6 +75,7 @@ namespace Wakefire
             Directory.CreateDirectory(dir);
             Fallen.AutoPick = true;             // nobody here to choose where to wake
             if (Boot.Flag("-wfFilm")) StartCoroutine(Film());
+            else if (Boot.Flag("-wfFast")) { Fast = true; Time.captureFramerate = 30; UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1000; }
             Application.logMessageReceived += (msg, trace, type) =>
             {
                 if (type != LogType.Log) log.Add($"{type}: {msg}\n{trace}");
@@ -104,11 +117,14 @@ namespace Wakefire
 
         public IEnumerator Shot(string name, float wait = 0)
         {
-            if (wait > 0) yield return new WaitForSecondsRealtime(wait);
+            if (wait > 0) yield return Fast ? (object)new WaitForSeconds(wait) : new WaitForSecondsRealtime(wait);
+            Draw(true);
+            if (Fast) for (int i = 0; i < 3; i++) yield return null;
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
             yield return null;
             yield return null;
+            Draw(false);
         }
 
         /// <summary>A line of the run's log. It is also written out at once, so a run that hangs still says how far it got.</summary>

@@ -78,7 +78,7 @@ namespace Wakefire
             yield return new WaitForSeconds(1.0f);
             Check($"the Wakefire's light crosses his eyelids, he tips the cane ({(dancer ? dancer.anim.anim : "?")}), and it rains ({Sky.Raining}, {Sky.I.rain:0.0} in the picture, sky {Global})",
                   dancer && dancer.anim.anim == "pour" && Sky.Raining && Sky.I.rain > 0.9f && Global.x > 0.9f && Global.w > 0.5f);
-            Check($"the light of the street is the rain's ({PixelView.I.ambient})", PixelView.I.ambient.r < 0.6f);
+            Check($"the light of the street is the rain's ({PixelView.I.ambient})", PixelView.I.ambient.r < 0.7f);
             yield return t.Shot("k1-it-rains", 0.2f);
             // the storm, forced for the camera: puddles full, a gust leaning the rain, a bolt overhead
             Sky.I.rained = 1f; Sky.I.windNow = -0.9f;
@@ -144,6 +144,8 @@ namespace Wakefire
             yield return Dreaming(false);
             yield return new WaitForSeconds(4.5f);
             Check($"snow, on everything that faces the sky ({Sky.I.snow:0.0} in the picture, sky {Global})", Sky.I.snow > 0.9f && Global.y > 0.9f);
+            var lit = PixelView.I.ambient; var sky = Sky.I.Light();
+            Check($"and the light of the place is the cold's, and not what the rain left behind ({lit}, the sky's is {sky})", Mathf.Abs(lit.r - sky.r) + Mathf.Abs(lit.g - sky.g) + Mathf.Abs(lit.b - sky.b) < 0.03f);
             yield return t.Shot("k4-the-cold-spell", 0.3f);
             // ---------------------------------------------------------------- everyone is freezing, everywhere
             yield return Go("ashkel", null);

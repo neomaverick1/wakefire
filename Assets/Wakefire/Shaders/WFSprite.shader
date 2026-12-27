@@ -254,12 +254,12 @@ Shader "Wakefire/Sprite"
                     edge = 1;
                     // (the outline over a head or a shoulder is where snow settles on somebody who does not move)
                     if (settled > 0.01 && d.a > 0.25 && c.a < 0.25 && WF_Hash(floor(uv.x * _Cell.z * _WFModels_TexelSize.z)) < settled * 1.2) { edge = 2; return half4(WF_Snow(5.0), 1); }
-                    return half4(best.rgb * float3(0.16, 0.13, 0.24) + float3(0.012, 0.010, 0.026), 1);
+                    return half4(best.rgb * float3(0.045, 0.034, 0.080) + float3(0.0050, 0.0038, 0.0110), 1);       // (a line, and not a haze: it is what lifts him off the ground)
                 }
                 if (settled > 0.35 && c.a < 0.25 && WF_Hash(floor(uv.x * _Cell.z * _WFModels_TexelSize.z) + 3.0) < settled) { edge = 2; return half4(WF_Snow(3.4), 1); }
                 float nearest = min(min(a.a < 0.25 ? 1.0 : a.a, b.a < 0.25 ? 1.0 : b.a), min(c.a < 0.25 ? 1.0 : c.a, d.a < 0.25 ? 1.0 : d.a));
                 float crease = step(0.030, m.a - nearest);
-                return half4(m.rgb * lerp(float3(1, 1, 1), float3(0.42, 0.36, 0.52), crease), 1);
+                return half4(m.rgb * lerp(float3(1, 1, 1), float3(0.26, 0.21, 0.36), crease), 1);
             }
 
             struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };

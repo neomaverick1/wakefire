@@ -487,15 +487,10 @@ class Floor:
         return T
 
     def carpet(self, rm, x, y, w, h, seed=1):
-        """A runner on a room's floor (pixels from the room's corner), before the bake."""
-        if self.style == 'temple':
-            self.T.carpet(self.T.rect(rm.ox + x, rm.oy + y, w, h), seed=seed)
-        else:
-            T = self.T
-            mask = T.rect(rm.ox + x, rm.oy + y, w, h)
-            tone = 2.6 + ((T.yy // 2) % 2) * 0.5 + ((T.xx // 3 + T.yy // 2) % 2) * 0.3
-            T.put(mask, 'carpet', tone, np.full(tone.shape, 1.4))
-            T.border(mask, 'gold', 3.0, 2, 1.5)
+        """A runner on a room's floor (pixels from the room's corner), before the bake. One that begins at a doorway in the north wall goes on through it."""
+        on = y <= NW and any(l["kind"] not in SECRET + ('wall',) and self.cells.get((l["c"], l["r"] - 1)) is not None and x <= self.door_x(l) - rm.ox <= x + w for l in self._north(rm))
+        up = 40 if on else 0
+        self.T.carpet(self.T.rect(rm.ox + x, rm.oy + y - up, w, h + up), seed=seed)
 
     def dais(self, rm, x, y, w, h, seed=2):
         """A low platform of pale stone edged in gold."""
@@ -1326,8 +1321,9 @@ class Floor:
         (Floor.plank) can switch exactly that much of it off."""
         m, g = self.m, self.g
         X0, Y0 = rm.p(x0, y0); w, h = x1 - x0, y1 - y0
-        G.chasm(g, X0, Y0, w, h, seed=seed)
+        G.chasm(g, X0, Y0, w, h, seed=seed, stone={'temple': 'brick', 'tomb': 'basalt', 'crypt': 'stone', 'barrow': 'brick'}[self.style])
         m.ground_n[Y0:Y0 + h, X0:X0 + w] = (128, 128, 255, 1)
+        m.ground_n[Y0 + 3:Y0 + h - 3, X0 + 1:X0 + w - 1] = (128, 128, 255, 3)       # (a three: there is no bottom to it)
         cols, rows = w // PIT, h // PIT
         road = np.zeros((rows, cols), bool)
         for bi, pts in enumerate(bridges):
@@ -1408,7 +1404,47 @@ class Floor:
                      names=[f"standard_{side}", f"standard_{side}_down"], still=True, kind="standard", data={"id": uid, "text": side}, lights=False)
 
     # ---- out
+    # ---- lamps in the walls
+    LAMP = {'crypt': dict(stone='sandstone', base=4.4), 'barrow': dict(stone='sandstone', base=4.6), 'temple': dict(stone='limewash', base=4.4, gold=True),
+            'tomb': dict(stone='stone', base=4.4, cold=True)}
+
+    def _free_wall(self, x, yb):
+        """Is there nothing on the wall, or standing close in front of it, where a lamp would go?"""
+        for o in self.m.objects:
+            if not (yb - 40 < o["y"] < yb + 22): continue
+            x0, y0 = o["x"] - o["px"], o["y"] - o["py"]
+            if x0 < x + 10 and x0 + o["w"] > x - 10 and y0 < yb - 10 and y0 + o["h"] > yb - 38: return False
+        return True
+
+    def lamps(self):
+        """A lamp in the wall either side of every doorway that shows, and in rooms with hardly a light, along the wall: where there is room for one.
+        (Not where the dark is what the room is about, nor where there are lamps to be lit: those have to be the only ones.)"""
+        if self.style not in self.LAMP: return      # (nothing burns in a wreck at the bottom of the sea)
+        m, kw = self.m, self.LAMP[self.style]
+        col = kit.SPIRIT if kw.get('cold') else (1.0, 0.68, 0.34)
+        n = 0
+        for rm in self.rooms.values():
+            inside = lambda q: rm.ox <= q["x"] < rm.ox + rm.w and rm.oy <= q["y"] < rm.oy + rm.h
+            if 'dark' in rm.opts.split() or any(o.get("kind") in ('brazier', 'bluelamp') and inside(o) for o in m.objects): continue
+            lit = sum(1 for l in m.lights if inside(l) and l["r"] >= 3); spots = []
+            for (x0, yb, w, shown) in rm._faces:
+                for dx in shown: spots += [(dx - 29, x0, yb, w), (dx + 29, x0, yb, w)]
+            on = lambda X: next(((x0, yb, w) for (x0, yb, w, shown) in rm._faces if x0 + 17 <= X <= x0 + w - 17 and all(abs(X - dx) > 30 for dx in shown) and self._free_wall(X, yb)), None)
+            if lit + len(spots) < 3:
+                # a pair of them, as far from the middle of the room one side as the other
+                mid = rm.ox + rm.w // 2
+                for d in sorted(range(18, rm.w // 2 - 20, 4), key=lambda d: abs(d - rm.w * 0.27)):
+                    l, r = on(mid - d), on(mid + d)
+                    if l and r: spots += [(mid - d,) + l, (mid + d,) + r]; break
+            for (X, x0, yb, w) in spots:
+                X = int(X)
+                if X - 9 < x0 + 7 or X + 9 > x0 + w - 7 or not self._free_wall(X, yb): continue
+                m.model(f"niche_{self.style}", lambda fi: town.niche_lamp(fi, **kw), X, yb + 1, box=None, frames=4, shadow=False, lights=False)
+                m.light(X, yb - 20, 3.5, col, 0.6 if not kw.get('cold') else 0.5, h=1.2); n += 1
+        print(f"  {self.name}: {n} lamps in its walls")
+
     def save(self):
+        self.lamps()
         self.m.save()
         os.makedirs(f"{mapkit.RES}/Menu", exist_ok=True)
         path = f"{mapkit.RES}/Menu/dungeon_{self.dungeon}.json"

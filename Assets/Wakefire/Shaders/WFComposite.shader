@@ -112,7 +112,7 @@ Shader "Wakefire/Composite"
 
                 // the corners fall away into the night
                 float2 q = i.uv - 0.5;
-                lit *= 1.0 - smoothstep(0.16, 0.56, dot(q, q)) * 0.34 * (1.0 - 0.7 * _WF_Sky.z * _WF_Sky.w);      // (less so by day)
+                lit *= 1.0 - smoothstep(0.16, 0.56, dot(q, q)) * 0.18 * (1.0 - 0.7 * _WF_Sky.z * _WF_Sky.w);      // (less so by day)
                 return fixed4(min(lit, 1), 1);
             }
             ENDCG

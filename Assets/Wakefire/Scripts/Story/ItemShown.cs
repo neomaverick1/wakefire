@@ -30,6 +30,7 @@ namespace Wakefire
             s.thing = Bit(s.transform, "Thing", Map.SpriteMat, Map.Order(p.pos.y) + 4);
             s.glow = LightBlob.Create(s.transform, p.pos, 1f, s.light, 0.95f, true);
             s.glow.height = 2.4f;
+            PixelView.Borrow(s);
             s.Draw();
             return s;
         }

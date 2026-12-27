@@ -309,7 +309,7 @@ namespace Wakefire
             yield return Put(290, 394, Facing.Up);
             Story.Abort();
             Controls.FakePress = Controls.Interact;
-            yield return new WaitForSeconds(0.15f);
+            for (float w = 0; w < 1.2f && !Story.I.Running; w += Time.deltaTime) yield return null;      // (at seven frames a second one frame is not enough)
             Check("their street door says why it is shut", Story.I.Running);
             yield return Scene(0.5f);
             yield return Put(402, 399, Facing.Up);

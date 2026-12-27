@@ -68,26 +68,8 @@ def hanging(ramp='blue', kind='moons', w=1.1, h=1.62, top=2.34, seed=0):
     m.part(); m.limb([(-w / 2 - 0.12, -0.08, top), (w / 2 + 0.12, -0.08, top)], 0.035, rod, n=5)
     for sx in (-1, 1):
         m.part(); m.blob(sx * (w / 2 + 0.13), -0.08, top, 0.06, 0.06, 0.06, M('gold', 4.2), n=6, rings=4)
-    if kind == 'moons':
-        marks, r2 = m_moons(top, 0.0), 'gold'
-    elif kind == 'bull':
-        def marks(u, v, P, seed_):
-            X, Z = P[..., 0] * 16, (top - 0.72 - P[..., 2]) * 16
-            head = (np.abs(X) < 2.6 - np.clip(Z, 0, 6) * 0.22) & (Z > -2) & (Z < 6)
-            horn = (np.abs(np.hypot(X, Z + 5.4) - 4.9) < 0.95) & (Z > -5.5) & (Z < -0.6)
-            ear = (np.abs(np.abs(X) - 3.6) < 1.2) & (np.abs(Z + 0.6) < 0.8)
-            line = np.abs(np.abs(X) - 7.2) < 0.7
-            return np.zeros(X.shape), head | horn | ear | line
-        r2 = 'gold'
-    elif kind == 'eye':
-        def marks(u, v, P, seed_):
-            X, Z = P[..., 0] * 16, (top - 0.78 - P[..., 2]) * 16
-            lid = np.abs(Z) < 3.4 * (1 - (X / 7.0) ** 2)
-            rim = lid & (np.abs(Z) > 3.4 * (1 - (X / 7.0) ** 2) - 1.1)
-            pup = np.hypot(X, Z) < 1.7
-            ray = (np.abs(Z) > 4.6) & (np.abs(Z) < 7.5) & (np.mod(np.round(X) + 8, 4) == 0) & (np.abs(X) < 7)
-            return np.where(lid & ~rim & ~pup, 0.8, 0.0), rim | pup | ray
-        r2 = 'gold'
+    if kind in town.SIGNS:
+        marks, r2 = town.m_sign(kind, 0.0, top - h * 0.47, edge=w * 8 - 1.8), 'gold'
     else:
         def marks(u, v, P, seed_):
             Z = (top - P[..., 2]) * 16

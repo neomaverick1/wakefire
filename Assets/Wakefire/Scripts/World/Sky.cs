@@ -38,7 +38,7 @@ namespace Wakefire
         /// <summary>...or is it under the cold?</summary>
         public static bool ColdAt(Vector2 at) => Cold && Outdoors && !(Dream.I && Dream.I.IsDreamAt(at));
 
-        static readonly Color Moonlit = new Color(0.80f, 0.82f, 0.97f);
+        static readonly Color Moonlit = new Color(0.92f, 0.93f, 1.03f);       // (a moon you can see colours by: a field is green and a roof is red)
 
         /// <summary>How far the wind has blown so far, in pixels of the picture: what drifts goes by this, so that it slows and
         /// turns with a gust instead of jumping.</summary>
@@ -49,8 +49,7 @@ namespace Wakefire
         /// <summary>x = how much the clouds shade the ground (there are none to be seen in the rain, and little of them by day),
         /// y = how much water gives back, z = how much a polished floor does.</summary>
         public static Vector4 Air => new Vector4(Outdoors && I && !Cloudless ? (1f - I.rain) * (1f - 0.55f * I.snow) * (1f - 0.35f * I.day) * (1f - 0.8f * I.fog) : 0f, 1f, Map.Polish, 0);
-        Color lastSet = Moonlit;
-        bool mine;
+        bool mine, jump = true;
         AudioSource wet, roof, wind, stone, puddle, leaves, sea;
         float thunderIn = 20f, drip;
         // ---- the storm
@@ -173,7 +172,7 @@ namespace Wakefire
         {
             rain = Raining ? 1 : 0; snow = Cold ? 1 : 0; day = Day ? 1 : 0; fog = FogWanted;
             if (Raining) rained = 1f;          // (it has been raining here all along: the puddles are full)
-            mine = false;
+            mine = false; jump = true;
         }
 
         /// <summary>The light the sky gives a street this instant.</summary>
@@ -218,12 +217,9 @@ namespace Wakefire
             if (v && open)
             {
                 var want = Light();
-                if (!mine && (Near(v.ambient, Moonlit) || Near(v.ambient, lastSet))) { mine = true; lastSet = v.ambient; }
-                if (mine)
-                {
-                    if (Near(v.ambient, lastSet)) { v.ambient = want; lastSet = want; }
-                    else mine = false;
-                }
+                if (PixelView.Lent) mine = false;
+                else if (mine || jump) { v.ambient = want; mine = true; jump = false; }
+                else { v.ambient = Color.Lerp(v.ambient, want, 1f - Mathf.Exp(-7f * dt)); mine = Near(v.ambient, want); }
             }
             else mine = false;
 

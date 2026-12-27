@@ -755,10 +755,7 @@ class House(Floor):
     def rug(self, rm, x, y, w, h, ramp='carpet', seed=1, edge='gold'):
         T = self.T
         area = T.rect(rm.ox + x, rm.oy + y, w, h)
-        T.carpet(area, seed=self.seed + seed, ramp=ramp)
-        T.border(area, ramp=edge, tone=3.4, width=1, hgt=0.8)
-        inner = T.rect(rm.ox + x + 4, rm.oy + y + 4, w - 8, h - 8)
-        T.border(inner, ramp=edge, tone=2.8, width=1, hgt=0.8)
+        T.carpet(area, seed=self.seed + seed, ramp=ramp, edge=edge)
 
     def line(self, rm, x, y0, y1, ramp='pale', tone=5.0):
         """A line drawn down a floor in chalk."""

@@ -318,39 +318,31 @@ def moon_bridge(cv, pts, width=10, frame=0):
     cv.blit(layer, 0, 0)
 
 
-def chasm(cv, x0, y0, w, h, seed=57):
-    """A drop into the dark. The far lip is lit by the moon; the near side is a cliff that
-    falls away in strata until there's nothing but violet night, with a few motes of dust."""
-    rk = R['rock']
-    rng = np.random.default_rng(seed)
-    face = min(30, h // 3)
-    for y in range(y0, y0 + h):
-        t = (y - y0) / max(1, h)
-        for x in range(x0, x0 + w):
-            if y - y0 < 3:
-                c = rk[4] if y - y0 == 0 else rk[3] if y - y0 == 1 else rk[1]
-            elif y - y0 < 10:
-                # the far wall, dropping into shadow
-                k = (y - y0 - 3) / 7
-                c = rk[1] if BAYER[y & 3, x & 3] / 16 > k else (20, 14, 32, 255)
-            elif y >= y0 + h - face:
-                # the near cliff, seen from above as it falls away
-                k = (y - (y0 + h - face)) / face
-                band = int((y + int(math.sin(x * 0.19) * 2)) / 4) % 2
-                base = rk[2] if band else rk[1]
-                c = base if BAYER[y & 3, x & 3] / 16 < k * 1.3 else (22, 16, 34, 255)
-            else:
-                d = abs(t - 0.45) * 2
-                c = (14 + int(8 * (1 - d)), 10 + int(6 * (1 - d)), 28 + int(14 * (1 - d)), 255)
-                if BAYER[y & 3, x & 3] / 16 > 0.9 - (1 - d) * 0.2 and (x + y) % 3 == 0:
-                    c = (30, 22, 50, 255)
-            cv.px(x, y, c)
-    for x in range(x0, x0 + w):
-        cv.px(x, y0 + h - 1, rk[4])
-        cv.px(x, y0 + h - 2, rk[3])
-    for _ in range(int(w * h / 500)):
-        x, y = int(rng.integers(x0, x0 + w)), int(rng.integers(y0 + 12, y0 + h - face))
-        cv.px(x, y, (70, 62, 110, 255))
+DEEP = (11, 8, 22, 255)                 # what is at the bottom of a drop: nothing
+
+
+def chasm(cv, x0, y0, w, h, seed=57, stone='stone'):
+    """A drop into the dark. What we see of it, looking down from the south, is its far side: the stones it is cut through, course under course, going
+    down until there is no light on them; then nothing. The near side falls away under us: all there is of it is its edge, with the light on it."""
+    from forge import RAMPS, hash2
+    rp = np.array([c[:3] for c in RAMPS[stone]], float); top_ = len(rp) - 1
+    H, W = cv.a.shape[:2]; X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
+    Y, X = np.mgrid[Y0:Y1, X0:X1]; u, v = X - x0, Y - y0
+    face = min(40, max(10, int(h * 0.62)))
+    bh, bw = 7, 15; row = (v - 3) // bh; off = (row % 2) * (bw // 2); col = (u + off) // bw; a, b = (u + off) % bw, (v - 3) % bh
+    t = np.clip((v - 3) / float(face), 0, 1)
+    tone = 4.1 * (1 - t) ** 1.15 - 0.55 + (hash2(col, row, seed) - 0.5) * 0.9 * (1 - t)
+    tone = np.where(b == 0, tone + 0.8 * (1 - t), tone); tone = np.where((b == bh - 1) | (a == bw - 1), tone - 1.4, tone)
+    tone = np.where(v < 5, tone - 1.2, tone)                                       # (the shade of the floor's own edge on it)
+    d = np.array(BAYER)[Y & 3, X & 3] / 16.0 if np.array(BAYER).max() > 1 else np.array(BAYER)[Y & 3, X & 3]
+    lev = np.floor(tone + 0.42 + d * 0.28).astype(int)
+    out = np.zeros(X.shape + (4,), np.uint8); out[...] = DEEP
+    on = (v >= 3) & (v < 3 + face) & (lev >= 0); out[on, :3] = rp[np.clip(lev, 0, top_)][on]
+    # the edges: the floor's own, light along the far side; down the two sides a dark line; and the near one, which has the light on it
+    out[v == 0, :3] = rp[min(top_, 5)]; out[v == 1, :3] = rp[min(top_, 4)]; out[v == 2, :3] = rp[1]
+    side = (u == 0) | (u == w - 1); out[side & (v > 1), :3] = rp[1]
+    out[v == h - 1, :3] = rp[min(top_, 5)]; out[v == h - 2, :3] = rp[min(top_, 4)]; out[v == h - 3, :3] = (6, 4, 12)
+    cv.a[Y0:Y1, X0:X1] = out
 
 
 # ------------------------------------------------------------------ inside the ziggurat
