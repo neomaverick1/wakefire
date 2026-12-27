@@ -15,6 +15,7 @@ namespace Wakefire
         static IEnumerator Enter(string map, string spawn = null)
         {
             Game.I.EnterMap(map, spawn);
+            Story.Abort();              // (whatever was being said on the map before stays there)
             Fade.Set(0);
             yield return new WaitForSeconds(0.5f);
         }
@@ -30,9 +31,25 @@ namespace Wakefire
         {
             var g = Game.I;
             DialogueBox.AutoAdvance = 30f;
+            // the gate square by night, and the ring of the dream opening round him in it
+            yield return Enter("ashkel", null);
+            var p = Player.I;
+            p.coins = 27;
+            p.pos = Map.ToWorld(438, 214);
+            p.Face(Facing.Right);
+            Frame(new Vector2(480, 150));
+            yield return t.Shot("m1-gate-square", 1.2f);
+            p.pos = Map.ToWorld(480, 214);
+            p.Face(Facing.Down);
+            Dream.I.Drowsiness = 1;
+            Dream.I.Flip(p.pos, true);
+            yield return new WaitForSeconds(0.25f);
+            yield return t.Shot("m2-nodding-off", 0.0f);
+            yield return new WaitForSeconds(1.4f);
+            Dream.I.SetInstant(false);
             // the lower town: a sleeper's dream-self has something to say
             yield return Enter("lowtown", "north");
-            var p = Player.I;
+            p = Player.I;
             p.coins = 34;
             var tax = Find("taxman_self");
             p.pos = tax.pos + new Vector2(1.1f, 0.1f);
@@ -82,6 +99,7 @@ namespace Wakefire
             Dream.I.Drowsiness = 1;
             Dream.I.Flip(p.pos, true);
             yield return new WaitForSeconds(1.6f);
+            Story.Abort();
             p.anim.Play("run", Facing.Left, true);
             yield return t.Shot("m9-yard-dream", 0.1f);
             Dream.I.SetInstant(false);
@@ -106,6 +124,10 @@ namespace Wakefire
             Frame(new Vector2(240, 176));
             yield return new WaitForSeconds(0.4f);
             // the bull breathes fire, the mirror shield sends it back
+            Story.Abort();
+            p.SetState(Player.State.Free, "idle");
+            Controls.FakeHold = Controls.Interact; Controls.FakePress = Controls.Interact;
+            yield return new WaitForSeconds(0.3f);
             bull.Pose("shoot", Facing.Down);
             for (int i = 0; i < 8; i++)
             {
@@ -114,6 +136,7 @@ namespace Wakefire
                         Projectile.Fireball(bull.Mouth, (Vector2)(Quaternion.Euler(0, 0, k * 14f) * Vector2.down) * 5.2f, bull.gameObject);
                 yield return t.Shot("m11-bull-" + i, 0.1f);
             }
+            Controls.FakeHold = null;
             // the ending: the god mumbles, the watchman nearly gives in
             Object.Destroy(bull.gameObject);
             p.pos = Map.ToWorld(240, 180);

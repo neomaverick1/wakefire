@@ -1,16 +1,21 @@
 """Beyond the Temple Gate: the yard before the ziggurat with its chasm (crossable only on a long
 road of moonlight in the dream), then three floors inside: the hall of dream walls, the
 gallery of the bull that breathes fire, and the summit where the god sleeps."""
+from types import SimpleNamespace
+import math
 import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
 from px import Canvas, R, OUTLINE
 import ashkel_art as A
 import region_art as G
+import dress
+import dlook as L
 import town
 import kit
 import hkit
 from mapkit import MapBuilder
+from forge import hash2
 import grove
 
 CHEST = '/srv/Wakefire/Assets/Wakefire/Resources/Objects/chest.png'
@@ -52,6 +57,29 @@ def temple_yard():
     for k, (x, y, w, h) in enumerate(((60, 372, 204, 164), (376, 372, 204, 164), (60, 92, 180, 92), (400, 92, 180, 92))):
         lawn = T.rect(x, y, w, h)
         hkit.green(T, lawn, seed=5 + k)
+        T.tone[lawn & ((((T.xx - x) + (T.yy - y)) // 14) % 2 == 0)] += 0.42                 # mown one way and then the other
+        if k < 2:
+            # the two big ones are laid out: a runnel of water round each, a walk crossing it, a round of paving in the middle
+            cx, cy = x + w // 2, y + h // 2 + 4
+            ring = T.rect(x + 14, y + 14, w - 28, h - 28) & ~T.rect(x + 19, y + 19, w - 38, h - 38)
+            T.put(T.grow(ring, 2), 'pale', 4.3 - 0.9 * ((T.xx + T.yy) % 9 == 0), 1.2)
+            T.put(ring, 'water', 2.0 + 0.8 * ((T.xx * 3 + T.yy * 5) % 17 < 3), -1.0)
+            walk = (T.rect(cx - 7, y + 2, 14, h - 4) | T.rect(x + 2, cy - 7, w - 4, 14))
+            T.slabs(walk, seed=80 + k, rows=(8,), wmin=12, wmax=16, ramp='pale', base=4.1, jitter=0.8, crack=0.05, whole=False, wear=0.4)
+            T.border(walk, ramp='pale', tone=2.8, width=1, hgt=1.0)
+            disc = T.disc(cx, cy, 34, 30)
+            T.slabs(disc, seed=82 + k, rows=(9,), wmin=10, wmax=16, ramp='pale', base=4.2, jitter=0.8, crack=0.05, whole=False, wear=0.4)
+            T.put(T.disc(cx, cy, 31, 27) & ~T.disc(cx, cy, 28, 24), 'lapis', 3.0 + 0.5 * ((T.xx + T.yy) % 6 < 3), 1.2)
+            T.border(disc, ramp='pale', tone=2.7, width=1, hgt=1.0)
+            for (qx, qy, kind) in ((cx - 60, cy - 42, 'r'), (cx + 50, cy - 42, 'w'), (cx - 60, cy + 34, 'w'), (cx + 50, cy + 34, 'r')):
+                bedd = T.disc(qx + 5, qy + 5, 17, 11)
+                T.put(bedd, 'soil', 2.6 + ((T.yy // 2) % 2) * 0.7, 0.2); T.border(bedd, ramp='pale', tone=3.6, width=1, hgt=1.0)
+                for (dx, dy) in ((-7, -4), (4, -4), (-2, 3), (10, 3)):
+                    hkit.flowers(T, qx + dx, qy + dy, kind, n=1)
+        else:
+            cx, cy = (120 if k == 2 else 520), 148
+            disc = T.disc(cx, cy, 24, 18)
+            T.slabs(disc, seed=84 + k, rows=(8,), wmin=9, wmax=14, ramp='pale', base=4.0, jitter=0.8, crack=0.05, whole=False, wear=0.4); T.border(disc, ramp='pale', tone=2.8, width=1, hgt=1.0)
         T.border(lawn, ramp='pale', tone=4.9, width=2, hgt=1.2)
         for (fx, fy, kind) in ((x + 8, y + 8, 'w'), (x + w - 22, y + 8, 'r'), (x + 8, y + h - 22, 'y'), (x + w - 22, y + h - 22, 'w')):
             hkit.flowers(T, fx, fy, kind)
@@ -62,6 +90,13 @@ def temple_yard():
     T.bricks(bands, seed=74, bw=8, bh=4, ramp='lapis', base=3.3, jitter=0.7)
     stud = bands & ((T.yy % 16) >= 7) & ((T.yy % 16) <= 8) & (((T.xx - 296) % 44) >= 1) & (((T.xx - 296) % 44) <= 2)
     T.put(stud, 'gold', np.full((H, W), 4.0), 1.4)
+    # the moon, twenty feet across, where the way from the gate meets the way to the bridge
+    F0, R0 = SimpleNamespace(T=T), SimpleNamespace(ox=0, oy=0, w=W, h=H, floor=[(0, 0, W, H)])
+    L.medal(F0, R0, 320, 442, 38, 'moon', 5)
+    L.way(F0, R0, [(320, H - 4), (320, 344)], 26, 6); L.way(F0, R0, [(320, 196), (320, 62)], 26, 7); L.way(F0, R0, [(60, 356), (300, 356)], 20, 8); L.way(F0, R0, [(340, 356), (580, 356)], 20, 9)
+    for (bx, by) in ((120, 380), (520, 380), (120, 150), (520, 150)):
+        L.soot(F0, R0, bx, by + 2, 13, bx + by)
+    L.crack(F0, R0, [(36, 420), (58, 520)], 11); L.crack(F0, R0, [(586, 350), (606, 470)], 12); L.crack(F0, R0, [(250, 60), (282, 180)], 13); L.crack(F0, R0, [(356, 70), (398, 196)], 14)
     T.contact(0, 30, W, 58, reach=7, strength=1.6)
     g = m.bake()
     G.chasm(g, 0, 200, W, 140)
@@ -122,6 +157,12 @@ def temple_yard():
     m.light(320, 260, 7.0, (0.55, 0.62, 1.0), 0.45, flicker=False, h=0.4)
     # ---------------------------------------------------------------- the temple's own furniture
     say = kit.say
+    # along the walls, the kings; and on the east lawn, what tells the priests the time
+    for i, (x, y) in enumerate(((46, 446), (46, 506), (594, 446), (594, 506))):
+        say(m, "dr_seated", dress.seated(), x, y, (-10, -14, 10, 0),
+            "The kings of Ashkel, in black stone, along the wall, in order of height.^They had asked for order of importance.| Height was quicker to settle.")
+    say(m, "moon_dial", dress.sundial(), 464, 366, (-8, -11, 8, 0),
+        "The temple's moon dial. It tells the priests the hour of the night by the shadow of the moon.^It says that it is night.| It has been right for forty nights.")
     # under the temple wall, either side: the little statues people leave to do their praying for them
     say(m, "votives_0", grove.votives(5, 0), 130, 80, (-20, -10, 20, 0),
         "The little statues people leave to do their praying for them: hands clasped, eyes wide, every one a different size, because every one was a different price.^"
@@ -222,6 +263,38 @@ def zig_3():
     T.stars(T.all(), seed=103, size=24, density=0.42)
     band = T.rect(E + P + 8, wall_h + 10, W - 2 * E - 2 * P - 16, H - wall_h - 24 - P - 18) & ~T.rect(E + P + 12, wall_h + 14, W - 2 * E - 2 * P - 24, H - wall_h - 24 - P - 26)
     T.put(band, 'gold', np.full((H, W), 3.4) + ((T.xx + T.yy) % 8 < 4) * 0.8, 1.3)
+    # let into it round the god's own sign: the month, thirty paces across, every night of it in its place
+    cx, cy = W // 2, 230
+    dx, dy = T.xx - cx, (T.yy - cy) * 1.12
+    d = np.hypot(dx, dy); ang = np.arctan2(dy, dx)
+    here = T.rect(E + P + 13, wall_h + 15, W - 2 * E - 2 * P - 26, H - wall_h - 24 - P - 28)
+    T.put(here & (d >= 78) & (d < 104), 'night', 1.6 + 0.5 * (np.floor(ang * 12) % 2), 0.9)
+    for r_ in (77, 104):
+        T.put(here & (np.abs(d - r_) < 1.1), 'gold', 3.2, 1.4)
+    for k in range(12):
+        a = -math.pi / 2 + k * math.pi / 6
+        mx, my, mr = math.cos(a) * 91, math.sin(a) * 91, 8.5
+        q = np.hypot(dx - mx, dy - my)
+        ph = k / 6.0 - 1.0
+        T.put(here & (q < mr + 1.2), 'gold', 2.4, 1.2); T.put(here & (q < mr), 'marble', 1.3, 1.2)
+        lit = here & (q < mr) & (((dx - mx) > (-2 * ph - 1) * mr) if ph <= 0 else ((dx - mx) < (1 - 2 * ph) * mr))
+        if k:
+            T.put(lit, 'marble', 4.4 - 0.9 * (hash2(T.xx // 3, T.yy // 2, 7) > 0.82), 1.6)
+    n = 48
+    tick = np.abs(((ang / (2 * math.pi) * n + 0.5) % 1.0) - 0.5) < 0.08
+    T.put(here & tick & (d >= 68) & (d < 74), 'gold', 2.9, 1.2)
+    # and out to the edges, the figures he goes by: stars joined up in gold wire, by a priest who had been told what they were
+    def figure(ox, oy, stars, wires, s=1.0):
+        for (i, j) in wires:
+            (ax, ay), (bx, by) = stars[i], stars[j]
+            T.put(here & T.stroke([(ox + ax * s, oy + ay * s), (ox + bx * s, oy + by * s)], 1.3), 'gold', 1.9, 1.1)
+        for (x, y) in stars:
+            X, Y = T.xx - int(ox + x * s), T.yy - int(oy + y * s)
+            T.put(here & (np.abs(X) + np.abs(Y) <= 2), 'gold', 3.4, 1.4); T.put(here & (X == 0) & (Y == 0), 'marble', 6.0, 1.8)
+    figure(78, 96, [(0, 6), (12, 0), (24, 8), (30, 22), (18, 30), (6, 24), (40, 34)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (3, 6)])                                   # the Bull
+    figure(368, 92, [(0, 0), (10, 10), (14, 24), (10, 38), (22, 46), (34, 40), (32, 28)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)])                                       # the Scorpion
+    figure(70, 226, [(0, 0), (16, -8), (30, 0), (28, 18), (10, 22), (0, 40), (24, 46)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (4, 5), (3, 6)])                                 # the Goat
+    figure(366, 236, [(0, 20), (14, 6), (34, 0), (24, 18), (36, 34), (12, 36)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (1, 3)])                                          # the Boat
     T.carpet(T.rect(W // 2 - 12, 262, 24, H - 262 - 24), seed=3)
     T.contact(E, 0, W - E, wall_h, reach=7, strength=1.6)
     g = m.bake()
@@ -257,6 +330,13 @@ def zig_3():
         pillar(m, x, y, kind="pillar")
     torches(m, ((72, 150), (W - 72, 150), (72, 318), (W - 72, 318)))
     m.light(W // 2, 120, 7.0, (0.62, 0.70, 1.0), 0.45, flicker=False)
+    # what a god puts down before he lies down
+    kit.say(m, "god_sandals", dress.god_sandals(), 90, 108, (-15, -28, 15, 0),
+            "The god's sandals, side by side, each as long as a fishing boat.^He took them off before he lay down. Whatever else they say about him, he was brought up properly.| There is a pebble in the left one. You could live on it.")
+    kit.say(m, "god_cup", dress.god_cup(), W - 84, 108, (-11, -19, 11, 0),
+            "The god's cup, two thirds full, of beer that has gone flat.^It is deep enough to drown in. A priest did, once.| They wrote it up as an ascension.")
+    for x in (62, W - 62):
+        m.model("temple_standard", lambda fi: grove.standard(fi), x, 90, box=(-3, -4, 3, 0), frames=4)
     m.spawn("south", W // 2, H - 26, "up")
     m.exit(W // 2 - 20, H - 8, W // 2 + 20, H, "zig_hi", "top")
     m.save()

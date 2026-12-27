@@ -14,6 +14,7 @@ import dprops
 import bprops
 import tprops
 import necro_maps as NM
+import dlook as L
 from forge import Model, M, m_mottle
 from dkit import Floor, NW
 
@@ -145,6 +146,24 @@ def tomb_1():
     F.carpet(door, 196, 60, 24, 148, seed=1)
     F.carpet(serv, 196, 48, 24, 160, seed=2)
     F.carpet(hall, 196, 120, 24, 88, seed=3)
+    # what has happened to the floors since: the thieves' camp, the sand that came in after them, the way the dead have worn
+    L.mat(F, door, 72, 158, 104, 36, 'dust', 'straw', seed=4, weave='stripe')
+    L.soot(F, door, 126, 178, 14)
+    L.drift(F, door, 172, 204, 24, 8, 5); L.drift(F, door, 248, 205, 30, 7, 6); L.drift(F, door, 330, 120, 14, 5, 7)
+    L.litter(F, door, 110, 60, 26, 10, 8); L.litter(F, door, 306, 60, 24, 9, 9, 'gold', 0.03)
+    L.way(F, serv, [(16, 128), (208, 128), (208, 208)], 26); L.litter(F, serv, 90, 112, 40, 8, 4)
+    L.crack(F, serv, [(30, 118), (92, 140)], 5)
+    L.mat(F, store, 66, 92, 62, 28, 'carpet', 'gold', seed=2, weave='zigzag')
+    L.medal(F, store, 318, 104, 25, 'eye', seed=3)
+    L.drift(F, store, 380, 74, 16, 9, 4, 'dust', 2.4); L.litter(F, store, 200, 58, 40, 8, 6)
+    L.way(F, hall, [(16, 128), (208, 132), (400, 128)], 24, seed=6)
+    L.crack(F, hall, [(60, 150), (150, 178)], 8); L.litter(F, hall, 344, 190, 30, 12, 9); L.litter(F, hall, 72, 186, 26, 12, 10)
+    L.way(F, tre, [(400, 128), (190, 130), (190, 62)], 22, seed=7)
+    L.drift(F, tre, 300, 100, 22, 7, 3, 'gold', 2.2); L.drift(F, tre, 224, 196, 24, 7, 4, 'gold', 2.2); L.drift(F, tre, 340, 190, 20, 6, 5, 'gold', 2.2)
+    L.way(F, walk, [(16, 128), (400, 128)], 30, seed=4, lift=0.8)
+    L.soot(F, walk, 120, 128, 16, 2); L.soot(F, walk, 300, 128, 16, 3); L.litter(F, walk, 246, 96, 40, 8, 5)
+    L.damp(F, well, 128, 92, 17, 26, 3); L.damp(F, well, 288, 176, 20, 22, 4); L.crack(F, well, [(270, 100), (330, 142)], 6)
+    L.damp(F, cist, 214, 160, 40, 14, 5); L.damp(F, cist, 150, 104, 18, 12, 6); L.litter(F, cist, 200, 58, 60, 9, 7)
     F.bake()
     m = F.m
     parked(F)
@@ -165,6 +184,9 @@ def tomb_1():
     for i, (x, y) in enumerate(((60, 120), (350, 140), (270, 200))):
         kit.urn(m, *door.p(x, y), i)
     F.enemy(door, "scarab", 270, 150, "t1_s0")
+    # the first thing of his that anybody sees, and the last thing he tried out of doors
+    F.set(door, 'colossus', 260, 67, "The king, four times his size, in black stone, with white shell for the eyes.^The sculptor asked him to sit still and look rested.| He managed one of them.")
+    F.set(door, 'chariot', 162, 76, "The king's chariot, parked indoors.^He drove it round the walls of Ashkel every night for nine years, to tire himself out.| It tired the horses.")
 
     # ---------------------------------------------------------------- the hall of servants
     # two stubs of wall narrow the passage to one doorway, and in the doorway stand three of the king's servants,
@@ -183,6 +205,8 @@ def tomb_1():
            "{g}'THE STAFF OF THE HOUSE STAND WHERE THEY WERE TOLD TO STAND.'{/}^{g}'THEY WERE TOLD ONCE. ONCE IS ENOUGH FOR GOOD STAFF.'{/}")
     for i, (x, y) in enumerate(((166, 60), (250, 60))):
         kit.urn(m, *serv.p(x, y), i + 3)
+    F.set(serv, 'hanging', 68, 105, "An eye, woven, hung where the staff would pass it.^It was for the days when the king could not be watching them himself.| There were no such days.", 'fig', 'eye')
+    F.set(serv, 'hanging', 126, 105, None, 'red', 'bars')
 
     # ---------------------------------------------------------------- the offering store
     X, Y = store.p(96, 112)
@@ -196,6 +220,9 @@ def tomb_1():
         kit.pot(m, *store.p(x, y), big=(x % 32 == 8))
     F.torch(store, 200, 60); F.torch(store, 250, 196)
     F.enemy(store, "scarab", 180, 104, "t1_s1"); F.enemy(store, "scarab", 300, 100, "t1_s2")
+    F.set(store, 'remedies', 112, 60, "What the doctors of four kingdoms sent him. Poppy. Lettuce. The yawn of a temple cat, stoppered.^Every jar is empty. He finished the shelf, and then he stayed up and read the labels.")
+    F.set(store, 'offering', 288, 66, "A goose, plucked, on a stand, for the king's supper.^Four hundred years on it is still, somehow, a goose.| Nothing in this house knows when to stop.", 2)
+    F.set(store, 'offering', 306, 64, None, 0); F.set(store, 'offering', 180, 64, None, 1)
 
     # ---------------------------------------------------------------- the pillared hall
     for (x, y) in ((120, 112), (296, 112), (120, 184), (296, 184)):
@@ -208,6 +235,9 @@ def tomb_1():
     F.chest(hall, 340, 68, "t1_fork", "fork_tomb")
     F.enemy(hall, "ushabti", 150, 150, "t1_g1", once=True)
     F.enemy(hall, "ushabti", 270, 140, "t1_g2", once=True)
+    F.set(hall, 'fan', 172, 62); F.set(hall, 'fan', 244, 62)
+    F.set(hall, 'sheeted', 92, 203, "Furniture, under a sheet, against the dust.^He was expecting to be back for it.", 1)
+    F.set(hall, 'sheeted', 322, 203, None, 0)
 
     # ---------------------------------------------------------------- the treasury
     # the strongroom in its north-west corner: a wall, a grille, and a lock whose key is only anywhere in a dream
@@ -225,6 +255,8 @@ def tomb_1():
     m.model("spoon", necro.treasure(1), X, Y, box=(-12, -8, 12, 0), kind="look",
             data={"id": "say", "text": "A thief's sack, and beside it a bronze spoon bent double.^Somebody tried the lock with it. The lock won."})
     F.torch(tre, 160, 196); F.torch(tre, 372, 130)
+    F.set(tre, 'great_bed', 318, 68, "The king's bed. The first of them: a slab, a carpet, and a block of alabaster for his head.^He gave it one night.| The complaint runs to three tablets.", 0)
+    F.set(tre, 'barque', 280, 200, "A boat as long as your arm, with a crew of twelve, all of them asleep over their oars.^It was carved to show the king how it is done.")
 
     # ---------------------------------------------------------------- the lamp walk
     F.plaque(walk, 136, "{g}'THE LAMPS OF THE KING ARE CARRIED, NEVER SET DOWN.'{/}^{g}'A BEARER WHO SETS HIS LAMP DOWN IS RELIEVED.'{/}| Nobody has ever been relieved.")
@@ -232,6 +264,8 @@ def tomb_1():
     F.enemy(walk, "bearer", 300, 128, "t1_b1", once=True)
     for i, (x, y) in enumerate(((110, 62), (160, 62), (256, 198), (304, 198))):
         kit.urn(m, *walk.p(x, y), i + 1)
+    F.set(walk, 'hanging', 246, 89, "The month, in gold thread: new moon, half, full, half, new.^The bearers have walked past it every night since it was hung.| They still could not tell you what day it is.", 'blue', 'moons')
+    F.set(walk, 'hanging', 310, 89, None, 'blue', 'moons'); F.set(walk, 'hanging', 66, 89, None, 'fig', 'eye')
 
     # ---------------------------------------------------------------- the well
     # (the well has a floor: whoever goes down it comes down in the cistern, and climbs out on the side he went in from)
@@ -328,7 +362,22 @@ def tomb_2():
     F.carpet(lyre, 196, 270, 24, 162, seed=2)
     # where to stand in the sun court, let into the floor in gold
     X, Y = court.p(320, 184)
+    # the floors: where the bearers walk and where the sun has been rolled, and what is let into them
+    L.way(F, lyre, [(16, 128), (208, 128), (400, 128)], 24, 5); L.way(F, lyre, [(208, 270), (208, 440)], 34, 6)
+    L.medal(F, lyre, 128, 330, 30, 'star', 3); L.mat(F, lyre, 256, 128, 66, 38, 'carpet', 'gold', 4)
+    L.drift(F, lyre, 60, 204, 24, 7, 5, 'gold', 2.2); L.crack(F, lyre, [(120, 190), (180, 226)], 7); L.crack(F, lyre, [(250, 268), (330, 320)], 8)
+    L.litter(F, lyre, 110, 60, 34, 9, 6); L.litter(F, lyre, 372, 200, 22, 16, 7); L.drift(F, lyre, 372, 424, 26, 7, 8, 'dust', 2.4)
+    L.way(F, wpass, [(16, 128), (208, 128), (208, 88), (378, 88), (378, 128), (400, 128)], 28, 4, 0.8)
+    L.soot(F, wpass, 100, 130, 14, 2); L.soot(F, wpass, 300, 90, 14, 3); L.litter(F, wpass, 254, 74, 40, 8, 4)
+    L.medal(F, roller, 208, 150, 38, 'star', 5)
+    L.rut(F, roller, [(84, 128), (332, 128), (344, 138), (344, 174), (332, 186), (84, 186), (72, 174), (72, 138), (84, 128)], 7, 3)
+    L.drift(F, court, 210, 200, 40, 8, 4, 'dust', 2.4); L.way(F, court, [(208, 200), (300, 184)], 22, 5); L.crack(F, court, [(170, 124), (228, 160)], 6)
     NM.sun_floor(T, X, Y, 15)
+    L.medal(F, ward, 208, 128, 36, 'eye', 5); L.way(F, ward, [(16, 128), (160, 128)], 22, 6); L.way(F, ward, [(256, 128), (400, 128)], 22, 7); L.crack(F, ward, [(300, 170), (352, 196)], 8)
+    L.mat(F, queen, 168, 66, 80, 38, 'lapis', 'gold', 4, weave='lattice'); L.drift(F, queen, 340, 132, 34, 8, 5, 'dust', 2.3); L.litter(F, queen, 150, 58, 26, 8, 6)
+    L.medal(F, brink, 208, 336, 38, 'moon', 5); L.way(F, brink, [(16, 336), (170, 336)], 24, 6)
+    L.litter(F, brink, 316, 424, 50, 12, 8, 'pale', 0.07); L.crack(F, brink, [(60, 380), (130, 424)], 9); L.crack(F, brink, [(270, 276), (330, 310)], 10)
+    L.mat(F, far, 228, 60, 56, 34, 'carpet', 'gold', 4, weave='zigzag'); L.drift(F, far, 140, 92, 26, 8, 5, 'soil', 2.6); L.drift(F, far, 60, 156, 18, 7, 6, 'soil', 2.6); L.drift(F, far, 196, 84, 16, 6, 7, 'soil', 2.6)
     F.bake()
     m = F.m
     parked(F)
@@ -359,12 +408,18 @@ def tomb_2():
     F.torch(lyre, 44, 100); F.torch(lyre, 268, 60)
     X, Y = lyre.p(60, 200)
     m.model("treasure_3", necro.treasure(3), X, Y, box=(-12, -8, 12, 0))
+    F.set(lyre, 'fan', 174, 62); F.set(lyre, 'fan', 242, 62)
+    F.set(lyre, 'sheeted', 356, 178, "A harp, by the shape, under a dust sheet.^The queen played the lyre to him until it stopped working. Then they tried the harp. Then they tried the drums.| There is a note pinned to the sheet: {g}'NOT THE DRUMS AGAIN.'{/}", 2)
+    F.set(lyre, 'kettledrum', 370, 206)
+    F.set(lyre, 'king_cradle', 64, 352, "A cradle, gilded, on rockers, two and a half paces long.^It was the royal nurse's idea. It took six men to rock it.| They were asleep within the hour. He got out and walked round them.")
 
     # ---------------------------------------------------------------- the bearers' way
     F.enemy(wpass, "bearer", 100, 128, "t2_b0", once=True)
     F.enemy(wpass, "bearer", 300, 88, "t2_b1", once=True)
     for i, (x, y) in enumerate(((204, 76), (380, 140))):
         kit.urn(m, *wpass.p(x, y), i + 2)
+    F.set(wpass, 'hanging', 72, 105, None, 'red', 'bars'); F.set(wpass, 'hanging', 134, 105, None, 'red', 'bars'); F.set(wpass, 'hanging', 318, 65, None, 'blue', 'moons')
+    F.set(wpass, 'hanging', 254, 65, "Another eye.^The bearers swear that this one is new.", 'fig', 'eye')
 
     # ---------------------------------------------------------------- the hall of the sun
     # the great chest in its alcove, behind a grille that lifts when the hall is the beetle's no longer
@@ -395,12 +450,15 @@ def tomb_2():
     F.look("stele_t2", town.stele(1.25, 1), court, 250, 140, (-5, -5, 5, 0),
            "{g}'THE SUN RISES IN THE EAST. IT IS ALWAYS LEAVING.'{/}^{g}'STAND ON THE SUN. THROW AT THE SUNRISE.'{/}| Somebody has added: {g}'it comes back. it is the only one that does.'{/}")
     F.torch(court, 44, 196); F.torch(court, 200, 122)
+    F.set(court, 'sundial', 166, 162, "A sundial, in the dark, in the middle of a hill.^The king had it carried in here so that he could see for himself how little time had passed.")
+    F.set(court, 'hanging', 318, 113, None, 'red', 'eye')
 
     # ---------------------------------------------------------------- the wardens' hall
     F.plaque(ward, 110, "{g}'THE WARDENS OF THE INNER DOOR. THEY DO NOT TURN THEIR BACKS.'{/}^{g}'THEY HAVE NEVER HAD TO.'{/}")
     F.enemy(ward, "warden", 150, 128, "t2_w0", once=True)
     F.enemy(ward, "warden", 290, 128, "t2_w1", once=True)
     F.torch(ward, 44, 100); F.torch(ward, 372, 100); F.torch(ward, 60, 196); F.torch(ward, 356, 196)
+    F.set(ward, 'hanging', 182, None, None, 'red', 'bars'); F.set(ward, 'hanging', 246, None, None, 'red', 'bars'); F.set(ward, 'hanging', 310, None, None, 'red', 'bars')
 
     # ---------------------------------------------------------------- the queen's room
     X, Y = queen.p(208, 92)
@@ -409,6 +467,8 @@ def tomb_2():
     F.plaque(queen, 150, "{g}'THE QUEEN. SHE ASKED TO BE BURIED FURTHER AWAY.'{/}^{g}'THIS WAS AS FAR AWAY AS THE KING WOULD ALLOW.'{/}| Her lyre is in the next hall. She asked about that, too.")
     F.chest(queen, 270, 150, "t2_vessel", "vessel")
     F.torch(queen, 130, 150)
+    F.set(queen, 'offering', 284, 66, "Pomegranates, on a stand, for the queen.^The card says they are from the king. The card has been turned to face the wall.", 1)
+    F.set(queen, 'fan', 172, 64); F.set(queen, 'fan', 244, 64)
 
     # ---------------------------------------------------------------- the brink
     F.pit(brink, 16, 200, 400, 264, seed=317, planks=[(184, 232)])
@@ -420,6 +480,10 @@ def tomb_2():
     F.torch(brink, 44, 300); F.torch(brink, 372, 300); F.torch(brink, 44, 100); F.torch(brink, 372, 100)
     for i, (x, y) in enumerate(((60, 410), (350, 400), (120, 290))):
         kit.urn(m, *brink.p(x, y), i)
+    F.set(brink, 'great_bed', 352, 352, "The king's bed. The seventeenth: down, from nine hundred geese, so deep that the frame gave way.^He was in it for an hour. It took four men to find him.| He said that one of the feathers was looking at him.", 1)
+    F.set(brink, 'pillows', 262, 424, "One hundred and four pillows. Goose, duck, wool, reed, alabaster.^He gave each of them a night. The alabaster one got two.| Nobody on the staff has ever been able to account for that.")
+    for x, c, k in ((72, 'red', 'bars'), (198, 'blue', 'moons'), (262, 'blue', 'moons'), (326, 'red', 'bars')):
+        F.set(brink, 'hanging', x, None, None, c, k)
 
     # ---------------------------------------------------------------- further away
     # she asked to be buried further away, and this was as far as the king would allow. So she had a room of her own
@@ -498,7 +562,21 @@ def tomb_hi():
     F.carpet(thr, 196, 112, 24, 96, seed=2)
     # where to stand in the steward's rest (he has seen this sign before, one floor down)
     X, Y = stew.p(96, 183)
+    # the floors, since: clerks' feet, birds' leavings, and the corners nobody has swept because nobody signed for the broom
+    L.way(F, head, [(16, 128), (190, 128)], 24, 5); L.litter(F, head, 380, 156, 14, 10, 6, 'pale', 0.09); L.drift(F, head, 300, 200, 40, 7, 7, 'dust', 2.4); L.crack(F, head, [(240, 90), (300, 150)], 8)
+    L.way(F, wpass, [(400, 128), (208, 128), (208, 56)], 30, 4, 0.8); L.litter(F, wpass, 320, 98, 50, 9, 5, 'pale', 0.07); L.soot(F, wpass, 320, 130, 14, 2)
+    L.mat(F, stew, 228, 146, 68, 34, 'lapis', 'gold', 4); L.litter(F, stew, 214, 128, 40, 9, 5, 'pale', 0.08)
+    L.medal(F, stew, 208, 346, 36, 'moon', 6); L.way(F, stew, [(208, 432), (208, 390)], 26, 7); L.crack(F, stew, [(250, 280), (340, 306)], 8); L.drift(F, stew, 372, 424, 24, 8, 9, 'dust', 2.4)
     NM.sun_floor(T, X, Y, 14)
+    L.medal(F, cross, 208, 128, 30, 'star', 5); L.way(F, cross, [(246, 128), (400, 128)], 26, 6); L.litter(F, cross, 208, 136, 34, 20, 7, 'pale', 0.07)
+    L.medal(F, thr, 104, 152, 24, 'eye', 5); L.medal(F, thr, 312, 152, 24, 'eye', 6); L.soot(F, thr, 150, 114, 14, 7); L.soot(F, thr, 266, 114, 14, 8)
+    L.drift(F, thr, 70, 194, 22, 7, 5, 'gold', 2.2); L.drift(F, thr, 350, 190, 24, 7, 6, 'gold', 2.2)
+    L.way(F, epass, [(16, 128), (208, 128), (208, 56)], 26, 5); L.litter(F, epass, 90, 98, 50, 8, 6, 'pale', 0.07); L.drift(F, epass, 230, 158, 26, 7, 7, 'straw', 2.6)
+    for i, (x, y) in enumerate(((130, 112), (410, 176), (470, 100), (690, 168))):
+        L.litter(F, mews, x, y, 36, 18, 8 + i, 'pale', 0.09); L.drift(F, mews, x + 8, y + 6, 26, 8, 12 + i, 'straw', 2.4)
+    L.way(F, mews, [(208, 208), (208, 80), (430, 70), (640, 190)], 22, 5); L.crack(F, mews, [(336, 120), (392, 100)], 6); L.crack(F, mews, [(610, 90), (660, 130)], 7)
+    L.litter(F, roost, 76, 158, 34, 18, 5, 'pale', 0.1); L.drift(F, roost, 80, 162, 28, 9, 6, 'straw', 2.4); L.crack(F, roost, [(310, 150), (370, 186)], 7)
+    L.drift(F, dead, 200, 180, 60, 10, 5, 'dust', 2.4); L.litter(F, dead, 250, 66, 60, 10, 6, 'clay', 0.06); L.litter(F, dead, 80, 140, 40, 26, 7, 'clay', 0.05)
     F.bake()
     m = F.m
     parked(F)
@@ -518,6 +596,9 @@ def tomb_hi():
                                        "There is no doorway in this wall. There is a tablet in front of it. One of those two facts is not trying hard enough.~~"
                                        "Asleep, you can see what the clerk saw: a doorway.^He went through it to file a request, and filed himself."})
 
+    F.set(head, 'sheeted', 88, 203, "Something tall, under a dust sheet. You lift a corner.^It is another dust sheet.", 2)
+    F.set(head, 'hanging', 119, None, None, 'red', 'bars'); F.set(head, 'hanging', 253, None, None, 'fig', 'eye'); F.set(head, 'hanging', 311, None, None, 'red', 'bars')
+
     # ---------------------------------------------------------------- the clerks' passage
     F.look("stele_t3", town.stele(1.25, 1), wpass, 360, 150, (-5, -5, 5, 0),
            "{g}'ALL REQUESTS FOR THE KEY ARE TO BE MADE IN WRITING.'{/}^{g}'ALL WRITING IS TO BE HANDED TO THE STEWARD.'{/}| {g}'THE STEWARD IS NOT TO BE DISTURBED.'{/}")
@@ -526,6 +607,7 @@ def tomb_hi():
     F.torch(wpass, 164, 156)
     for i, (x, y) in enumerate(((240, 60), (384, 100))):
         kit.urn(m, *wpass.p(x, y), i + 1)
+    F.set(wpass, 'hanging', 326, 89, "A cloth, hung here to brighten the clerks' day.^It has been stamped {g}'RECEIVED'{/}. Twice.", 'blue', 'bars')
 
     # ---------------------------------------------------------------- the steward's rest
     # south of the drop: the way in, two wardens, and the post the drawbridge's rope is made fast to
@@ -552,12 +634,19 @@ def tomb_hi():
     coffin(F, stew, 170, 146)
     m.marker("npc", *stew.p(262, 166), who="steward")
     F.torch(stew, 120, 124); F.torch(stew, 290, 124)
+    X, Y = stew.p(210, 118)
+    m.model("tablet_shelf_1", tablet_shelf(1), X, Y, box=(-15, -6, 15, 0), kind="look",
+            data={"id": "say", "text": "The steward's own shelf: every order the king ever gave him, by date.^They all say the same thing: {g}'NOT YET.'{/}"})
+    F.set(stew, 'hanging', 258, 113, None, 'fig', 'eye')
+    F.set(stew, 'great_bed', 58, 356, "The king's bed. The forty-first, still in its ropes.^It was delivered the morning after he was buried.| There is a card tied to it: {g}'THIS ONE CANNOT FAIL.'{/}", 2)
+    F.set(stew, 'sheep_gate', 352, 366, "A little gate of wood and wire, and sheep that go over it when you turn the handle.^They built it for him when he had run out of real ones.| The count on the side stands at four million. He was checking their work.")
 
     # ---------------------------------------------------------------- the crossing
     vulture(F, cross, 208, 126, "t3_v0")
     F.look("stele_t3", town.stele(1.25, 1), cross, 340, 152, (-5, -5, 5, 0),
            "{g}'EAST: THE KING'S BIRDS. NORTH: THE KING.'{/}^{g}'WEST: THE STEWARD, BY APPOINTMENT.'{/}| There is no way west from here. That is how you get an appointment.")
     F.torch(cross, 164, 196); F.torch(cross, 252, 196); F.torch(cross, 384, 100)
+    F.set(cross, 'hanging', 326, 89, None, 'red', 'eye')
 
     # ---------------------------------------------------------------- the king's threshold
     F.plaque(thr, 110, "{g}'THE KING IS WITHIN. HE HAS BEEN WITHIN FOR FOUR HUNDRED YEARS.'{/}^{g}'KNOCK, AND IT WILL BE HELD AGAINST YOU.'{/}")
@@ -571,6 +660,7 @@ def tomb_hi():
     F.enemy(thr, "medusa", 208, 132, "t3_med", once=True)
     heap(F, thr, 70, 190, 2)
     heap(F, thr, 350, 186, 0)
+    F.set(thr, 'colossus', 150, 67); F.set(thr, 'colossus', 266, 67)
 
     # ---------------------------------------------------------------- the falconers' way
     F.plaque(epass, 180, "{g}'THE KING'S BIRDS ARE FED AT DAWN.'{/}^Under it, in a neat clerk's hand: {g}'THERE HAS NOT BEEN A DAWN. PLEASE ADVISE.'{/}")
@@ -578,6 +668,7 @@ def tomb_hi():
     F.enemy(epass, "scarab", 70, 120, "t3_s3"); F.enemy(epass, "scarab", 110, 150, "t3_s4")
     F.torch(epass, 28, 100); F.torch(epass, 252, 156)
     kit.urn(m, *epass.p(40, 156), 2)
+    F.set(epass, 'hoods', 72, 89, "Hoods for the king's birds, by size.^The largest would fit you. You choose not to think about the bird.")
 
     # ---------------------------------------------------------------- the king's mews
     # four perches, two drops, and the birds; the small key in its cage in the corner
@@ -594,6 +685,8 @@ def tomb_hi():
     F.torch(mews, 44, 100); F.torch(mews, 60, 196); F.torch(mews, 400, 60); F.torch(mews, 780, 196); F.torch(mews, 640, 60)
     for i, (x, y) in enumerate(((180, 62), (560, 196), (430, 62))):
         kit.urn(m, *mews.p(x, y), i)
+    F.set(mews, 'cage', 222, 66, "A cage as tall as a man. The bars are bent.^From the inside.")
+    F.set(mews, 'shovel', 480, 204, "The falconer's shovel, and his bucket.^You look up at the perches. You look at the size of the shovel.| You would rather fight the birds.")
 
     # ---------------------------------------------------------------- the roost
     # a gong on an island in a drop, and the oldest of the birds watching whoever tries for it

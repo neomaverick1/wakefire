@@ -22,6 +22,7 @@ import town
 import kit
 import mapkit
 import forge
+import dlook
 from PIL import Image
 from mapkit import MapBuilder
 from ground import Terrain
@@ -457,30 +458,8 @@ class Floor:
             whole = T.rect(rm.ox, rm.oy, rm.w, rm.h)
             fx, fy, fw, fh = rm.fx0, rm.fy0, rm.w - 2 * EW, rm.h - NW - SW
             fm = self._floor_mask(rm) if rm.floor else None
-            if self.floor_look(T, rm, sd, whole, fx, fy, fw, fh):
-                pass
-            elif fm is not None and self.style == 'temple':
-                T.tiles(whole, seed=sd, size=16, ramp='tile', base=3.5, inlay='lapis', every=5)
-            elif fm is not None and self.style == 'crypt':
-                T.slabs(whole, seed=sd, rows=(14, 12, 15), wmin=14, wmax=26, ramp='flag', base=3.3, jitter=1.2, crack=0.22, whole=False, wear=0.7, moss=0.06)
-            elif fm is not None:
-                T.slabs(whole, seed=sd, rows=(16,), wmin=20, wmax=28, ramp='basalt', base=4.0, jitter=1.0, crack=0.14, whole=False, wear=0.6)
-            elif self.style == 'temple':
-                T.tiles(whole, seed=sd, size=16, ramp='tile', base=3.5, inlay='lapis', every=5)
-                band = T.rect(fx + 12, fy + 14, fw - 24, fh - 28) & ~T.rect(fx + 15, fy + 17, fw - 30, fh - 34)
-                T.put(band, 'lapis', np.full((H, W), 3.2) + ((T.xx + T.yy) % 6 < 3) * 0.8, 1.2)
-                corner = band & (((T.xx - fx - 12) % (fw - 27) < 3) & ((T.yy - fy - 14) % (fh - 31) < 3))
-                T.put(corner, 'gold', np.full((H, W), 4.0), 1.5)
-            elif self.style == 'crypt':
-                T.slabs(whole, seed=sd, rows=(14, 12, 15), wmin=14, wmax=26, ramp='flag', base=3.3, jitter=1.2, crack=0.22, whole=False, wear=0.7, moss=0.06)
-                line = T.rect(fx + 10, fy + 12, fw - 20, fh - 24) & ~T.rect(fx + 12, fy + 14, fw - 24, fh - 28)
-                T.put(line, 'flag', np.full((H, W), 2.0), 0.6)
-            else:
-                T.slabs(whole, seed=sd, rows=(16,), wmin=20, wmax=28, ramp='basalt', base=4.0, jitter=1.0, crack=0.14, whole=False, wear=0.6)
-                line = T.rect(fx + 10, fy + 12, fw - 20, fh - 24) & ~T.rect(fx + 12, fy + 14, fw - 24, fh - 28)
-                T.put(line, 'gold', np.full((H, W), 2.6), 1.2)
-                line2 = T.rect(fx + 14, fy + 16, fw - 28, fh - 32) & ~T.rect(fx + 17, fy + 19, fw - 34, fh - 38)
-                T.put(line2, 'lapis', np.full((H, W), 2.4) + ((T.xx + T.yy) % 6 < 3) * 0.8, 1.1)
+            if not self.floor_look(T, rm, sd, whole, fx, fy, fw, fh):
+                dlook.floor(T, rm, self.style, sd)
             tops = (T.rect(rm.ox, rm.oy + NW, EW, rm.h - NW) | T.rect(rm.ox + rm.w - EW, rm.oy + NW, EW, rm.h - NW)
                     | T.rect(rm.ox + EW, rm.oy + rm.h - SW, rm.w - 2 * EW, SW))
             gaps = T.none()
@@ -499,22 +478,15 @@ class Floor:
             rm._sd = sd
             if self.tops_look(T, rm, sd, tops, gaps):
                 pass
-            elif self.style == 'temple':
-                T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=4.0, whole=False, crack=0)
-                T.walltop(tops, seed=sd + 1)
-                coping = (T.rect(rm.ox + EW - 2, rm.oy + NW, 2, rm.h - NW - SW) | T.rect(rm.ox + rm.w - EW, rm.oy + NW, 2, rm.h - NW - SW)
-                          | T.rect(rm.ox + EW, rm.oy + rm.h - SW, rm.w - 2 * EW, 2)) & tops
-                T.put(coping, 'gold', np.full((H, W), 3.6), 3.4)
-            elif self.style == 'crypt':
-                T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='flag', base=3.9, whole=False, crack=0.1)
-                T.walltop(tops, seed=sd + 1, ramp='wall', base=3.0)
             else:
-                T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.2, whole=False, crack=0)
-                T.walltop(tops, seed=sd + 1, ramp='flag', base=3.6)
+                r_, b_, c_ = {'temple': ('pale', 4.0, 0), 'crypt': ('flag', 3.9, 0.1), 'barrow': ('pale', 3.0, 0.1)}.get(self.style, ('pale', 3.2, 0))
+                T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp=r_, base=b_, whole=False, crack=c_)
+                dlook.rock(T, rm, tops, gaps, self.style, sd + 1)
+            if fm is not None and self.style not in dlook.ROCK:
+                # an inlaid line round the edge of the rock
+                T.put(tops & T.grow(fm, 2), 'flag', np.full((H, W), 2.2), 3.0)
             if fm is not None:
-                # an inlaid line round the edge of the rock, and its shade on the floor at the foot of every face
-                edge = tops & T.grow(fm, 2)
-                T.put(edge, 'gold' if self.style in ('temple', 'tomb') else 'flag', np.full((H, W), 3.4 if self.style in ('temple', 'tomb') else 2.2), 3.0)
+                # the shade of the rock on the floor at the foot of every face
                 for (x0, y0, x1, y1) in rm.floor:
                     if not self._covered(rm, (x0 + x1) // 2, y0 - 2):
                         T.contact(rm.ox + x0, rm.oy + y0 - 8, rm.ox + x1, rm.oy + y0, reach=7, strength=1.6)
@@ -930,19 +902,7 @@ class Floor:
     # ---- height: floors above the floor
     def top_look(self, T, rm, sd, mask):
         """What a raised floor is paved with (a floor with a look of its own paves its own)."""
-        H, W = self.H, self.W
-        if self.style == 'temple':
-            T.tiles(mask, seed=sd, size=16, ramp='tile', base=4.1, inlay='lapis', every=3)
-            T.border(mask, 'gold', 3.6, 2, 1.5)
-        elif self.style == 'crypt':
-            T.slabs(mask, seed=sd, rows=(12, 14), wmin=14, wmax=24, ramp='flag', base=4.0, jitter=1.0, crack=0.12, whole=False, wear=0.5)
-            T.border(mask, 'flag', 4.9, 2, 1.2)
-        elif self.style == 'barrow':
-            T.bricks(mask, seed=sd, bw=8, bh=4, ramp='tile', base=3.5, jitter=0.9)
-            T.border(mask, 'pale', 3.4, 2, 1.2)
-        else:
-            T.slabs(mask, seed=sd, rows=(16,), wmin=20, wmax=28, ramp='basalt', base=4.7, jitter=0.9, crack=0.08, whole=False, wear=0.4)
-            T.border(mask, 'gold', 3.2, 2, 1.4)
+        dlook.top(T, rm, mask, self.style, sd)
 
     def face_model(self, length, h):
         """The front of a raised floor, running east from the origin: `length` tiles long, `h` high."""
@@ -1053,6 +1013,27 @@ class Floor:
         """Something to walk up to and look at."""
         X, Y = rm.p(x, y)
         return self.m.model(key, model, X, Y, box=box, kind="look", data={"id": "say", "text": text}, **kw)
+
+    def set(self, rm, what, x, y=None, text=None, *args, **kw):
+        """One of dress.py's things, x and y from the room's corner (no y: on the north wall). With a text it is something to
+        look at. Every one of them has a box of its own to stand on, or none if it hangs."""
+        import dress
+        bx = dress.BOX.get(what)
+        hung = what in dress.HUNG
+        X, Y = rm.p(x, NW + 1 if y is None else y)
+        key = 'dr_' + what + ''.join('_' + str(a) for a in args)
+        opt = dict(box=bx if (bx and not hung) or text else None, shadow=not hung)
+        if hung and text:
+            opt['box'] = (-9, -4, 9, 0)
+        if text:
+            opt.update(kind='look', data={'id': 'say', 'text': text})
+        build = getattr(dress, what)
+        if what in dress.MOVES:
+            opt['frames'] = dress.MOVES[what]
+            opt.update(kw)
+            return self.m.model(key, lambda fi: build(fi, *args), X, Y, **opt)
+        opt.update(kw)
+        return self.m.model(key, build(*args), X, Y, **opt)
 
     def bullhead(self, rm, x, y, uid, straight=False, phase=None, herd=False):
         """A bull's head of bronze in a block of wall, facing south, its mouth a furnace door. It breathes

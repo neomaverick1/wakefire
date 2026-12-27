@@ -82,6 +82,7 @@ namespace Wakefire
             Populate(m);
             Mech.Setup(m);
             Smoke.Setup(m);
+            Mist.Setup(m);
             Pocket.Setup(m);
             Anchor.Setup(m);
             Board.Setup(m);

@@ -20,11 +20,17 @@ namespace Wakefire
                                       "on_lt_tax_gong", "on_lt_goat_latch", "open_beer_hatch",
                                       "on_ak_merchant_latch", "on_ak_lamps_sign", "on_wt_keys", "on_tb_bolt",
                                       "on_nr_couple_latch", "on_np_five_latch", "on_np_knocker_gong", "on_np_pillow_sign",
-                                      "ch3", "sea_awake", "sky_fog", "on_sea_gate", "on_hb_customs_latch", "on_hb_store_bolt", "on_hf_bar",
+                                      "open_z2_hatch", "ch3", "sea_awake", "sky_fog", "on_sea_gate", "on_hb_customs_latch", "on_hb_store_bolt", "on_hf_bar",
                                       "on_pr_brow", "on_hb_beam", "open_hb_duty_hatch" })
                 Story.Set(f);
             string[] maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road", "necro_road_in", "necropolis", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3",
                               "harbour", "harbour_in", "prompt" };
+            // -wfPart 2/3: every third map, from the second (so three of these can run side by side: no map may count on what the
+            // walk through another one opened, so everything a doorway waits for is in the list above)
+            var part = (Boot.Arg("-wfPart") ?? "1/1").Split('/');
+            int mine = int.Parse(part[0]) - 1, of = int.Parse(part[1]);
+            maps = System.Array.FindAll(maps, m => System.Array.IndexOf(maps, m) % of == mine);
+            if (Boot.Arg("-wfMap") != null) maps = new[] { Boot.Arg("-wfMap") };      // (one map's own)
             int bad = 0, n = 0;
             foreach (var map in maps)
             {

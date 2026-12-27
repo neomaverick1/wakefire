@@ -20,6 +20,7 @@ sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
 import kit
 import town
+import dlook as L
 import bprops
 import dkit
 from dkit import Floor, NW, DW, DH, PX
@@ -63,23 +64,10 @@ def wall(length, doors, sides, clear=()):
 
 
 class Barrow(Floor):
-    """A floor of the barrow: mud brick, packed earth, a herringbone walk."""
+    """A floor of the barrow: mud brick walls hung with shields, and piers of the same brick (its floors: dlook)."""
 
     def wall_model(self, rm, length, doors, clear=()):
         return wall(length, doors, {'red': ['red'], 'blue': ['blue']}.get(rm.id, ['red', 'blue']), clear=clear)
-
-    def floor_look(self, T, rm, sd, whole, fx, fy, fw, fh):
-        H, W = self.H, self.W
-        T.earth(whole, seed=sd, base=2.9, ramp='dust', pebbles=0.006)
-        walk = T.rect(fx + 10, fy + 12, fw - 20, fh - 24)
-        T.bricks(walk, seed=sd, bw=8, bh=4, ramp='tile', base=3.0, jitter=1.0, herring=True)
-        T.border(walk, 'tile', 1.8, 1, 0.4)
-        return True
-
-    def tops_look(self, T, rm, sd, tops, gaps):
-        T.slabs(gaps, seed=sd + 7, rows=(8,), wmin=20, wmax=20, ramp='pale', base=3.0, whole=False, crack=0.1)
-        T.walltop(tops, seed=sd + 1, ramp='tile', base=3.3)
-        return True
 
     def pillar(self, rm, x, y, kind=None):
         X, Y = rm.p(x, y)
@@ -189,6 +177,22 @@ def barrow():
     # the gallery: two tiers of mud brick, the lower said first
     F.platform(gallery, 128, 96, 368, 148, h=12, steps=[(232, 264)], run=12, back=False)
     F.platform(gallery, 128, 48, 368, 96, h=12, steps=[(232, 264)], run=12)
+    # one door, one passage, two generals: so each of them had his own half of it painted, right up to the seam
+    for rm, pts in ((door, [(204, 208), (204, 48)]), (pass1, [(204, 208), (204, 48)]), (pass2, [(204, 208), (204, 112)])):
+        L.way(F, rm, [(208, 208), (208, 56)], 44, 4)
+        L.stripe(F, rm, pts, 'lapis', 4, 5); L.stripe(F, rm, [(x + 8, y) for (x, y) in pts], 'carpet', 4, 6)
+    L.drift(F, door, 180, 204, 26, 6, 7, 'earth', 2.6); L.drift(F, door, 60, 90, 16, 9, 8, 'earth', 2.6); L.crack(F, door, [(240, 70), (280, 110)], 9)
+    L.way(F, pass1, [(16, 128), (200, 128)], 26, 5); L.drift(F, pass1, 90, 150, 30, 7, 6, 'earth', 2.6)
+    L.way(F, pass2, [(256, 132), (400, 130)], 26, 5); L.drift(F, pass2, 40, 118, 26, 9, 6, 'earth', 2.6); L.crack(F, pass2, [(80, 120), (140, 146)], 7)
+    # the camps: what an army sleeps on, eats round and spills
+    L.mat(F, blue, 118, 74, 38, 16, 'lapis', 'dust', 3, weave='stripe'); L.mat(F, blue, 262, 74, 38, 16, 'lapis', 'dust', 4, weave='stripe')
+    L.soot(F, blue, 64, 82, 14, 5); L.soot(F, blue, 352, 82, 14, 6); L.way(F, blue, [(400, 144), (208, 150), (208, 134)], 24, 7); L.mat(F, blue, 80, 184, 48, 22, 'lapis', 'gold', 8)
+    L.mat(F, red, 114, 75, 36, 14, 'carpet', 'dust', 3, weave='stripe'); L.soot(F, red, 120, 108, 14, 5); L.soot(F, red, 296, 108, 14, 6)
+    L.way(F, red, [(16, 128), (160, 140), (208, 120)], 26, 7); L.mat(F, red, 82, 184, 48, 22, 'carpet', 'gold', 8); L.crack(F, red, [(230, 170), (300, 196)], 9)
+    L.mat(F, nod, 82, 78, 58, 20, 'dust', 'straw', 3, weave='stripe'); L.way(F, nod, [(400, 128), (240, 130), (150, 100)], 22, 4); L.drift(F, nod, 40, 108, 18, 10, 5, 'earth', 2.6)
+    L.stripe(F, truce, [(158, 142), (400, 142)], 'lapis', 3, 5); L.stripe(F, truce, [(158, 130), (400, 130)], 'carpet', 3, 6)
+    L.litter(F, truce, 268, 72, 36, 14, 7, 'clay', 0.08); L.litter(F, truce, 206, 194, 36, 14, 8, 'clay', 0.08); L.crack(F, truce, [(260, 160), (330, 186)], 9)
+    L.litter(F, gallery, 250, 192, 60, 12, 5, 'clay', 0.06); L.way(F, gallery, [(248, 204), (248, 176)], 26, 6)
     F.bake()
     m = F.m
 
@@ -207,6 +211,8 @@ def barrow():
     X, Y = door.p(350, 200); m.model("drum_red", bprops.drum('red'), X, Y, box=(-6, -8, 6, 0))
     for (x, y) in ((88, 204), (346, 120), (60, 120)):
         kit.pot(m, *door.p(x, y))
+    F.set(door, 'hanging', 160, None, None, 'blue', 'bars'); F.set(door, 'hanging', 256, None, None, 'red', 'bars')
+    F.set(door, 'masons', 262, 203, "Bricks, a trough of mud gone hard, and the masons' bill.^They charged by the cubit, and they charged both generals.| Both paid in full. It is why there are so many cubits.")
     F.dreamthing(door, 262, 96, "bw_word", "word", "dream_word", bprops.last_word(), source=True)
     for k, (x, y) in enumerate(((150, 150), (270, 140))):
         F.enemy(door, "scarab", x, y, f"bw_s{k}")
@@ -220,6 +226,7 @@ def barrow():
         F.enemy(pass1, "scarab", x, y, f"bw_s{k + 2}")
     for (x, y) in ((172, 198), (30, 150)):
         kit.pot(m, *pass1.p(x, y))
+    F.set(pass1, 'hanging', 112, 101, None, 'blue', 'bars'); F.set(pass2, 'hanging', 304, 101, None, 'red', 'bars')
     F.torch(pass2, 356, 108); F.torch(pass2, 170, 196)
     F.look("stele_bw", town.stele(1.25, 1), pass2, 176, 76, (-5, -5, 5, 0),
            "{g}'THE BOARD. NO SPEARS, NO SLINGS, NO ADVICE FROM THE GALLERY.'{/}^{g}'A STANDARD THAT IS FLYING IS A GENERAL WHO IS STILL PLAYING.'{/}^"
@@ -246,6 +253,7 @@ def barrow():
         m.marker("enemy", gallery.ox + x, gallery.oy + y, who=f"clay_{side}", id=f"bw_g{k}", text="hold:bw_gallery_row")
     F.chest(gallery, 248, 72, "bw_gallery", "shekels:50")
     F.torch(gallery, 112, 84); F.torch(gallery, 384, 84)
+    F.set(gallery, 'hanging', 160, None, None, 'red', 'bars'); F.set(gallery, 'hanging', 336, None, None, 'blue', 'bars')
     X, Y = gallery.p(384, 196); m.model("drum_blue", bprops.drum('blue'), X, Y, box=(-6, -8, 6, 0))
     for (x, y) in ((108, 150), (124, 200)):
         kit.pot(m, *gallery.p(x, y))
@@ -259,6 +267,9 @@ def barrow():
     X, Y = red.p(336, NW); m.model("rack_red", bprops.shield_rack('red'), X, Y + 6, box=(-13, -5, 13, 0))
     X, Y = red.p(60, 190); m.model("drum_red", bprops.drum('red'), X, Y, box=(-6, -8, 6, 0))
     F.torch(red, 44, 84); F.torch(red, 372, 84)
+    F.set(red, 'tent', 132, 74, "A captain's tent, pitched indoors, its flap tied back. The bed is made.^There is one exactly like it in the other camp. This one is said to be larger.| It is not.", 'red', 2.4)
+    F.set(red, 'plan_table', 106, 204, "A table of sand, and on it the battle, in little men of clay.^In this one, Ushur wins.| In this one there are also rather more of them.", 'red')
+    F.set(red, 'stacked_spears', 250, 203, None, 'red'); F.set(red, 'stacked_spears', 148, 203, None, 'red')
     F.brazier(red, 120, 106, lit=True); F.brazier(red, 296, 106, lit=True)
     F.plaque(red, 306, "{g}'USHUR'S THIRD FOOT. MOTTO: FORWARD.'{/}^Underneath: {g}'THERE WAS A SECOND MOTTO. IT WAS ALSO FORWARD.'{/}")
     F.dreamthing(red, 340, 190, "bw_planks", "plank", "dream_planks", bprops.plank_stack(), box=(-11, -6, 11, 0), source=True)
@@ -285,6 +296,9 @@ def barrow():
     F.dreamthing(blue, 60, 185, "bw_fire", "flame", "dream_fire", lambda fi: bprops.tripod(True, fi), box=(-6, -8, 6, 0), source=True, frames=4)
     X, Y = blue.p(348, 200); m.model("rack_blue", bprops.shield_rack('blue'), X, Y, box=(-13, -5, 13, 0))
     F.torch(blue, 44, 140); F.torch(blue, 150, 198); F.torch(blue, 276, 198)
+    F.set(blue, 'tent', 136, 73, "A captain's tent, pitched indoors, with a trench dug round it for the rain.^It has not rained in here for four hundred years.| They put that down to the trench.", 'blue', 2.4)
+    F.set(blue, 'tent', 280, 73, None, 'blue', 2.4)
+    F.set(blue, 'plan_table', 104, 204, "A table of sand, and on it the battle, in little men of clay.^In this one, Baltu wins.| There is a thumb print on the back of every one of Ushur's men, where he was pushed over.", 'blue')
 
     # ---------------------------------------------------------------- the board
     bx, by = BOARD
@@ -298,6 +312,7 @@ def barrow():
                          "Under it, in two hands: {g}'YES IT CAN.'{/}| {g}'NO IT CANNOT.'{/}| {g}'LOOK IT UP.'{/}")
     m.marker("enemy", board.ox + bx + 3 * CELL + CELL // 2, board.oy + by + CELL + CELL // 2 + 4, who="last_piece", id="bw_piece", text="once")
     F.torch(board, 28, 84); F.torch(board, 388, 196); F.torch(board, 28, 196)
+    F.set(board, 'hanging', 160, None, None, 'red', 'bars'); F.set(board, 'hanging', 336, None, None, 'blue', 'bars')
 
     # ---------------------------------------------------------------- Nod's post
     F.look("nod_bench", bprops.nod_bench(), nod, 110, 88, (-18, -11, 18, 0),
@@ -311,6 +326,7 @@ def barrow():
     F.plaque(nod, 250, "{g}'NOD. QUARTERMASTER TO BOTH ARMIES, WHICH NEITHER GENERAL KNEW.'{/}^"
                        "{g}'HE WAS THE BEST WE EVER HAD. HE WAS ALWAYS FINDING USEFUL THINGS IN HIS DREAMS.'{/}^"
                        "{g}'THE ONLY PROBLEM WAS, WE ALWAYS CAUGHT HIM SLEEPING ON THE JOB.'{/}| It is the second thing they ever agreed on.")
+    F.set(nod, 'pillows', 278, 68, "The quartermaster's stores. Pillows: forty, signed out to forty soldiers who were never told.^Whistles: none. The ledger says {g}'TOO LOUD'{/}.", 1)
     # the strongroom: what he kept, and a lock he kept the key to in his sleep
     F.partition_ns(nod, 300, 48, 104)
     F.dreamlock(nod, 354, 108, "bw_strong", w=5.75)
@@ -344,6 +360,8 @@ def barrow():
            "{g}'THE LAMP TAKES NO FIRE OF THIS WORLD. WE ARE NOT FOOLS.'{/}| Somebody has scratched under it: {g}'SPEAK FOR YOURSELF.'{/}")
     F.torch(truce, 30, 110); F.torch(truce, 386, 60); F.torch(truce, 386, 200)
     X, Y = truce.p(180, NW); m.model("rack_red", bprops.shield_rack('red'), X, Y + 6, box=(-13, -5, 13, 0))
+    F.set(truce, 'shards', 262, 66, "One of Ushur's spearmen, in eleven pieces.^All eleven of them are facing forward.", 'red', 0)
+    F.set(truce, 'shards', 196, 203, "One of Baltu's slingers, in eleven pieces.^He was hit by a stone. It was one of his.", 'blue', 1)
     X, Y = truce.p(380, 204); m.model("drum_blue", bprops.drum('blue'), X, Y, box=(-6, -8, 6, 0))
     F.save()
 

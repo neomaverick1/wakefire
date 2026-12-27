@@ -13,6 +13,7 @@ import hkit
 import dprops
 import sky_props
 import grove
+import wild
 from mapkit import MapBuilder
 
 TW, TH = 52, 40
@@ -21,6 +22,9 @@ WALLS = [(520, 60, 104), (400, 100, 140), (280, 680, 720), (160, 360, 400)]   # 
 HILL = 700                               # where the gate to the Hill of Sleepers stands in the top cliff
 CRYPT = 420                              # and the door of the crypt, behind the shrine's altar
 SEAGATE = 656                            # the Sea Gate, in the lowest terrace's wall: the way down to the harbour
+# the olives, in their rows (one tree, the same in every row)
+TREES = [(x, y) for (y, xs) in ((120, (60, 180, 520, 640, 760)), (250, (40, 200, 330, 460, 600)), (370, (240, 380, 520, 760)),
+                                (490, (200, 340, 470, 610, 740)), (620, (160, 300, 440, 580, 720))) for x in xs]
 CHEST = '/srv/Wakefire/Assets/Wakefire/Resources/Objects/chest.png'
 FLOOR = (650, 344)                       # the middle of the threshing floor on the third terrace
 
@@ -28,7 +32,8 @@ FLOOR = (650, 344)                       # the middle of the threshing floor on 
 def build():
     m = MapBuilder("terraces", TW, TH, (30, 60, 40, 255), music="hills")
     T = m.lay(seed=31)
-    hkit.green(T, T.all(), seed=1)
+    # nobody has cut it since the pickers lay down in it: long at the foot of the walls, yellow where the sun used to get it
+    wild.meadow(T, T.all(), 1, thick=0.55)
     # a path along each terrace, and up to each stair
     paths = T.none()
     for (y0, y1) in ((540, 600), (420, 500), (300, 380), (180, 260), (40, 140)):
@@ -40,7 +45,7 @@ def build():
         paths |= T.stroke([(cx, y - 44), (cx, y + 64)], 22)
     paths |= T.stroke([(HILL, 96), (HILL, 30)], 20)           # up to the gate of the Hill of Sleepers
     paths |= T.stroke([(SEAGATE, 572), (SEAGATE, H - 8)], 22)  # and down to the Sea Gate
-    hkit.track(T, paths, seed=3)
+    wild.track(T, paths, 3, eat=5.0)
     # the shrine's paving: old, pale, and kept
     hkit.streets(T, [(T.rect(336, 60, 168, 44) | T.rect(CRYPT - 13, 26, 26, 44), 7, 10, 17)], base=4.0, ramp='pale', kerb=('flag', 2.8))
     # flowers, where somebody planted them: at the foot of every stair, and round the shrine
@@ -51,11 +56,15 @@ def build():
         hkit.flowers(T, x, y, k)
     for (y, s0, s1) in WALLS:
         T.contact(0, y, s0, y + 20, reach=6, strength=1.4); T.contact(s1, y, W, y + 20, reach=6, strength=1.4)
+        foot = T.rect(0, y + 20, s0, 9) | T.rect(s1, y + 20, W - s1, 9) | T.rect(0, y - 9, s0, 8) | T.rect(s1, y - 9, W - s1, 8)
+        wild.tufts(T, foot & ~paths, 0.6, 40 + y, cw=11, ch=8)
+    for i, (x, y) in enumerate(TREES):
+        wild.shade_under(T, x + 2, y, 26, 11, 1.0); wild.leaves(T, x + 4, y + 3, 32, 15, i, 'moss', 0.08, 4.0); wild.leaves(T, x, y + 2, 22, 10, i + 50, 'dry', 0.05, 2.8)
     m.bake()
     # the walls and the stairs through them, set into the ground
     for (y, s0, s1) in WALLS:
-        m.set_into_ground(town.cliff(s0 / 16.0, h=1.15, seed=y), 0, y + 20, seed=y)
-        m.set_into_ground(town.cliff((W - s1) / 16.0, h=1.15, seed=y + 1), s1, y + 20, seed=y + 1)
+        m.set_into_ground(wild.fieldwall(s0 / 16.0, h=1.15, seed=y), 0, y + 20, seed=y)
+        m.set_into_ground(wild.fieldwall((W - s1) / 16.0, h=1.15, seed=y + 1), s1, y + 20, seed=y + 1)
         m.set_into_ground(town.steps((s1 - s0) / 16.0, n=5, rise=1.0, run=1.1), s0, y + 20)
         m.solid(0, y, s0, y + 18); m.solid(s1, y, W, y + 18)
     # the harvest cloths, spread under two of the trees and left there (in the ground: they are walked on)
@@ -63,10 +72,8 @@ def build():
     m.set_into_ground(grove.cloth(2.2, 1.4, 2), 330, 268, seed=2)
     # olive trees in their rows
     # (one tree, the same in every row)
-    for (row_y, xs) in ((120, (60, 180, 520, 640, 760)), (250, (40, 200, 330, 460, 600)), (370, (240, 380, 520, 760)),
-                        (490, (200, 340, 470, 610, 740)), (620, (160, 300, 440, 580, 720))):
-        for x in xs:
-            kit.olive(m, x, row_y, 0)
+    for (x, y) in TREES:
+        kit.olive(m, x, y, 0)
     for (x0, y0) in ((120, 330), (560, 210), (700, 470), (300, 600)):                # myrtle, in blocks of four
         for dx in (0, 16):
             for dy in (0, 12):
@@ -86,6 +93,17 @@ def build():
         "The long poles the fruit is beaten down with, stood together and tied.^The trees have had forty nights off. They look better for it.")
     say(m, "press_cart", town.cart(1, True), 668, 502, (-16, -14, 30, 0),
         "A handcart for the press, loaded.^It has two wheels and no opinion about anything. It is the most restful thing on the hill.")
+    say(m, "scarecrow", wild.scarecrow(), 118, 244, (-5, -5, 5, 0),
+        "A scarecrow, in somebody's second-best tunic.^The crows are asleep along both of its arms.| It has stopped taking it personally.")
+    say(m, "field_lunch", wild.lunch(), 176, 386, (-9, -8, 9, 0),
+        "Somebody's lunch, on a flat stone: bread, an onion, a jar, and a note: {t}MINE.{/}^It has sat here for forty nights and nobody has touched it.| Whatever else is wrong with this city, it can read.")
+    say(m, "named_boulder", wild.boulder(7, 1.9), 270, 136, (-19, -19, 21, -1),
+        "A boulder the size of a cow, in the middle of the terrace.^Eleven generations of farmers have ploughed round it.| The twelfth gave it a name. The name is scratched on the back. It is not a nice name.")
+    # where the hillside has been let go: what grows along a wall, and what has rolled down against it
+    wild.scatter(m, [('fern', 22, 142, 1), ('fern', 236, 147, 2, 1.3), ('bramble', 590, 146, 1), ('fern', 612, 150, 3), ('boulder', 806, 142, 1), ('fern', 146, 200, 4, 1.2), ('bramble', 500, 206, 2),
+                     ('fern', 526, 210, 5), ('boulder', 66, 266, 2, 0.8), ('fern', 86, 270, 2, 1.3), ('fern', 736, 266, 1), ('bramble', 30, 324, 3), ('fern', 316, 316, 3), ('fern', 456, 386, 4, 1.2),
+                     ('boulder', 590, 390, 3, 0.9), ('bramble', 800, 396, 1), ('fern', 262, 442, 5), ('fern', 146, 508, 1), ('boulder', 26, 440, 2), ('fern', 520, 506, 2, 1.3), ('bramble', 790, 508, 2),
+                     ('fern', 250, 562, 3), ('fern', 404, 560, 4, 1.2), ('bramble', 560, 560, 3, 0.9), ('fern', 794, 612, 5)])
     # where the oil is made: the mill, the press and the jars, along the lowest terrace from the store
     say(m, "oil_mill", grove.oil_mill(), 232, 620, (-16, -28, 16, -2),
         "The mill: a stone on edge that runs round a stone trough on a beam.^The far end of the beam is where the donkey goes. The temple sold the donkey.| "
@@ -107,7 +125,7 @@ def build():
     # ---------------------------------------------------------------- where the hillside stops
     # north: the hill goes on up as bare rock. West and east: cypress windbreaks, terrace by terrace.
     # South: the lowest terrace's own wall.
-    m.set_into_ground(town.cliff(W / 16.0, h=1.6, seed=41), 0, 28, seed=41)
+    m.set_into_ground(wild.crag(W / 16.0, 1.6, 41, foot=False), 0, 28, seed=41)
     m.solid(0, 0, CRYPT - 12, 30); m.solid(CRYPT + 12, 0, HILL - 14, 30); m.solid(HILL + 14, 0, W, 30)
     m.solid(HILL - 14, 0, HILL + 14, 12); m.solid(CRYPT - 12, 0, CRYPT + 12, 12)
     # the gate of the Hill of Sleepers, in the rock: shut until someone comes with the temple's key

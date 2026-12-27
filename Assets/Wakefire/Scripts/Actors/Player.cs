@@ -430,7 +430,7 @@ namespace Wakefire
             Fx.Sparks(pos + Dir * 0.55f + new Vector2(0, 0.75f), new Color(1f, 0.92f, 0.62f), 3);
         }
 
-        static bool Acts(Prop p) => HouseDoor(p) || HandGong(p) || p.Kind == "latch" || p.Kind == "sign" || p.Kind == "well" || p.Kind == "gate" || p.Kind == "npc" || p.Kind == "pot" || p.Kind == "roots" ||
+        public static bool Acts(Prop p) => HouseDoor(p) || HandGong(p) || p.Kind == "latch" || p.Kind == "sign" || p.Kind == "well" || p.Kind == "gate" || p.Kind == "npc" || p.Kind == "pot" || p.Kind == "roots" ||
                                     p.Kind == "chest" || p.Kind == "bigchest" || p.Kind == "lockdoor" || p.Kind == "bigdoor" || p.Kind == "look" || p.Kind == "stairs" ||
                                     p.Kind == "dreamlock" || p.Kind == "plankgap" || p.Kind == "bluelamp" || p.Kind == "standard" || p.Kind == "scale" || p.Kind == "crack" ||
                                     (p.Kind == "dreamthing" && Pocket.There(p));

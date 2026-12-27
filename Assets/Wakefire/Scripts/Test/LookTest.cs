@@ -61,8 +61,18 @@ namespace Wakefire
                     if (p.anim.model) p.anim.model.gameObject.SetActive(false);
                     if (p.lantern) p.lantern.gameObject.SetActive(false);
                     foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);
+                    // (nor the mist, which would not meet itself where one screen is laid against the next)
+                    var mist = Map.Current ? Map.Current.GetComponent<Mist>() : null;
+                    if (mist) mist.Hide(true);
                     yield return null;
                 }
+                // -wfHush: whatever the place has to say is let go, and its name off the picture, before the picture is taken
+                if (Boot.Flag("-wfHush"))
+                    for (int q = 0; q < 12; q++)
+                    {
+                        if (Story.I && Story.I.Running) { Story.Abort(); p.SetState(Player.State.Free, "idle"); }
+                        yield return new WaitForSeconds(0.25f);
+                    }
                 yield return t.Shot($"{n:00}-{parts[0]}-{(int)x}-{(int)y}", 0.4f);
                 n++;
             }
