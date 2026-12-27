@@ -2,6 +2,21 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.4: the ground swept, and the weather built again.**
+
+A test build. What was only lying about has gone, and the snow, the rain and everything they do have been thrown out and made from nothing. The rain starts the first time you go out to the Olive Terraces in chapter one, and the snow comes down when you have danced the rain out.
+
+- **The floors are clean.** The loose rocks, pebbles, sticks, fallen leaves, brambles and dry weeds outside the walls, most of the dead bushes, the bones, the broken jars, the heaps of sand and straw, the chips, the cracks, the damp and every stain that told you nothing: gone, in every dungeon, on the hill and in the country. Every chest, puzzle, creature and person is where it was, and so is everything that has something to say.
+- **Polished floors.** The king's black stone gives back the torches, the pillars and whoever is walking past them. The ziggurat's tiles do it a little.
+- **Better ground everywhere else.** The grass of the two towns, the temple yard and the terraces runs through three greens with tufts and flowers in it. The yards have been swept, and the strokes of the broom are still in them.
+- **The snow.** Deep and blue, banked against the walls, lying in the joints of the paving where the wind has had it off the stones. It caps every wall, roof, tree and jar, hangs over the edges and lets down icicles. It falls in five depths and curls on the wind, and in a gust the powder goes snaking along the ground. A torch in it is a torch again.
+- **What the snow does.** You leave prints, and it fills them in. Powder goes up when you run or roll. You can see your breath, and the sleepers'. Stand still and it settles on you; one step has it off. Trees let go of it. Low fires keep a ring of bare stone. The sea is real ice: plates, cracks, snow blown across it.
+- **The rain.** Three depths of it, in sheets, leaning with the wind, gold beside every torch. It bursts on the paving, jumps off roofs and helmets and runs down the walls. The stones shine, every fire lays a road of light in front of itself, and puddles fill with black water that shows what stands behind them upside down. Run through one.
+- **The sea** has a swell on it now, and the ships, the quays and the lamps are in it upside down.
+- **On a clear night** the shadows of clouds go over the ground.
+- **Smoke** rises from the watch fire, the bakery, the kiln and the oracle's dome, and leans with the wind. It was already in 3.1.3, too faint for the screen to show; so was Azar's breath in the cold.
+- **Put right on the way.** The cracks in the rocks of the cliffs and the Hill were taken for sea, and glittered like it.
+
 **New in 3.1.3: the polish pass.**
 
 A test build. Fifteen maps, brought up to the standard of the two towns: every dungeon, the temple yard, the olive terraces, the sea cliffs and the Hill of Sleepers. No new rooms and no new rules: every chest, puzzle, creature, person and way through is on the spot it had in 3.1.2. What has changed is what the places look like, and how much there is in them.
