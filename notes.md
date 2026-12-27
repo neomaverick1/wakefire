@@ -2,6 +2,20 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.10: fire that throws shadows, better weather, and a dream with a sky of its own.**
+
+A test build. Nothing in the story, the puzzles or the fights has changed.
+
+- **Every fire throws shadows.** A fire used to shine through walls. Now a wall, a pillar, a jar, a grille and everybody who walks stands in its light and throws his own shape behind him, and when Azar goes by with his flame in his hand all of it turns round him. A phone that cannot keep up with it goes without by itself.
+- **The moon comes in at the windows.** Every window of every house lies on the floor under itself, leaning away from the moon, with its bars across it, and you can see the slant of light it came in by. By day it is the sun. And when a storm goes over the house, the lightning comes in that way too, and the whole room is there for a moment, and then you hear it.
+- **Gold is gold.** A golden rug, or a line of gold in a floor, used to glow as if it were on fire. Only fire does that now.
+- **Thick air.** In fog, in rain and in falling snow every lamp has a ball of light round it. Where the clouds part, the moon comes down in shafts.
+- **Snow** lies over everything in big soft shapes, white on the crown of every tree and along every hedge, and field walls, cliffs and jetties stand dark out of it. There used to be bare holes in it all over. **Puddles** are water: blue, with a dark bank behind and a bright brim in front, the people beside them upside down in them, and a ring for every drop that lands. They used to be black, and could be taken for something that lives there. **Wind** takes leaves off the trees.
+- **The dream has a sky,** and you see it round every room and at the bottom of every drop: the Bull of Heaven, the Lion, the Scorpion and the rest, in gold, going slowly round.
+- **What the god is dreaming of** goes over the city now and then. You never see it, only its shadow.
+- **A dream lies at the bottom of something.** Light comes down on every floor in it as if through deep water, in slow bright lines that open and close and never cross the same way twice.
+- **Nothing in a dream stands quite still.** Shadows swing like a pendulum, firelight goes out over the floor in rings, his cape weighs next to nothing, and the edges of the picture breathe.
+
 **New in 3.1.9: everybody has a face, nothing lies about, and every sound was checked.**
 
 A test build. Nothing in the story or the puzzles has changed, and one thing in the fights, the first one here.
