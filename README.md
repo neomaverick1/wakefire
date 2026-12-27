@@ -81,7 +81,7 @@ In chapter three he has blown the Horn, and it was not the god that it woke. The
 | ![The Underbed](docs/screens/64-the-underbed.png) | ![The Seal](docs/screens/65-the-seal.png) |
 | The Underbed, as far out from under the bed as the torchlight lets it come. It will not put its hand in the light. It has all night | The Seal in the temple yard, and three of the spearmen it has pressed, in file. From the side they are men with spears. From the front they are lines |
 | ![A Stay-Up](docs/screens/59-a-stay-up.png) | ![A Wick goes home](docs/screens/61-a-wick-goes-home.png) |
-| A Stay-Up has his shadow. A blade is no use: it is not there. His shadow is, and so is anything that burns | The oil store on the terraces: a Wick driven through the grille has gone home into the bowl, and the grille has gone up |
+| A Stay-Up, coming for his shadow. A blade is no use: it is not there. His shadow is, and so is anything that burns | The oil store on the terraces: a Wick driven through the grille has gone home into the bowl, and the grille has gone up |
 | ![The Sun Roller](docs/screens/21-the-sun-roller.png) | ![The sun court](docs/screens/22-the-sun-court.png) |
 | The king's tomb: a scarab the size of a cart, rolling a ball of everything the thieves dropped, on the understanding that it is the sun | The sun court: stand on the sun in the floor and throw the Sun Wheel at the sunrise. The gong is round the corner |
 | ![The king's mews](docs/screens/23-the-kings-mews.png) | ![The steward](docs/screens/24-the-steward.png) |
