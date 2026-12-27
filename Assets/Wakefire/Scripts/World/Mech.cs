@@ -161,6 +161,8 @@ namespace Wakefire
         void OnRoom(Room r)
         {
             if (!Rooms.I) return;
+            // (he backed out of a room before he had cleared it: its bars go up behind him, or he could never go in again)
+            foreach (var g in gates) if (g.shutter && g.armed && g.room != r.id) { g.armed = false; Put(g, Holds(g), true); }
             foreach (var g in gates)
                 if (g.shutter && g.room == r.id && !g.armed && !Story.Has(ClearFlag(Game.I.CurrentMap, r.id)) && Rooms.I.Left(r) > 0)
                     StartCoroutine(Arm(g));
@@ -169,7 +171,17 @@ namespace Wakefire
         IEnumerator Arm(Gate g)
         {
             yield return new WaitForSeconds(0.3f);
-            g.armed = true;
+            if (Rooms.I && Rooms.I.current != null && Rooms.I.current.id == g.room) g.armed = true;      // (he may have gone again)
+        }
+
+        /// <summary>He is standing where these bars come down. They wait until he is out from under them.</summary>
+        static bool Under(Gate g)
+        {
+            var p = Player.I;
+            if (!p || g.hatch) return false;
+            var him = new Rect(p.pos - p.half - new Vector2(0.1f, 0.1f), p.half * 2 + new Vector2(0.2f, 0.2f));
+            foreach (var pr in g.props) if (pr && pr.BarGround.width > 0 && pr.BarGround.Overlaps(him)) return true;
+            return false;
         }
 
         void OnNotify(Prop pr)
@@ -320,7 +332,7 @@ namespace Wakefire
             foreach (var g in gates)
             {
                 bool want = Holds(g);
-                if (want != g.open) Put(g, want, false);
+                if (want != g.open && (want || !Under(g))) Put(g, want, false);
             }
             Shine(p);
         }

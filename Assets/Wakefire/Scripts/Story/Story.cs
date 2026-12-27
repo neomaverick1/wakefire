@@ -209,6 +209,16 @@ namespace Wakefire
             }
         }
 
+        /// <summary>The way in to one of the seven fights: the first time all of it (Story/CutScenes.cs), and after that only its music.</summary>
+        static IEnumerator WayIn(string who, bool first)
+        {
+            // (a journey that had met him before there was one to be seen gets it the next time he is walked in on)
+            if (!first && Has("way_" + who)) { Music.Play("boss_" + who, true, true); yield break; }
+            Set("way_" + who);
+            yield return CutScenes.Fight(who);
+            yield return Fade.In(0.3f);
+        }
+
         /// <summary>Text on the dark, between scenes.</summary>
         public static IEnumerator Card(params string[] lines)
         {
@@ -290,6 +300,7 @@ namespace Wakefire
             s.Running = false;
             DialogueBox.Reset();
             Fade.Backdrop(null);            // a scene cut short must not leave its picture over the world
+            Cinema.Drop();
             var v = PixelView.I;
             if (v && Player.I) v.target = Player.I.transform;
         }

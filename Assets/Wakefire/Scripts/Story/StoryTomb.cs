@@ -189,7 +189,8 @@ namespace Wakefire
             var p = Player.I;
             p.SetState(Player.State.Cutscene, "idle");
             Music.Stop();
-            if (Bump("roller_seen") == 0)
+            bool first = Bump("roller_seen") == 0;
+            if (first)
             {
                 yield return CamTo(roller.pos + new Vector2(0, 1.0f), 0.9f);
                 yield return Wait(0.3f);
@@ -198,9 +199,9 @@ namespace Wakefire
                 yield return CamBack(0.6f);
                 yield return Narrate("It has just noticed that the sun has a visitor.");
             }
+            yield return WayIn("roll", first);
             Sfx.Play("scarab", 1f, 0f);
             PixelView.I.Shake(2, 0.3f);
-            Music.Play("boss");
             if (roller) roller.Begin();
             p.SetState(Player.State.Free, "idle");
         }

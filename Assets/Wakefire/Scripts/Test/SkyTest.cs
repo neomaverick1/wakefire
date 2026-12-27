@@ -98,7 +98,7 @@ namespace Wakefire
             if (bowl)
             {
                 Items.Choose("wakefire");
-                p.SetState(Player.State.Free, "idle"); p.pos = bowl.basePos + new Vector2(0, -0.6f); p.Face(Facing.Up);
+                p.SetState(Player.State.Free, "idle"); p.pos = bowl.basePos + new Vector2(0.85f, 0.2f); p.Face(Facing.Left);       // (beside it: right behind it is the south wall)
                 yield return new WaitForSeconds(0.2f);
                 Controls.FakePress = Controls.Item;
                 yield return Quiet(0.8f);

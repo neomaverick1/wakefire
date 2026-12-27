@@ -88,13 +88,14 @@ namespace Wakefire
             yield return new WaitForSeconds(1.6f);         // (the picture comes to rest on him first: it goes on easing while the game stands still)
             var sr = Player.I.anim.sr; var block = new MaterialPropertyBlock();
             void Lie(float k) { sr.GetPropertyBlock(block); block.SetFloat("_Settled", k); sr.SetPropertyBlock(block); }
+            Sky.I.enabled = false;                         // (the wind does not stand still with the game, and it moves the palms beside him)
             Time.timeScale = 0f; Lie(0f);
             yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var without = Read(PixelView.I.worldRT);
             Lie(0.9f);
             yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
             var with = Read(PixelView.I.worldRT);
-            Lie(0f); Time.timeScale = 1f;
+            Lie(0f); Time.timeScale = 1f; Sky.I.enabled = true;
             int n = 0; for (int i = 0; i < with.Length; i++) if (Mathf.Abs(Lum(with[i]) - Lum(without[i])) > 0.08f) n++;
             got(n);
         }

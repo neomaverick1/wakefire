@@ -49,12 +49,25 @@ namespace Wakefire
         {
             get
             {
-                if (Fake.HasValue) return Fake.Value;
-                if (!Enabled) return Vector2.zero;
-                var v = Move.ReadValue<Vector2>();
-                return v.sqrMagnitude > 1 ? v.normalized : v;
+                Vector2 v;
+                if (Fake.HasValue) v = Fake.Value;
+                else if (!Enabled) return Vector2.zero;
+                else { v = Move.ReadValue<Vector2>(); if (v.sqrMagnitude > 1) v.Normalize(); }
+                if (hushed == Vector2.zero) return v;
+                // let go of, or turned: it counts again from here on
+                if (v.sqrMagnitude < 0.04f || Vector2.Dot(v.normalized, hushed) < 0.6f) { hushed = Vector2.zero; return v; }
+                return Vector2.zero;
             }
         }
+
+        static Vector2 hushed;
+        /// <summary>He has come out of a stair, a hatch or a hole with the stick still pushed the way he went in, and here that way
+        /// leads straight back. The push that brought him counts for nothing until it is let go of, or turned: a thumb that
+        /// stayed down used to walk him in and out of the same two rooms for as long as it was there.</summary>
+        public static void Hush() { if (OldThumb) return; var v = MoveVector; hushed = v.sqrMagnitude > 0.04f ? v.normalized : Vector2.zero; }
+        public static bool Hushed => hushed != Vector2.zero;
+        /// <summary>For the test that wants to see it as it was.</summary>
+        public static bool OldThumb;
 
         /// <summary>Test runs press a button through here; it counts as pressed for one check.</summary>
         public static InputAction FakePress;

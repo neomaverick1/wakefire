@@ -19,7 +19,7 @@ namespace Wakefire
             Set("ch3");
             Fade.Set(1);
             Music.Play("summit");
-            yield return Card("CHAPTER THREE", "THE SUNKEN SUN");
+            yield return Cinema.Show("chapter3");
             if (Dream.I.Dreaming) Dream.I.SetInstant(false);
             p.SetState(Player.State.Cutscene, "idle");
             yield return null;

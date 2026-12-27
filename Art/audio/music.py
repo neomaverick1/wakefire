@@ -292,29 +292,6 @@ def summit():
     return s
 
 
-def boss():
-    s = Song('boss', 144, 16)
-    s.track('str', STRINGS, 0.75, -0.1); s.track('brass', BRASS, 0.7, 0.15); s.track('low', CONTRABASS, 0.7, 0); s.track('mel', TRUMPET, 0.6, 0.2)
-    s.track('taiko', TAIKO, 0.8, 0); s.track('perc', DRUMS, 0.75, 0)
-    harm = ['D', 'D', 'Eb', 'D', 'Gm', 'Gm', 'Eb', 'D', 'Cm', 'D', 'Eb', 'D', 'Gm', 'Eb', 'Cm', 'D']
-    for b, ch in enumerate(harm):
-        root = key_of(CH[ch][0])
-        for i in range(8):
-            s.note('str', b * 4 + i * 0.5, 0.45, root + 12 + (0 if i % 2 == 0 else 7), 82 - (i % 2) * 12)
-        s.note('low', b * 4, 1.8, root - 12, 92); s.note('low', b * 4 + 2, 0.9, root - 12, 80); s.note('low', b * 4 + 3, 0.9, root - 5, 80)
-        s.hits('perc', b * 4, 'x.x.x.x.', DOUM, 90); s.hits('perc', b * 4, '.x.x.x.x', TEK, 70)
-        s.hits('perc', b * 4, 'x...x...', KICK, 92); s.hits('perc', b * 4, '..x...x.', SNARE, 74)
-        if b % 2 == 0:
-            s.note('taiko', b * 4, 1.0, 48, 110); s.note('taiko', b * 4 + 1.5, 0.5, 48, 90)
-        if b % 4 == 3:
-            s.chord('brass', b * 4, 1.0, [root, root + 7, root + 12], 100); s.chord('brass', b * 4 + 1.5, 0.5, [root + 1, root + 8, root + 13], 100)
-        if b % 8 == 0:
-            s.note('perc', b * 4, 2, CRASH, 90)
-    s.line('mel', 16, """D5:2 Eb5 F#5 | G5:2 F#5 Eb5 | D5:3 r | r:4 | A5:2 Bb5 A5 | G5 F#5 G5:2 | F#5:3 r | r:4""", 96)
-    s.line('mel', 48, """D6:2 C6 Bb5 | A5 G5 F#5:2 | Eb5 F#5 G5 A5 | D5:4""", 100)
-    return s
-
-
 def ending():
     s = Song('ending', 74, 16)
     s.track('mel', FLUTE, 0.8, 0.1); s.track('harp', HARP, 0.85, -0.25); s.track('pad', SLOWSTR, 0.55, 0); s.track('bass', CELLO, 0.5, 0)
@@ -447,7 +424,6 @@ TRACKS = {
     'dungeon': lambda: (dungeon(False), dict(rev=0.3, rt=2.6)),
     'dungeon_dream': lambda: (dungeon(True), dict(rev=0.6, rt=3.4)),
     'summit': lambda: (summit(), dict(rev=0.55, rt=3.8)),
-    'boss': lambda: (boss(), dict(rev=0.2, rt=1.8)),
     'ending': lambda: (ending(), dict(rev=0.35, rt=2.8)),
 }
 JINGLES = {'itemget': jingle_itemget, 'secret': jingle_secret}

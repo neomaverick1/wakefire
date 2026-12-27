@@ -345,7 +345,7 @@ namespace Wakefire
                 yield return CamBack(0.7f);
             }
             else yield return Wait(0.9f);
-            Music.Play("boss");
+            yield return WayIn("bull", !again);
             bull.Defeated = () => Run(Ending());
             bull.Begin();
         }
@@ -414,8 +414,7 @@ namespace Wakefire
             Save.Write(Game.I.CurrentMap, null);
             yield return Fade.Out(1.0f);
             Music.Play("ending");
-            yield return Card("END OF CHAPTER ONE",
-                "Ninhal still sleeps.\nBut now somebody knows why.");
+            yield return Cinema.Show("end1");
             // and straight on: knowing why is not the same as waking him
             yield return ChapterTwoOpens(self, goatEnd);
         }

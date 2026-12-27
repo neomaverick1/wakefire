@@ -35,3 +35,6 @@ Art/audio/*.sf2
 
 __pycache__/
 *.pyc
+
+# what the maker of the cut scenes drew last, so that it only draws what has changed
+Art/scenes/made.json

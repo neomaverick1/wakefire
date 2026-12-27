@@ -24,7 +24,14 @@ namespace Wakefire
         // waking and dream versions match for the crossfade, and the boss hits a little harder
         static readonly System.Collections.Generic.Dictionary<string, float> TrimDb = new System.Collections.Generic.Dictionary<string, float>
         {
-            { "boss", +2.8f },
+            // the seven fights, and the way in to each: every one of them was brought to the same loudness when it was made
+            { "boss_bed", +2.2f }, { "in_bed", +1.9f },
+            { "boss_piece", +2.2f }, { "in_piece", +1.9f },
+            { "boss_herd", +2.2f }, { "in_herd", +1.9f },
+            { "boss_roll", +2.2f }, { "in_roll", +1.9f },
+            { "boss_bower", +2.2f }, { "in_bower", +1.9f },
+            { "boss_bull", +2.2f }, { "in_bull", +1.9f },
+            { "boss_king", +2.2f }, { "in_king", +1.9f },
             { "dungeon", +0.0f },
             { "dungeon_dream", -2.1f },
             { "ending", -0.5f },
@@ -33,7 +40,6 @@ namespace Wakefire
             { "hill_dream", -2.1f },
             { "tomb", +1.3f },
             { "tomb_dream", -1.8f },
-            { "king", +0.4f },
             { "dawn", +0.4f },
             { "hills_dream", -1.7f },
             { "sea", -3.3f },
@@ -77,7 +83,11 @@ namespace Wakefire
             "dungeon" => "dungeon", "summit" => "dungeon", "hill" => "wind", "tomb" => "dungeon", "crypt" => "dungeon", _ => null,
         };
 
-        public static void Play(string name, bool loop = true)
+        /// <summary>What is playing (the tests ask).</summary>
+        public static string Now => I ? I.current : null;
+
+        /// <summary>now: at full strength from its first note, and not brought up out of what was there before.</summary>
+        public static void Play(string name, bool loop = true, bool now = false)
         {
             if (string.IsNullOrEmpty(name)) return;
             Ensure();
@@ -87,12 +97,12 @@ namespace Wakefire
             var d = Resources.Load<AudioClip>("Music/" + name + "_dream");
             I.current = name;
             var a = AmbienceFor(name);
-            if (a != null || name == "boss" || name == "ending" || name == "king" || name == "dawn") Ambience(a);
+            if (a != null || name.StartsWith("boss_") || name.StartsWith("in_") || name == "ending" || name == "dawn") Ambience(a);
             // the old pair fades out while the new one comes in
             (I.oldWake, I.wake) = (I.wake, I.oldWake);
             (I.oldDream, I.dream) = (I.dream, I.oldDream);
             I.fadeOut = 1;
-            I.fadeIn = 0;
+            I.fadeIn = now ? 1 : 0;
             I.wake.clip = w; I.wake.loop = loop; I.wake.Play();
             I.dream.clip = d; I.dream.loop = loop;
             if (d) I.dream.Play(); else I.dream.Stop();

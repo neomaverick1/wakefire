@@ -148,7 +148,8 @@ namespace Wakefire
             var p = Player.I;
             p.SetState(Player.State.Cutscene, "idle");
             Music.Stop();
-            if (Bump("bw_piece_seen") == 0)
+            bool first = Bump("bw_piece_seen") == 0;
+            if (first)
             {
                 yield return CamTo(piece.pos + new Vector2(0, 0.6f), 0.9f);
                 yield return Wait(0.3f);
@@ -156,9 +157,9 @@ namespace Wakefire
                 yield return CamBack(0.6f);
                 yield return Narrate("Your foot comes down on the board.^That was a move.");
             }
+            yield return WayIn("piece", first);
             Sfx.Play("piece_down", 1f, 0f);
             PixelView.I.Shake(2, 0.3f);
-            Music.Play("boss");
             if (piece) piece.Begin();
             p.SetState(Player.State.Free, "idle");
         }

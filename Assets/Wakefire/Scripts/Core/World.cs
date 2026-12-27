@@ -10,6 +10,8 @@ namespace Wakefire
     public partial class Game
     {
         public string CurrentMap, CurrentSpawn;
+        /// <summary>How many ways in and out he has gone through since the game was started.</summary>
+        public static int Passed;
         public static bool Busy;
         bool exitArmed;
 
@@ -28,6 +30,7 @@ namespace Wakefire
         IEnumerator GoRoutine(string map, string spawn)
         {
             Busy = true;
+            Passed++;
             var p = Player.I;
             if (p) p.SetState(Player.State.Cutscene);
             yield return Fade.Out(0.22f);
@@ -43,9 +46,12 @@ namespace Wakefire
             else if (newPlace && !Houses(was)) Notices.Place(map);
             yield return null;
             yield return Fade.In(0.22f);
-            if (p) p.SetState(Player.State.Free, "idle");
+            if (p) { p.SetState(Player.State.Free, "idle"); CameOut(p); }
             Busy = false;
         }
+
+        /// <summary>He stands with his back to the way he came by. If the stick is still pushed at it, that push is over.</summary>
+        static void CameOut(Player p) { if (Vector2.Dot(Controls.MoveVector, p.Dir) < -0.12f) Controls.Hush(); }
 
         float darkFor;
 
@@ -111,6 +117,7 @@ namespace Wakefire
         /// <summary>Through a burrow or up a ladder: in at one end, and out at the other end of it on the same floor.</summary>
         IEnumerator WarpRoutine(MarkerJson mk)
         {
+            Passed++;
             Busy = true;
             var p = Player.I;
             bool ladder = mk.id == "ladder";
@@ -132,6 +139,7 @@ namespace Wakefire
             yield return null;
             yield return Fade.In(0.22f);
             p.SetState(Player.State.Free, "idle");
+            CameOut(p);
             Busy = false;
             if (!ladder && Story.I) Story.I.Burrowed();
         }

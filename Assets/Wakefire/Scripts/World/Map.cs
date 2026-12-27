@@ -416,6 +416,9 @@ namespace Wakefire
         bool barKnown;
 
         /// <summary>A grille that can drop again: there and solid, or lifted out of the way.</summary>
+        /// <summary>The ground a grille comes down on, whether it is down or not.</summary>
+        public Rect BarGround => barKnown ? barRect : solid != null ? solid.r : default;
+
         public void Bar(bool on)
         {
             if (!barKnown) { barKnown = true; if (solid != null) barRect = solid.r; }

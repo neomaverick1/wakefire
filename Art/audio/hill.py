@@ -92,42 +92,6 @@ G5:2 F5 Eb5 | Db5:3 C5 | Bb4 C5 Db5 Eb5 | C5:4""", 76, shift=0)
     return s
 
 
-# ------------------------------------------------------------------ the Sleepless King
-def king():
-    """G minor at a march: kettledrums, low brass that lands on every bar like a foot coming down,
-    and a tune in the horns that is plainly somebody's own idea of his own importance."""
-    s = Song('king', 132, 16)
-    s.track('str', TREMOLO, 0.7, -0.1); s.track('brass', M.TROMBONE, 0.75, 0.15); s.track('low', M.CONTRABASS, 0.7, 0); s.track('mel', FRHORN, 0.8, 0.1)
-    s.track('choir', AAHS, 0.5, 0); s.track('timp', M.TIMPANI, 0.85, 0); s.track('bell', TUBULAR, 0.5, -0.2); s.track('perc', M.DRUMS, 0.7, 0)
-    harm = ['Gm', 'Gm', 'Eb', 'D', 'Gm', 'Cm', 'Eb', 'D', 'Cm', 'Gm', 'Eb', 'D', 'Gm', 'Eb', 'Cm', 'D']
-    for b, ch in enumerate(harm):
-        ks = [key_of(k) for k in CH[ch]]
-        root = ks[0]
-        st = b * 4
-        for i in range(8):
-            s.note('str', st + i * 0.5, 0.45, root + 12 + (0, 7, 12, 7)[i % 4], 78 - (i % 2) * 10)
-        s.note('low', st, 0.9, root - 12 if root - 12 >= 28 else root, 96); s.note('low', st + 1.5, 0.45, root, 80); s.note('low', st + 2, 0.9, root - 12 if root - 12 >= 28 else root, 90)
-        s.note('low', st + 3, 0.9, root - 5, 82)
-        s.chord('brass', st, 0.9, [root, root + 7], 98)
-        if b % 2 == 1:
-            s.chord('brass', st + 2.5, 0.4, [root + 12, root + 19], 92); s.chord('brass', st + 3, 0.9, [root + 12, root + 19], 100)
-        # kettledrums: tonic and fifth, the way a procession is paced
-        s.note('timp', st, 0.9, key_of('G2'), 104); s.note('timp', st + 1.5, 0.4, key_of('D2') + 12, 84); s.note('timp', st + 2, 0.9, key_of('G2'), 96)
-        if b % 4 == 3:
-            for i in range(6):
-                s.note('timp', st + 2.5 + i * 0.25, 0.22, key_of('D3'), 70 + i * 7)
-        s.hits('perc', st, 'x...x...', M.KICK, 96); s.hits('perc', st, '..x...x.', M.SNARE, 70); s.hits('perc', st, 'x.xxx.xx', M.DOUM, 66)
-        if b % 4 == 0:
-            s.chord('choir', st, 3.9, ks[2:5], 62); s.note('bell', st, 3.8, key_of('G3'), 80)
-        if b % 8 == 0:
-            s.note('perc', st, 2, M.CRASH, 86)
-    s.line('mel', 0, """G4:1.5 G4:.5 Bb4 D5 | Eb5:2 D5:.5 C5:.5 Bb4 | G4:1.5 G4:.5 Bb4 Eb5 | D5:3 r |
-G5:1.5 F5:.5 Eb5 D5 | C5:2 Eb5 G5 | F5 Eb5:.5 D5:.5 C5 Bb4 | A4:3 r |
-C5:1.5 C5:.5 Eb5 G5 | D5:2 Bb4 G4 | Eb5:1.5 D5:.5 C5 Bb4 | F#4:3 r |
-G4:1.5 A4:.5 Bb4 D5 | Eb5:2 G5:2 | C5 Eb5 D5:.5 C5:.5 Bb4 | A4:2 D5:2""", 100)
-    return s
-
-
 # ------------------------------------------------------------------ one breath of dawn
 def dawn():
     """The theme, in the major at last and on a horn: alone for four bars, then with everything.
@@ -166,7 +130,6 @@ TRACKS = {
     'hill_dream': lambda: (hill(True), dict(rev=0.62, rt=3.6)),
     'tomb': lambda: (tomb(False), dict(rev=0.4, rt=3.0)),
     'tomb_dream': lambda: (tomb(True), dict(rev=0.62, rt=3.6)),
-    'king': lambda: (king(), dict(rev=0.24, rt=2.0)),
     'dawn': lambda: (dawn(), dict(rev=0.4, rt=3.0)),
 }
 
@@ -175,9 +138,6 @@ def build_music(names=None):
     for n in names or list(TRACKS):
         song, kw = TRACKS[n]()
         a = M.render(song, loop=True, **kw)
-        if n == 'king':
-            # the kettledrums stand so far above everything else that the march came out quiet: press them down into it
-            a = (np.tanh(a * 2.2) / np.tanh(2.2) * 0.80).astype(np.float32)
         M.write_wav(f'/tmp/{n}.wav', a)
         os.system(f'ffmpeg -loglevel error -y -i /tmp/{n}.wav -c:a libvorbis -q:a 6 {M.OUT}/{n}.ogg && rm /tmp/{n}.wav')
         rms = 20 * np.log10(np.sqrt((a ** 2).mean()) + 1e-9)

@@ -79,6 +79,26 @@ namespace Wakefire
             return false;
         }
 
+        /// <summary>Everything solid that is on this spot now.</summary>
+        public static void On(Rect r, Vector2 at, List<Solid> into, Object ignore = null)
+        {
+            into.Clear();
+            foreach (var s in all) if (s.owner != ignore && s.r.Overlaps(r) && Active(s, at)) into.Add(s);
+        }
+
+        /// <summary>From here to there without going through anything but what he is already in?</summary>
+        public static bool Clear(Vector2 from, Vector2 to, Vector2 half, List<Solid> but, Object ignore = null)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / 0.1f));
+            for (int i = 1; i <= n; i++)
+            {
+                var p = Vector2.Lerp(from, to, i / (float)n);
+                var r = new Rect(p - half, half * 2);
+                foreach (var s in all) if (s.owner != ignore && s.r.Overlaps(r) && !but.Contains(s) && Active(s, p)) return false;
+            }
+            return true;
+        }
+
         public static Solid FirstOverlap(Rect r, Vector2 at)
         {
             foreach (var s in all)
@@ -86,14 +106,85 @@ namespace Wakefire
             return null;
         }
 
-        /// <summary>Move a box (centre p, half size h) by d, sliding along walls. Returns the new centre.</summary>
-        public static Vector2 Move(Vector2 p, Vector2 d, Vector2 h, Object ignore = null)
+        static readonly List<Rect> near = new List<Rect>();
+
+        /// <summary>He has walked into the jamb of a doorway, or the corner of a wall, and a little to one side the way is open: this
+        /// takes him round it. A thumb on glass never points dead straight, so it counts for as good as straight when it nearly is, and
+        /// when he is wedged in the corner itself it does not matter where it points. Walls only: whatever else is in his way (a door, a
+        /// stone, somebody) he means to walk up to; and the edge of a drop he may mean to go over.</summary>
+        static bool Round(ref Vector2 p, Vector2 step, Vector2 h, Object ignore, float most)
+        {
+            bool up = Mathf.Abs(step.y) >= Mathf.Abs(step.x);           // the way he is mostly going
+            near.Clear();
+            for (int turn = 0; turn < 2; turn++, up = !up)
+            {
+                float main = up ? step.y : step.x, other = up ? step.x : step.y;
+                if (Mathf.Abs(main) < 0.0002f) return false;
+                Vector2 way = up ? new Vector2(0, Mathf.Sign(main)) : new Vector2(Mathf.Sign(main), 0), across = up ? Vector2.right : Vector2.up;
+                var ahead = p + way * Mathf.Abs(main);
+                var r = new Rect(ahead - h, h * 2);
+                bool wall = false;
+                foreach (var s in all)
+                {
+                    if (s.owner == ignore && ignore != null || !s.r.Overlaps(r) || !Active(s, ahead)) continue;
+                    if (s.owner != null || s.pit || s.low) return false;
+                    wall = true;
+                }
+                if (!wall) return false;
+                if (turn == 0)
+                {
+                    // (he is sliding along it, and that is what he is asking for)
+                    var side = p + across * other;
+                    if (Mathf.Abs(other) > Mathf.Abs(main) * 0.35f && !Overlaps(new Rect(side - h, h * 2), side, ignore)) return false;
+                    var all_ = new Rect(p - h - Vector2.one * (most + 0.4f), h * 2 + Vector2.one * (2f * most + 0.8f));
+                    foreach (var s in all) if (s.owner != ignore && s.r.Overlaps(all_) && Active(s, p)) near.Add(s.r);
+                }
+                bool plus = true, minus = true;
+                for (float n = 0.03f; n <= most && (plus || minus); n += 0.03f)
+                    for (int k = 0; k < 2; k++)
+                    {
+                        if (!(k == 0 ? plus : minus)) continue;
+                        float sgn = k == 0 ? 1f : -1f;
+                        var at = p + across * (sgn * n);
+                        if (Hit(at, h)) { if (k == 0) plus = false; else minus = false; continue; }
+                        if (Hit(at + way * 0.10f, h) || Hit(at + way * 0.26f, h)) continue;
+                        p += across * (sgn * Mathf.Min(n, step.magnitude));
+                        return true;
+                    }
+            }
+            return false;
+        }
+
+        static bool Hit(Vector2 at, Vector2 h)
+        {
+            var r = new Rect(at - h, h * 2);
+            foreach (var n in near) if (n.Overlaps(r)) return true;
+            return false;
+        }
+
+        /// <summary>Move a box (centre p, half size h) by d, sliding along walls. Returns the new centre.
+        /// round: how far off a doorway, or past the corner of a wall, he may be (tiles) and still be taken round it.</summary>
+        public static Vector2 Move(Vector2 p, Vector2 d, Vector2 h, Object ignore = null, float round = 0)
         {
             // (never a stride longer than a twelfth of a tile, however long the frame was: he comes right up to what stops him)
             int steps = Mathf.Max(4, Mathf.CeilToInt(d.magnitude * 12f));
             Vector2 step = d / steps;
+            bool upFirst = round > 0 && Mathf.Abs(d.y) >= Mathf.Abs(d.x);
             for (int i = 0; i < steps; i++)
             {
+                if (round > 0 && Round(ref p, step, h, ignore, round)) continue;
+                if (upFirst)
+                {
+                    // (the way he is mostly going comes first, or the bit of it that goes sideways would carry him past the opening he is in)
+                    var y = new Vector2(p.x, p.y + step.y);
+                    if (!Overlaps(new Rect(y - h, h * 2), y, ignore))
+                    {
+                        p = y;
+                        var x = new Vector2(p.x + step.x, p.y);
+                        if (!Overlaps(new Rect(x - h, h * 2), x, ignore)) p = x;
+                        continue;
+                    }
+                }
                 var nx = new Vector2(p.x + step.x, p.y);
                 if (!Overlaps(new Rect(nx - h, h * 2), nx, ignore)) p = nx;
                 else

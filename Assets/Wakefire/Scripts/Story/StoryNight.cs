@@ -20,10 +20,7 @@ namespace Wakefire
             ApplyItems();
             p.Face(Facing.Down);
             p.SetState(Player.State.Cutscene, "sleep");
-            yield return Card("Ashkel. An ordinary night.",
-                "On top of the ziggurat, Ninhal, god of the sky,\nlay down. Only for a moment.",
-                "His sleep came down the steps and through the streets,\nand everyone awake in Ashkel breathed it in.",
-                "It had no use for the one man\nwho was already asleep.");
+            yield return Cinema.Show("prologue");
             Music.Play(Map.Current.data.music);
             Notices.Chapter("Prologue", "The First Night");
             yield return Fade.In(1.4f);
@@ -93,9 +90,7 @@ namespace Wakefire
             yield return AzarSays("Back to my post, then.| Somebody ought to be on watch.");
             yield return Fade.Out(1.0f);
             Music.Play("title");
-            yield return Card("He carried the flame back down to the gate.",
-                "He lit the watch-fire. He walked his rounds.\nHe waited for somebody to wake up.",
-                "Forty nights later, he was still waiting.");
+            yield return Cinema.Show("chapter1");
             Set("prequel_done");
             if (Dream.I.Dreaming) Dream.I.SetInstant(false);
             Game.I.EnterMap("ashkel", null);
@@ -105,7 +100,6 @@ namespace Wakefire
             p.SetState(Player.State.Talk, "idle");
             p.health.hp = p.health.max;
             Music.Play(Map.Current.data.music);
-            Notices.Chapter("Chapter One", "The Sleeping God");
             yield return Fade.In(1.2f);
             yield return Wait(0.4f);
             yield return AzarSays("Night forty. Still awake. Still on watch.| Still nobody to watch.");
@@ -149,7 +143,7 @@ namespace Wakefire
             yield return Wait(0.25f);
             if (first)
                 yield return Narrate("The first bed of the First Watch, in a room by itself, with everything the watch ever lost round it.^Nobody is in the bed.| Something under it is breathing. It is longer than the bed.");
-            Music.Play("boss");
+            yield return WayIn("bed", first);
         }
 
         /// <summary>Called by the first bed as it comes down for the last time.</summary>

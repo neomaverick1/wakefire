@@ -39,7 +39,7 @@ namespace Wakefire
                 yield return Narrate("A man of bronze stands in the middle of the hall, leaning on an ox-goad, exactly as he was left.^Nobody told the Herdsman the bulls are metal now. Nobody tells the Herdsman anything.");
                 yield return Narrate("He looks up. He counts you.| You are not a bull.^This appears to be a problem.");
             }
-            Music.Play("boss");
+            yield return WayIn("herd", first);
         }
     }
 }

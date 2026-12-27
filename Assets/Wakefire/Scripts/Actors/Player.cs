@@ -255,7 +255,9 @@ namespace Wakefire
             // (a Holdfast on his ankle: each one takes its share of his stride)
             int hooks = state == State.Hurt || state == State.Cutscene ? 0 : Holdfast.On(this);
             var stepFrom = pos;                 // (after any shove out of a wall he came to inside: that is not a step of his)
-            pos = Solids.Move(pos, vel * (hooks > 0 ? Holdfast.Drag(hooks) : 1f) * dt, half, this);
+            // (a thumb is never dead straight: near enough to a doorway is good enough. Not while he has his weight on something)
+            float round = state == State.Cutscene && march.sqrMagnitude > 0.01f ? 0.62f : state == State.Free && !Leant ? 0.42f : 0f;
+            pos = Solids.Move(pos, vel * (hooks > 0 ? Holdfast.Drag(hooks) : 1f) * dt, half, this, round);
             Moved = dt > 0.0001f ? (pos - stepFrom) / dt : Vector2.zero;
             CheckGround();
             if (anim.model)
@@ -589,18 +591,26 @@ namespace Wakefire
         /// he stood. He is beside it instead, on the nearest ground that will take him.</summary>
         void Unstick()
         {
-            for (float r = 0.1f; r < 5f; r += 0.1f)
-                for (int k = 0; k < 16; k++)
-                {
-                    float a = k / 16f * Mathf.PI * 2f;
-                    var q = pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
-                    if (Solids.Overlaps(new Rect(q - half, half * 2), q, this)) continue;
-                    pos = q;
-                    vel = Vector2.zero;
-                    Fx.Dust(pos, 3);
-                    return;
-                }
+            // the nearest clear ground there is a way to: out of what he is in, and through nothing else (he used to be put down
+            // wherever the nearest clear spot was, and that could be on the far side of the wall, with no way back)
+            Solids.On(new Rect(pos - half, half * 2), pos, inside, this);
+            var room = Rooms.I ? Rooms.I.current : null;
+            for (int pass = 0; pass < 2; pass++)
+                for (float r = 0.1f; r < 5f; r += 0.1f)
+                    for (int k = 0; k < 16; k++)
+                    {
+                        float a = k / 16f * Mathf.PI * 2f;
+                        var q = pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                        if (Solids.Overlaps(new Rect(q - half, half * 2), q, this)) continue;
+                        if (pass == 0 && (!Solids.Clear(pos, q, half, inside, this) || (room != null && room.rect.Contains(pos) && !room.rect.Contains(q)))) continue;
+                        if (pass == 1 && Vector2.Distance(q, pos) > 0.5f && !Solids.Overlaps(new Rect(lastSafe - half, half * 2), lastSafe, this)) q = lastSafe;       // (or back where he last stood)
+                        pos = q;
+                        vel = Vector2.zero;
+                        Fx.Dust(pos, 3);
+                        return;
+                    }
         }
+        static readonly System.Collections.Generic.List<Solid> inside = new System.Collections.Generic.List<Solid>();
 
         /// <summary>For test runs: nod off (or wake) as if the button were pressed.</summary>
         public void NodOff() { if (state == State.Free) StartNod(); }

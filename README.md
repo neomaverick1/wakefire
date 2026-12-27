@@ -36,6 +36,10 @@ In chapter three he has blown the Horn, and it was not the god that it woke. The
 
 | | |
 |---|---|
+| ![How it begins](docs/screens/102-how-it-begins.png) | ![The walk home](docs/screens/103-the-walk-home.png) |
+| A cut scene. What came down the steps on the first night, putting the lamps out one pair after another. There is no film in the game: these are pictures, and the game moves them | The only light there is, on its way back down to the gate. The trees go by faster than the terrace, and the city hardly at all |
+| ![The way in to the Underbed](docs/screens/104-the-underbed.png) | ![Kurashtar](docs/screens/105-kurashtar.png) |
+| Each of the seven great fights has a way in, and a tune of its own. This one starts with somebody drumming his fingers | The Sleepless King. Four hundred years, and only his eyes go round the room |
 | ![The King's Sky](docs/screens/98-the-kings-sky.png) | ![The West Light](docs/screens/99-the-west-light.png) |
 | He could not sleep, so he had the night let into a floor where he could look at it lying down. A star that is pushed goes on until something catches it. This one is called the Bed | The moon comes down on one side of the wall, the sun hangs on the other, and somebody has left two mirrors |
 | ![The Hall of Lamps](docs/screens/100-the-hall-of-lamps.png) | ![The pack](docs/screens/101-the-pack.png) |
@@ -334,6 +338,8 @@ On phones the buttons stay clear of notches and rounded corners, and they step a
 - **The country outside the walls is kept by nobody** (`Art/pixel/wild.py`): grass in drifts, in three or four greens, paths eaten at the edges, walls of field stones fitted by somebody who had all winter, and cliffs with shoulders and clefts in them. The mist on the Hill of Sleepers is a few long banks of it drifting past whoever is there to see (`Scripts/World/Mist.cs`).
 - **The text face** is hand-set in a 7-pixel grid (`Art/pixel/font.py`). Every character speaks in their own synthesized voice.
 - **The score** is written note by note in the Hijaz mode and played on a General MIDI soundfont (`Art/audio/music.py`). Every place has a waking arrangement and a dream arrangement of the same notes at the same length, so nodding off crossfades the music in the middle of a phrase. The crypt has the theme itself at half speed, an octave down on a low reed, over a drum at the pace of a man walking his rounds (`Art/audio/night.py`). Chapter two adds a slow reed over a drone for the hill, a cello and a tolling bell for the tomb, a march for the king, and the theme in the major on a horn for one breath of dawn (`Art/audio/hill.py`). The sound effects and night ambience are synthesized from scratch (`Art/audio/sfx.py`, `Art/audio/ambience.py`).
+- **The cut scenes are pictures, and there is no film anywhere.** Thirteen of them: how it begins, how each chapter begins and ends, and a way in to each of the seven great fights. The places and the people in them are solids worked out as distances and lit by lamps (`Art/scenes`), and each comes out as a whole-screen picture with some eighty colours out of fifteen bits, the steps between them broken up by a pattern, the way a 32-bit machine had to show it. Everything that moves is moved by the game (`Scripts/Story/Cinema.cs`): what is far goes by slower than what is near, five or six pictures follow one another, and the fire's own light, the mist and the sparks are laid over them and are never the same twice. What keeps still is one picture; what breathes, walks or drums its fingers is six or eight that go round, and what burns is four more by itself. All of it together, 449 pictures and the light that goes over them, is 4.5 megabytes. A tap goes on to the next; hold a finger down and the whole of it is past.
+- **Each of the seven has a tune of its own,** written for what it is (`Art/audio/boss/tracks.py`): fingers drumming under a bed, and a cradle song coming up from underneath; two generals playing sevens at each other across a board; a herd that answers its horn; a wheel that never stops and is always going up; a crew hauling on a cable in six-eight; five in a bar, and hammers; and a lullaby in C minor that is not let end. The instruments are worked out from what they are made of: gut, bronze, skins, wood, clay and men's voices (`Art/audio/boss/synth.c`). There is not a recording in it.
 
 ## Building
 
@@ -344,12 +350,12 @@ Unity -batchmode -quit -projectPath . -executeMethod Wakefire.EditorTools.Builde
 Unity -batchmode -quit -projectPath . -executeMethod Wakefire.EditorTools.Builder.AndroidBundle  # Builds/Android/Wakefire-Play.aab
 ```
 
-The asset generators need Python 3 with numpy, scipy, Pillow, `bpy` (Blender as a module) and `tinysoundfont`, plus ffmpeg. To regenerate the music, place `GeneralUser-GS.sf2` in `Art/audio/`.
+The asset generators need Python 3 with numpy, scipy, Pillow, `bpy` (Blender as a module) and `tinysoundfont`, plus ffmpeg. To regenerate the music of the places, put `GeneralUser-GS.sf2` in `Art/audio/`; the seven fights and the cut scenes need nothing but a C compiler (`Art/audio/boss/score.py all`, `Art/scenes/make.py`).
 
 ## Credits
 
 Made by **Randy Kundinger**.
 
-The logo uses Cinzel by Natanael Gama (SIL Open Font License). The music is played on GeneralUser GS by S. Christian Collins. The human skeleton and its motion clips are from the Universal Animation Library 1 and 2 by Quaternius (CC0).
+The logo uses Cinzel by Natanael Gama (SIL Open Font License). The music of the places is played on GeneralUser GS by S. Christian Collins. The human skeleton and its motion clips are from the Universal Animation Library 1 and 2 by Quaternius (CC0).
 
 © 2026 Randy Kundinger. All rights reserved.

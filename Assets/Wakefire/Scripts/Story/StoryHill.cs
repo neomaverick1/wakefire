@@ -26,7 +26,7 @@ namespace Wakefire
             Set("ch2");
             Fade.Set(1);
             Music.Play("summit");
-            yield return Card("CHAPTER TWO", "THE SLEEPLESS DEAD");
+            yield return Cinema.Show("chapter2");
             if (Dream.I.Dreaming) Dream.I.SetInstant(false);
             p.SetState(Player.State.Cutscene, "idle");
             if (ebrum)
@@ -733,11 +733,11 @@ namespace Wakefire
                 yield return Say(who, "It is MY horn, watchman. You may not have it.", "king");
             }
             else yield return CamTo(king.pos + new Vector2(0, -1.2f), 0.8f);
+            yield return WayIn("king", !again);
             yield return king.Rise();
             PixelView.I.Shake(2, 0.5f);
             yield return Wait(0.4f);
             yield return CamBack(0.7f);
-            Music.Play("king");
             king.Defeated = () => RunWhenFree(KingYields());
             king.Moment = KingMoment;
             king.Begin();
@@ -929,9 +929,7 @@ namespace Wakefire
             Set("chapter2_done");
             Save.Write(Game.I.CurrentMap, null);
             yield return Fade.Out(1.0f);
-            yield return Card("END OF CHAPTER TWO",
-                "The dead are asleep.\nThe living are thinking about it.",
-                "Ninhal has asked for ten more minutes.\nAzar has a horn, and all night.");
+            yield return Cinema.Show("end2");
             // and straight on: a horn that gets one eye open on a god has been heard somewhere else as well
             yield return ChapterThreeOpens(goatEnd);
         }

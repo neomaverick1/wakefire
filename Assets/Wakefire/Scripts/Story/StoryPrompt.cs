@@ -191,7 +191,8 @@ namespace Wakefire
             var p = Player.I;
             p.SetState(Player.State.Cutscene, "idle");
             Music.Stop();
-            if (Bump("pr_bower_seen") == 0)
+            bool first = Bump("pr_bower_seen") == 0;
+            if (first)
             {
                 yield return CamTo(b.pos + new Vector2(0, 1.2f), 0.9f);
                 yield return Wait(0.3f);
@@ -203,9 +204,9 @@ namespace Wakefire
                 yield return Narrate("It turns, the way a weathervane turns.^You are the only thing on this deck that is not already made fast.");
                 yield return CamBack(0.6f);
             }
+            yield return WayIn("bower", first);
             Sfx.Play("bower_rise", 1f, 0f);
             PixelView.I.Shake(2, 0.3f);
-            Music.Play("boss");
             if (b) b.Begin();
             p.SetState(Player.State.Free, "idle");
         }
