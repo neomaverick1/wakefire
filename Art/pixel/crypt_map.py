@@ -48,21 +48,10 @@ def rack(F, rm, x, text):
     F.m.model("spear_rack", dprops.spear_rack(), X, Y + 2, box=(-13, -4, 13, 0), kind="look", data={"id": "say", "text": text}, shadow=False)
 
 
-def sandals():
+def sandals(sock=False):
     """What has been going missing from under the beds, one at a time, for four hundred years."""
-    import numpy as np
-    m = Model()
-    rng = np.random.default_rng(3)
-    hide = [M('wood', 3.4), M('wood', 4.0), M('cedar', 3.6)]
-    m.part()
-    for k in range(16):
-        a = rng.uniform(0, 6.283); r = rng.uniform(0, 0.42); z = 0.03 + 0.03 * (k // 4) + rng.uniform(0, 0.03)
-        x, y = r * np.cos(a), r * 0.6 * np.sin(a)
-        m.push(at=(x, y, z), rot=rng.uniform(0, 180))
-        m.blob(0, 0, 0, 0.17, 0.075, 0.02, hide[k % 3], n=8, rings=3, seed=k)
-        m.box(-0.02, -0.07, 0.01, 0.02, 0.07, 0.035, M('cedar', 2.6))
-        m.pop()
-    return m
+    import things
+    return things.sandals(1 if sock else 0, sock)
 
 
 def crypt():
@@ -260,8 +249,8 @@ def crypt():
     # what it has had off the watch, in heaps
     F.look("crypt_sandals", sandals(), den, 64, 104, (-8, -6, 8, 0),
            "More sandals. Lefts.^And a helmet, a gaming piece, a great many spoons, and a tooth with a name scratched on it.| Everything that ever went under a bed in Ashkel, and was not there in the morning.")
-    F.look("crypt_sandals", sandals(), den, 352, 200, (-8, -6, 8, 0),
-           "A heap of single sandals, and on top of it one sock.^Nobody in Ashkel wears socks. You leave it exactly where it is.")
+    F.look("crypt_sandals_sock", sandals(True), den, 352, 200, (-10, -7, 10, 0),
+           "Single sandals, set out in a row, and among them one sock.^Nobody in Ashkel wears socks. You leave it exactly where it is.")
     for k, (x, y) in enumerate(((40, 120), (378, 180), (52, 172))):
         kit.urn(m, *den.p(x, y), k + 2)
     F.torch(den, 372, 84, light=3.6)

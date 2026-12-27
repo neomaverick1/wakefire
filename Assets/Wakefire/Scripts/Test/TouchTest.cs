@@ -86,7 +86,7 @@ namespace Wakefire
             // text on screen: the buttons get out of its way, and a tap anywhere turns the page
             t.Note($"buttons showing in play: {TouchControls.Showing}");
             Story.Run(DialogueBox.Say("Azar", "Night forty. Still awake.^Still on watch.", "azar"));
-            yield return new WaitForSecondsRealtime(0.9f);
+            yield return AutoTest.Real(0.9f);
             var cg = TouchControls.I.GetComponent<CanvasGroup>();
             t.Note(V(!TouchControls.Showing && cg && cg.alpha < 0.01f) + $"text up: box busy={DialogueBox.I.Busy} buttons showing={TouchControls.Showing} alpha={(cg ? cg.alpha : -1):0.00}  (want False, 0.00)");
             yield return t.Shot("t3-text-no-buttons", 0.1f);
@@ -96,18 +96,18 @@ namespace Wakefire
                 Touch(3, UnityEngine.InputSystem.TouchPhase.Began, mid);
                 yield return null; yield return null;
                 Touch(3, UnityEngine.InputSystem.TouchPhase.Ended, mid);
-                yield return new WaitForSecondsRealtime(0.5f);
+                yield return AutoTest.Real(0.5f);
             }
             t.Note(V(!DialogueBox.I.Busy) + $"after tapping the middle of the screen: box busy={DialogueBox.I.Busy} (want False)");
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return AutoTest.Real(0.5f);
             t.Note(V(TouchControls.Showing) + $"buttons back: {TouchControls.Showing} (want True)");
             // a question: touching an answer chooses it, a tap elsewhere chooses nothing
             Story.Run(DialogueBox.Ask("Kesh", "Forty shekels. Very sacred. Very forty shekels.", "Buy", "Not now", "potter"));
-            yield return new WaitForSecondsRealtime(2.2f);
+            yield return AutoTest.Real(2.2f);
             Touch(4, UnityEngine.InputSystem.TouchPhase.Began, mid);
             yield return null; yield return null;
             Touch(4, UnityEngine.InputSystem.TouchPhase.Ended, mid);
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             yield return t.Shot("t4-question", 0.1f);
             t.Note(V(DialogueBox.I.Busy) + $"question up, stray tap ignored: busy={DialogueBox.I.Busy} (want True)");
             // find "Not now" on the screen: the box draws it at a known place
@@ -115,10 +115,10 @@ namespace Wakefire
             Touch(5, UnityEngine.InputSystem.TouchPhase.Began, at2);
             yield return null; yield return null;
             Touch(5, UnityEngine.InputSystem.TouchPhase.Ended, at2);
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return AutoTest.Real(0.5f);
             t.Note(V(!DialogueBox.I.Busy && DialogueBox.Choice == 1) + $"touched 'Not now': busy={DialogueBox.I.Busy} choice={DialogueBox.Choice} (want False, 1)");
             // the action button: with the shield and nothing in front of him, Azar raises it for as long as the thumb stays down
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return AutoTest.Real(0.6f);
             Story.Set("item_shield"); Story.I.ApplyItems();
             foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);
             foreach (var f in new[] { Facing.Down, Facing.Left, Facing.Right, Facing.Up })
@@ -141,7 +141,7 @@ namespace Wakefire
             Touch(7, UnityEngine.InputSystem.TouchPhase.Began, pb);
             yield return null; yield return null;
             Touch(7, UnityEngine.InputSystem.TouchPhase.Ended, pb);
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return AutoTest.Real(0.5f);
             t.Note(V(Pause.Open && Pause.Page == 1) + $"tapped the pause button: open={Pause.Open} page={Pause.Page} (want True, 1)");
             float stepX = Screen.width * 0.04f;
             var a0 = new Vector2(Screen.width * 0.36f, Screen.height * 0.5f);
@@ -150,7 +150,7 @@ namespace Wakefire
             for (int i = 1; i <= 8; i++) { Touch(8, UnityEngine.InputSystem.TouchPhase.Moved, a0 + new Vector2(i * stepX, 0)); yield return null; }
             yield return t.Shot("t6-dragging-the-pages", 0.0f);
             Touch(8, UnityEngine.InputSystem.TouchPhase.Ended, a0 + new Vector2(8 * stepX, 0));
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return AutoTest.Real(0.6f);
             t.Note(V(Pause.Page == 0) + $"dragged the pages to the right: page={Pause.Page} (want 0, save and load)");
             for (int n = 0; n < 2; n++)
             {
@@ -159,7 +159,7 @@ namespace Wakefire
                 yield return null;
                 for (int i = 1; i <= 8; i++) { Touch(9 + n, UnityEngine.InputSystem.TouchPhase.Moved, b0 - new Vector2(i * stepX, 0)); yield return null; }
                 Touch(9 + n, UnityEngine.InputSystem.TouchPhase.Ended, b0 - new Vector2(8 * stepX, 0));
-                yield return new WaitForSecondsRealtime(0.6f);
+                yield return AutoTest.Real(0.6f);
             }
             t.Note(V(Pause.Page == 2) + $"dragged them left twice: page={Pause.Page} (want 2, the map)");
             yield return t.Shot("t7-map-page", 0.0f);
@@ -170,7 +170,7 @@ namespace Wakefire
             Touch(11, UnityEngine.InputSystem.TouchPhase.Began, carry);
             yield return null; yield return null;
             Touch(11, UnityEngine.InputSystem.TouchPhase.Ended, carry);
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return AutoTest.Real(0.5f);
             t.Note(V(!Pause.Open) + $"tapped Carry on: open={Pause.Open} (want False)");
             t.Note(bad == 0 ? "touch: all ok" : $"touch: {bad} FAILED");
         }

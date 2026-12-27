@@ -56,7 +56,7 @@ namespace Wakefire
             sr.sharedMaterial = Mat(layer);
             n.anim = body.AddComponent<SpriteAnim>();
             n.anim.sr = sr;
-            n.anim.modelAs = look;
+            n.anim.modelAs = look != null ? look : Cast.LooksOf(id, sheet);
             n.anim.sheet = SpriteSheet.Load(sheet);
             n.anim.Play(anim, facing, true);
             n.anim.time = UnityEngine.Random.value * 3f;   // sleepers breathe out of step

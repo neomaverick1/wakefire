@@ -117,7 +117,6 @@ def build_storm():
     d = 8.0
     t = S.t_(d)
     sheet = S.bp(r.normal(0, 1, len(t)), 900, 9000) * (0.85 + 0.15 * np.sin(2 * np.pi * t / 4.1 + 0.4))
-    save_loop('rain_sheet', sheet, 0.6)
     stone = ticks(d, 1400, 1500, 7000, 0.0035, r, (0.2, 1.0))
     save_loop('rain_stone', stone, 0.7)
     # puddles: a tiny tuned plink per drop, pitch spread

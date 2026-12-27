@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Wakefire
 {
-    public static class Cast
+    public static partial class Cast
     {
         /// <summary>The measure of a body: where its parts are at rest and how wide.</summary>
         public class Fit
@@ -120,12 +120,14 @@ namespace Wakefire
             public float metal = 1f;             // how bright the plate is: 1 polished bronze, 0 fired clay
             public bool lampLit = true;          // the lamp in his fist: burning, or out
             public float bladeMetal = 1f;        // a spearhead of bronze, or (0) of the same clay as the rest of him
+            public string who;                   // his name in the list of faces: an open helm, with him in it, and not two eyes in the dark
         }
 
         public static void Azar(ModelActor m) => Soldier(m, new Look());
 
         public static void Dur(ModelActor m) => Soldier(m, new Look
         {
+            who = "captain",
             tunic = new Color(0.36f, 0.56f, 0.36f), tunicFold = new Color(0.27f, 0.45f, 0.29f), crest = new Color(0.10f, 0.09f, 0.12f),
             cape = new Color(0.16f, 0.24f, 0.20f), hasBlade = false, hasLantern = false, hasSpear = true, hasShield = true,
             shield = new Color(0.30f, 0.48f, 0.32f),
@@ -173,8 +175,10 @@ namespace Wakefire
             var f = new Fit(t);
             var kit = new Kit(t);
             float hemY = f.kneeY + 0.12f;
-            var hc = f.hc + new Vector3(0, 0.022f, 0);
-            var hr = f.hr + new Vector3(0.042f, 0.040f, 0.042f);
+            bool open = look.who != null;
+            if (open) f.hr.x *= HeadWidth;
+            var hc = f.hc + new Vector3(0, open ? 0.016f : 0.022f, open ? -0.006f : 0);
+            var hr = f.hr + (open ? new Vector3(0.024f, 0.030f, 0.026f) : new Vector3(0.042f, 0.040f, 0.042f));
 
             // ---- the body's own paint (what shows between the pieces)
             var skin = look.plateSkin ? look.bronze : look.skin;
@@ -189,15 +193,32 @@ namespace Wakefire
 
             // ---- helmet: a bronze bowl with a T cut for the eyes and mouth, darkness behind it, two eyes in the dark
             kit.Paint(look.bronze, look.metal).On("Head");
-            kit.Egg(hc, hr, 16, 9, -44, 90, d => !(d.z > 0.2f && ((Mathf.Abs(d.x) < 0.2f && d.y < 0.25f) || (Mathf.Abs(d.x) < 0.7f && d.y > -0.12f && d.y < 0.22f))));
             var inner = hr - Vector3.one * 0.016f;
+            if (open)
+            {
+                // ---- or an open helm: a bowl to the brow, a plate down each cheek, and his face between them
+                kit.Egg(hc, hr, 18, 11, -40, 90, d => !(d.z > 0.12f && Mathf.Abs(d.x) < 0.84f && d.y < 0.60f));
+                kit.Paint(look.trim, look.metal).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.004f, f.hc.y + 0.080f), (hr.x + 0.006f, f.hc.y + 0.108f) }, 14, hr.z / hr.x);
+                kit.Paint(look.skin).Egg(f.hc, f.hr, 16, 12).Egg(f.hc + new Vector3(0, -0.16f * f.hr.y, f.hr.z * 0.96f), new Vector3(0.026f, 0.029f, 0.042f), 6, 4);
+                Stance.Brow(t, f.hc + new Vector3(0, 0.0796f * f.hr.y + 0.026f, 0.8855f * f.hr.z + 0.012f), f.hc);
+                m.face = Faces.Row(look.who);
+                var headBone = m.Bone("Head");
+                float k = HeadSize * 0.96f / m.def.scale;
+                m.faceHalf = f.hr.x * k * m.def.scale;
+                m.Posed += (a, dt) => headBone.localScale = Vector3.one * k;
+            }
+            else
+            {
+            kit.Egg(hc, hr, 16, 9, -44, 90, d => !(d.z > 0.2f && ((Mathf.Abs(d.x) < 0.2f && d.y < 0.25f) || (Mathf.Abs(d.x) < 0.7f && d.y > -0.12f && d.y < 0.22f))));
             kit.Paint(Dark).Egg(hc, inner, 10, 6, -44, 50, null, -80, 80);
             kit.Paint(look.eyes, 0, 1);
             foreach (int s in new[] { -1, 1 })
             {
                 var d = new Vector3(0.38f * s, 0.07f, 0.92f).normalized;
                 var c = hc + Vector3.Scale(d, inner) + new Vector3(0, 0, 0.004f);
-                kit.Face(c + new Vector3(-0.024f, -0.017f, 0), c + new Vector3(0.024f, -0.017f, 0), c + new Vector3(0.024f, 0.017f, 0), c + new Vector3(-0.024f, 0.017f, 0), Vector3.forward);
+                kit.Face(c + new Vector3(-0.025f, -0.027f, 0), c + new Vector3(0.025f, -0.027f, 0), c + new Vector3(0.025f, 0.027f, 0), c + new Vector3(-0.025f, 0.027f, 0), Vector3.forward);
+            }
+            Stance.Brow(t, hc + new Vector3(0, 0.0702f * inner.y, 0.9220f * inner.z + 0.004f), hc);
             }
 
             // ---- the crest: a fin from above the brow, over the crown, down to the nape
@@ -212,7 +233,7 @@ namespace Wakefire
                     var d = new Vector3(0, Mathf.Sin(phi), Mathf.Cos(phi));
                     foot[i] = hc + Vector3.Scale(d, hr) * 0.96f;
                     var outward = new Vector3(0, d.y / hr.y, d.z / hr.z).normalized;
-                    float h = look.crestHeight * Table(k, 0f, 0.45f, 0.10f, 0.95f, 0.35f, 1.0f, 0.70f, 0.80f, 1f, 0.55f);
+                    float h = look.crestHeight * (open ? 0.62f : 1f) * Table(k, 0f, 0.45f, 0.10f, 0.95f, 0.35f, 1.0f, 0.70f, 0.80f, 1f, 0.55f);
                     top[i] = foot[i] + outward * h;
                 }
                 kit.Paint(look.crest).Fin(foot, top, 0.052f);
@@ -393,6 +414,7 @@ namespace Wakefire
         // ============================================================================ townsfolk
         public class Folk
         {
+            public string who;                   // his name in the list: his face (Faces) and his way of standing (Ways) go by it
             public Color skin = new Color(0.80f, 0.56f, 0.40f);
             public Color hair = new Color(0.20f, 0.13f, 0.09f);
             public Color tunic = new Color(0.78f, 0.42f, 0.24f);
@@ -404,7 +426,7 @@ namespace Wakefire
             public string top;                   // scarf, bald, veil, strawhat, tallcap, headband, curls, kidhelm, crown
             public bool beard, longBeard, longHair, apron, sleeves = true, gold;
             public Color beardColour = new Color(0.20f, 0.13f, 0.09f);
-            public float headScale = 1.1f, build = 1f;      // heads a touch large, so a face reads at this size
+            public float headScale = 1.2f, build = 1f;      // heads a touch large, so a face reads at this size
         }
 
         static readonly Color Warm = new Color(0.82f, 0.58f, 0.42f), Tan = new Color(0.72f, 0.48f, 0.32f), Deep = new Color(0.50f, 0.32f, 0.22f);
@@ -414,7 +436,7 @@ namespace Wakefire
             { "baker", new Folk { skin = Warm, hair = new Color(0.78f, 0.72f, 0.56f), tunic = new Color(0.85f, 0.48f, 0.28f), fold = new Color(0.69f, 0.35f, 0.18f), top = "scarf", hat = new Color(0.94f, 0.90f, 0.78f), apron = true, longHair = true, build = 1.18f, hem = 0.7f } },
             { "potter", new Folk { skin = Tan, hair = new Color(0.60f, 0.59f, 0.64f), tunic = new Color(0.50f, 0.58f, 0.44f), fold = new Color(0.39f, 0.47f, 0.34f), top = "bald", beard = true, beardColour = new Color(0.66f, 0.65f, 0.70f), hem = 0.1f } },
             { "oracle", new Folk { skin = Warm, hair = new Color(0.43f, 0.27f, 0.66f), tunic = new Color(0.54f, 0.35f, 0.78f), fold = new Color(0.42f, 0.24f, 0.65f), top = "veil", hat = new Color(0.66f, 0.47f, 0.86f), sash = new Color(0.93f, 0.72f, 0.26f), longHair = true, hem = 0.9f } },
-            { "fisher", new Folk { skin = Deep, hair = new Color(0.18f, 0.13f, 0.11f), tunic = new Color(0.42f, 0.54f, 0.69f), fold = new Color(0.29f, 0.42f, 0.56f), top = "strawhat", hat = new Color(0.88f, 0.76f, 0.42f), beard = true, hem = -0.3f, sleeves = false } },
+            { "fisher", new Folk { skin = Deep, hair = new Color(0.18f, 0.13f, 0.11f), tunic = new Color(0.42f, 0.54f, 0.69f), fold = new Color(0.29f, 0.42f, 0.56f), top = "strawhat", hat = new Color(0.74f, 0.60f, 0.32f), beard = true, hem = -0.3f, sleeves = false } },
             { "priest", new Folk { skin = Warm, hair = new Color(0.86f, 0.84f, 0.90f), tunic = new Color(0.95f, 0.93f, 0.88f), fold = new Color(0.82f, 0.78f, 0.70f), top = "tallcap", hat = new Color(0.95f, 0.93f, 0.88f), beard = true, longBeard = true, beardColour = new Color(0.90f, 0.88f, 0.94f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f } },
             { "sleeper_a", new Folk { skin = Tan, hair = new Color(0.14f, 0.09f, 0.06f), tunic = new Color(0.85f, 0.35f, 0.23f), fold = new Color(0.69f, 0.24f, 0.15f), top = "headband", hat = new Color(0.93f, 0.72f, 0.26f), hem = 0.0f } },
             { "sleeper_b", new Folk { skin = Warm, hair = new Color(0.29f, 0.20f, 0.12f), tunic = new Color(0.48f, 0.60f, 0.35f), fold = new Color(0.35f, 0.48f, 0.25f), beard = true, beardColour = new Color(0.29f, 0.20f, 0.12f), hem = 0.3f, build = 1.12f } },
@@ -430,10 +452,10 @@ namespace Wakefire
             // ---- the dead at home
             { "t_sweeper", new Folk { skin = Warm, hair = new Color(0.34f, 0.24f, 0.20f), tunic = new Color(0.62f, 0.72f, 0.80f), fold = new Color(0.48f, 0.58f, 0.68f), top = "scarf", hat = new Color(0.96f, 0.95f, 0.92f), apron = true, longHair = true, hem = 0.8f } },
             { "t_shepherd", new Folk { skin = Deep, hair = new Color(0.72f, 0.70f, 0.68f), tunic = new Color(0.82f, 0.76f, 0.60f), fold = new Color(0.66f, 0.60f, 0.46f), top = "headband", hat = new Color(0.40f, 0.50f, 0.30f), beard = true, beardColour = new Color(0.76f, 0.74f, 0.72f), hem = 0.1f, sleeves = false } },
-            { "t_proud", new Folk { skin = Tan, hair = new Color(0.12f, 0.09f, 0.10f), tunic = new Color(0.62f, 0.16f, 0.18f), fold = new Color(0.46f, 0.10f, 0.14f), top = "tallcap", hat = new Color(0.93f, 0.72f, 0.26f), beard = true, longBeard = true, beardColour = new Color(0.12f, 0.09f, 0.10f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f, build = 1.05f } },
+            { "t_proud", new Folk { skin = Tan, hair = new Color(0.12f, 0.09f, 0.10f), tunic = new Color(0.62f, 0.16f, 0.18f), fold = new Color(0.46f, 0.10f, 0.14f), top = "tallcap", hat = new Color(0.80f, 0.59f, 0.20f), beard = true, longBeard = true, beardColour = new Color(0.12f, 0.09f, 0.10f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f, build = 1.05f } },
             { "t_wife", new Folk { skin = Warm, hair = new Color(0.80f, 0.78f, 0.80f), tunic = new Color(0.78f, 0.44f, 0.52f), fold = new Color(0.62f, 0.32f, 0.40f), top = "veil", hat = new Color(0.90f, 0.66f, 0.70f), longHair = true, sash = new Color(0.93f, 0.72f, 0.26f), hem = 0.92f, build = 0.96f } },
             { "t_husband", new Folk { skin = Tan, hair = new Color(0.70f, 0.69f, 0.72f), tunic = new Color(0.56f, 0.56f, 0.36f), fold = new Color(0.44f, 0.44f, 0.26f), top = "bald", beard = true, beardColour = new Color(0.74f, 0.73f, 0.76f), hem = 0.5f, build = 1.15f } },
-            { "t_rich", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.12f), tunic = new Color(0.50f, 0.22f, 0.56f), fold = new Color(0.38f, 0.14f, 0.44f), top = "tallcap", hat = new Color(0.93f, 0.72f, 0.26f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.12f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.97f, build = 1.3f } },
+            { "t_rich", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.12f), tunic = new Color(0.50f, 0.22f, 0.56f), fold = new Color(0.38f, 0.14f, 0.44f), top = "tallcap", hat = new Color(0.80f, 0.59f, 0.20f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.12f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.97f, build = 1.3f } },
             { "t_knocker", new Folk { skin = Tan, hair = new Color(0.22f, 0.15f, 0.10f), tunic = new Color(0.82f, 0.62f, 0.26f), fold = new Color(0.66f, 0.48f, 0.18f), top = "curls", hem = 0.2f, build = 0.95f } },
             { "t_scribe", new Folk { skin = Warm, hair = new Color(0.60f, 0.59f, 0.62f), tunic = new Color(0.92f, 0.90f, 0.82f), fold = new Color(0.76f, 0.74f, 0.66f), top = "bald", beard = true, beardColour = new Color(0.64f, 0.63f, 0.66f), sash = new Color(0.22f, 0.30f, 0.66f), hem = 0.9f, build = 0.9f } },
             { "t_listener", new Folk { skin = Warm, hair = new Color(0.92f, 0.92f, 0.94f), tunic = new Color(0.26f, 0.42f, 0.34f), fold = new Color(0.18f, 0.32f, 0.26f), top = "scarf", hat = new Color(0.80f, 0.84f, 0.78f), longHair = true, hem = 0.92f, build = 0.94f, headScale = 1.14f } },
@@ -451,7 +473,7 @@ namespace Wakefire
             { "docker_a", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.30f, 0.42f, 0.56f), fold = new Color(0.21f, 0.31f, 0.44f), top = "headband", hat = new Color(0.88f, 0.84f, 0.70f), hem = -0.3f, sleeves = false, build = 1.22f } },
             { "docker_b", new Folk { skin = Warm, hair = new Color(0.30f, 0.20f, 0.12f), tunic = new Color(0.58f, 0.52f, 0.30f), fold = new Color(0.44f, 0.39f, 0.21f), top = "bald", beard = true, beardColour = new Color(0.30f, 0.20f, 0.12f), hem = -0.3f, sleeves = false, build = 1.2f } },
             { "customs", new Folk { skin = Warm, hair = new Color(0.16f, 0.12f, 0.10f), tunic = new Color(0.86f, 0.83f, 0.72f), fold = new Color(0.70f, 0.67f, 0.56f), top = "tallcap", hat = new Color(0.20f, 0.42f, 0.34f), beard = true, beardColour = new Color(0.16f, 0.12f, 0.10f), sash = new Color(0.20f, 0.42f, 0.34f), hem = 0.8f, build = 0.9f } },
-            { "ropewalker", new Folk { skin = Tan, hair = new Color(0.50f, 0.46f, 0.42f), tunic = new Color(0.62f, 0.58f, 0.50f), fold = new Color(0.48f, 0.44f, 0.37f), top = "strawhat", hat = new Color(0.84f, 0.72f, 0.40f), beard = true, beardColour = new Color(0.56f, 0.52f, 0.48f), hem = 0.2f, build = 0.96f } },
+            { "ropewalker", new Folk { skin = Tan, hair = new Color(0.50f, 0.46f, 0.42f), tunic = new Color(0.62f, 0.58f, 0.50f), fold = new Color(0.48f, 0.44f, 0.37f), top = "strawhat", hat = new Color(0.74f, 0.60f, 0.32f), beard = true, beardColour = new Color(0.56f, 0.52f, 0.48f), hem = 0.2f, build = 0.96f } },
             { "sailor", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.86f, 0.84f, 0.78f), fold = new Color(0.24f, 0.34f, 0.60f), top = "headband", hat = new Color(0.74f, 0.18f, 0.14f), hem = -0.35f, sleeves = false, build = 1.0f } },
             { "keeper", new Folk { skin = Warm, hair = new Color(0.92f, 0.91f, 0.93f), tunic = new Color(0.34f, 0.24f, 0.20f), fold = new Color(0.24f, 0.16f, 0.14f), top = "scarf", hat = new Color(0.40f, 0.30f, 0.26f), beard = true, longBeard = true, beardColour = new Color(0.94f, 0.93f, 0.95f), hem = 0.85f, build = 0.92f } },
             { "fishwife", new Folk { skin = Warm, hair = new Color(0.26f, 0.17f, 0.12f), tunic = new Color(0.30f, 0.52f, 0.54f), fold = new Color(0.21f, 0.40f, 0.42f), top = "scarf", hat = new Color(0.90f, 0.62f, 0.26f), apron = true, longHair = true, hem = 0.75f, build = 1.16f } },
@@ -462,7 +484,7 @@ namespace Wakefire
             // ---- indoors at the harbour
             { "master", new Folk { skin = Tan, hair = new Color(0.24f, 0.22f, 0.22f), tunic = new Color(0.50f, 0.22f, 0.30f), fold = new Color(0.38f, 0.15f, 0.22f), top = "curls", beard = true, beardColour = new Color(0.24f, 0.22f, 0.22f), sash = new Color(0.86f, 0.66f, 0.24f), hem = 0.3f, build = 1.12f } },
             { "weigher", new Folk { skin = Warm, hair = new Color(0.52f, 0.50f, 0.50f), tunic = new Color(0.86f, 0.83f, 0.72f), fold = new Color(0.70f, 0.67f, 0.56f), top = "bald", sash = new Color(0.20f, 0.42f, 0.34f), hem = 0.5f, build = 0.95f } },
-            { "merchant", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.62f, 0.34f, 0.56f), fold = new Color(0.48f, 0.24f, 0.44f), top = "tallcap", hat = new Color(0.92f, 0.78f, 0.36f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.08f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.9f, build = 1.3f } },
+            { "merchant", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.62f, 0.34f, 0.56f), fold = new Color(0.48f, 0.24f, 0.44f), top = "tallcap", hat = new Color(0.80f, 0.59f, 0.20f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.08f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.9f, build = 1.3f } },
             { "landlady", new Folk { skin = Tan, hair = new Color(0.58f, 0.22f, 0.14f), tunic = new Color(0.24f, 0.38f, 0.60f), fold = new Color(0.17f, 0.28f, 0.48f), top = "scarf", hat = new Color(0.86f, 0.30f, 0.22f), apron = true, longHair = true, hem = 0.75f, build = 1.24f } },
             { "wrestler_a", new Folk { skin = Deep, hair = new Color(0.08f, 0.06f, 0.06f), tunic = new Color(0.52f, 0.20f, 0.16f), fold = new Color(0.38f, 0.13f, 0.11f), top = "bald", beard = true, beardColour = new Color(0.08f, 0.06f, 0.06f), hem = -0.3f, sleeves = false, build = 1.4f } },
             { "wrestler_b", new Folk { skin = Warm, hair = new Color(0.70f, 0.50f, 0.22f), tunic = new Color(0.36f, 0.50f, 0.34f), fold = new Color(0.26f, 0.39f, 0.25f), top = "headband", hat = new Color(0.20f, 0.20f, 0.24f), hem = -0.3f, sleeves = false, build = 1.38f } },
@@ -483,11 +505,14 @@ namespace Wakefire
             var t = new Tailor(m);
             var f = new Fit(t);
             var kit = new Kit(t);
-            float b = look.build;
+            var way = WayOf(look.who);
+            float b = way != null ? way.wide : look.build;
+            if (way != null) f.hr.x *= HeadWidth;
             float hemY = look.hem >= 0 ? Mathf.Lerp(f.kneeY, f.ankleY + 0.06f, look.hem) : Mathf.Lerp(f.kneeY, f.pelvis.y, -look.hem * 0.6f);
 
             t.Paint((p, bone) =>
             {
+                if (way != null && way.bare && (bone == "spine_02" || bone == "spine_03" || bone.StartsWith("clavicle"))) return (look.skin, 0f);
                 if (bone.StartsWith("spine") || bone.StartsWith("clavicle") || bone == "pelvis") return (look.tunic, 0f);
                 if (bone.StartsWith("thigh") || bone.StartsWith("calf")) return p.y > hemY - 0.03f ? (look.tunic, 0f) : (look.skin, 0f);
                 if (bone.StartsWith("foot") || bone.StartsWith("ball")) return (look.shoe, 0f);
@@ -498,7 +523,9 @@ namespace Wakefire
             kit.On(f.Spine());
             var trunk = f.trunk;
             if (look.apron) kit.Stain(p => p.z > trunk.z + 0.02f && Mathf.Abs(p.x) < 0.13f * b && p.y < f.chest.y - 0.02f ? new Color(0.94f, 0.92f, 0.84f) : (Color?)null);
-            kit.Paint(look.tunic).Turned(trunk, new[]
+            bool bare = way != null && way.bare;
+            if (bare) kit.Stain(p => p.y < f.waistY + 0.10f ? look.tunic : p.z > trunk.z && Mathf.Abs(p.x) < 0.012f ? Color.Lerp(look.skin, Color.black, 0.35f) : (Color?)null);
+            kit.Paint(bare ? look.skin : look.tunic).Turned(trunk, new[]
             {
                 ((f.wx + 0.035f) * b, f.waistY + 0.02f), ((f.wx + 0.05f) * b, f.waistY + 0.12f), ((f.chestX + 0.04f) * b, f.chest.y - 0.10f),
                 ((f.chestX + 0.045f) * b, f.chest.y - 0.01f), ((f.chestX + 0.03f) * b, f.neck.y - 0.055f), (0.08f, f.neck.y - 0.012f),
@@ -516,6 +543,16 @@ namespace Wakefire
             kit.Stain(null);
             if (look.gold) kit.Paint(new Color(0.93f, 0.72f, 0.26f)).Turned(waist, new[] { (rHem + 0.006f, hemY + 0.05f), (rHem + 0.016f, hemY) }, 16, f.deep);
 
+            // ---- a front to him, if he has one
+            if (way != null && way.belly > 0)
+            {
+                float r = (f.wx + 0.035f) * b;
+                kit.On(f.Spine()).Paint(bare ? look.skin : look.tunic);
+                if (look.apron) kit.Stain(p => Mathf.Abs(p.x) < 0.15f * b ? new Color(0.94f, 0.92f, 0.84f) : (Color?)null);
+                kit.Egg(new Vector3(0, f.waistY + 0.07f, trunk.z + r * 0.30f), new Vector3(r * 0.98f, 0.17f, r * (0.55f + way.belly)), 14, 8);
+                kit.Stain(null);
+            }
+
             // ---- sash
             kit.Paint(look.sash).On("pelvis", "spine_01", 0.5f);
             kit.Turned(waist, new[] { (r0 + 0.012f, f.waistY - 0.03f), (r0 + 0.026f, f.waistY + 0.005f), (r0 + 0.012f, f.waistY + 0.04f) }, 16, f.deep);
@@ -525,11 +562,14 @@ namespace Wakefire
             // ---- the head: eyes, hair, beard, and whatever is worn on it
             Head(kit, f, look);
             kit.Wear("Clothes");
-            if (look.headScale != 1f)
+            m.face = Faces.Row(look.who);
+            if (way != null) Thing(m, f, look, way);
+            if (look.headScale != 1f || way != null)
             {
                 var headBone = m.Bone("Head");
-                float k = look.headScale;
-                headBone.localScale = Vector3.one * k;
+                float k = way != null ? way.head * HeadSize / m.def.scale : look.headScale;
+                m.faceHalf = f.hr.x * k * m.def.scale;
+                // (with the pose, and not here: whatever is put on his head after this, a crown or a fish, is measured on the head as it was made and grows with it)
                 m.Posed += (a, dt) => headBone.localScale = Vector3.one * k;
             }
             return f;
@@ -540,15 +580,23 @@ namespace Wakefire
             var hc = f.hc;
             var hr = f.hr;
             kit.On("Head");
-            // eyes: two dark marks on the face
+            var way = WayOf(look.who);
+            // (somebody with a drawn face has a head broad enough to draw it on)
+            if (way != null) kit.Paint(look.skin).Egg(hc, hr, 16, 12);
+            if (way != null && way.nose > 0) kit.Paint(look.skin).Egg(hc + new Vector3(0, -0.16f * hr.y, hr.z * 0.96f), new Vector3(way.nose * 0.9f, way.nose, way.nose * 1.5f), 6, 4);
+            // eyes: two dark marks on the face (of whoever has none drawn for him)
             kit.Paint(new Color(0.10f, 0.07f, 0.08f));
-            foreach (int s in new[] { -1, 1 })
+            if (Faces.Row(look.who) == 0) foreach (int s in new[] { -1, 1 })
             {
-                var d = new Vector3(0.36f * s, 0.10f, 0.93f).normalized;
-                var c = hc + Vector3.Scale(d, hr) + new Vector3(0, 0, 0.006f);
-                kit.Face(c + new Vector3(-0.02f, -0.017f, 0), c + new Vector3(0.02f, -0.017f, 0), c + new Vector3(0.02f, 0.017f, 0), c + new Vector3(-0.02f, 0.017f, 0), Vector3.forward);
+                var d = new Vector3(0.46f * s, 0.08f, 0.89f).normalized;
+                var c = hc + Vector3.Scale(d, hr) + new Vector3(0, 0, 0.012f);
+                kit.Face(c + new Vector3(-0.024f, -0.030f, 0), c + new Vector3(0.024f, -0.030f, 0), c + new Vector3(0.024f, 0.030f, 0), c + new Vector3(-0.024f, 0.030f, 0), Vector3.forward);      // (a whole pixel each: smaller, and they are only there now and then)
             }
-            bool Face(Vector3 d) => d.z > 0.30f && d.y < 0.52f;
+            // (seen from above, a face has more brow than chin: a drawn one sits a pixel higher, and the rims of hats with it)
+            Stance.Brow(kit.tailor, hc + new Vector3(0, 0.0796f * hr.y + (way != null ? 0.026f : 0f), 0.8855f * hr.z + 0.012f), hc);
+            float up = way != null ? 0.024f : 0f;
+            float brow = way != null ? 0.66f : 0.52f;
+            bool Face(Vector3 d) => d.z > 0.30f && d.y < brow;
             string top = look.top ?? "hair";
             if (top != "bald" && top != "veil" && top != "scarf")
             {
@@ -572,18 +620,19 @@ namespace Wakefire
                 case "veil":
                     kit.Paint(look.hat).Egg(hc + new Vector3(0, 0.012f, -0.014f), hr + Vector3.one * 0.026f, 14, 8, -30, 90, d => !Face(d));
                     kit.On("Head", "spine_03", 0.6f).Egg(new Vector3(0, f.neck.y - 0.05f, f.head.z - f.hb * 0.6f), new Vector3(hr.x * 1.25f, 0.24f, 0.09f), 10, 6);
-                    kit.On("Head").Paint(new Color(0.93f, 0.72f, 0.26f)).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.03f, hc.y + 0.035f), (hr.x + 0.034f, hc.y + 0.065f) }, 14, hr.z / hr.x);
+                    kit.On("Head").Paint(new Color(0.93f, 0.72f, 0.26f)).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.03f, hc.y + 0.050f + up), (hr.x + 0.034f, hc.y + 0.080f + up) }, 14, hr.z / hr.x);
                     break;
                 case "strawhat":
-                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (0.30f, crown - 0.075f), (0.29f, crown - 0.055f), (hr.x + 0.02f, crown - 0.03f), (hr.x * 0.8f, crown + 0.045f), (0f, crown + 0.065f) }, 14);
-                    kit.Turned(new Vector3(0, 0, hc.z), new[] { (0.30f, crown - 0.075f), (0f, crown - 0.06f) }, 14);
+                    // (pushed to the back of his head: there is a face under it)
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z - 0.075f), new[] { (0.225f, crown - 0.045f), (0.217f, crown - 0.027f), (hr.x + 0.014f, crown - 0.01f), (hr.x * 0.8f, crown + 0.055f), (0f, crown + 0.072f) }, 16);
+                    kit.Turned(new Vector3(0, 0, hc.z - 0.075f), new[] { (0.225f, crown - 0.045f), (0f, crown - 0.032f) }, 16);
                     break;
                 case "tallcap":
-                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.022f, hc.y + 0.01f), (hr.x + 0.012f, crown + 0.16f), (hr.x * 0.72f, crown + 0.20f), (0f, crown + 0.20f) }, 12, hr.z / hr.x);
-                    kit.Paint(new Color(0.93f, 0.72f, 0.26f)).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.03f, hc.y + 0.01f), (hr.x + 0.03f, hc.y + 0.055f) }, 12, hr.z / hr.x);
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.022f, hc.y + 0.052f + up), (hr.x + 0.012f, crown + 0.115f), (hr.x * 0.72f, crown + 0.15f), (0f, crown + 0.15f) }, 14, hr.z / hr.x);
+                    kit.Paint(new Color(0.93f, 0.72f, 0.26f)).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.03f, hc.y + 0.052f + up), (hr.x + 0.03f, hc.y + 0.094f + up) }, 12, hr.z / hr.x);
                     break;
                 case "headband":
-                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.022f, hc.y + 0.02f), (hr.x + 0.026f, hc.y + 0.06f) }, 12, hr.z / hr.x);
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.022f, hc.y + 0.048f + up), (hr.x + 0.026f, hc.y + 0.086f + up) }, 12, hr.z / hr.x);
                     break;
                 case "kidhelm":
                     // his father's helmet, three sizes too big, down over his eyes
@@ -600,7 +649,7 @@ namespace Wakefire
                     kit.Paint(new Color(0.86f, 0.13f, 0.12f)).Fin(foot, tip, 0.045f);
                     break;
                 case "crown":
-                    kit.Paint(look.hat, 1).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.02f, hc.y + 0.05f), (hr.x + 0.035f, crown + 0.02f), (hr.x + 0.06f, crown + 0.09f) }, 12, hr.z / hr.x);
+                    kit.Paint(look.hat, 1).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.02f, hc.y + 0.05f + up), (hr.x + 0.035f, crown + 0.02f), (hr.x + 0.06f, crown + 0.09f) }, 12, hr.z / hr.x);
                     break;
             }
         }
@@ -654,6 +703,7 @@ namespace Wakefire
         /// <summary>The two generals at their game: armour they were buried in, each his own side's colour.</summary>
         public static Action<ModelActor> General(int side) => m => Soldier(m, new Look
         {
+            who = side == 0 ? "general_a" : "general_b", skin = side == 0 ? Warm : Tan,
             tunic = side == 0 ? new Color(0.60f, 0.16f, 0.16f) : new Color(0.18f, 0.28f, 0.60f),
             tunicFold = side == 0 ? new Color(0.46f, 0.10f, 0.12f) : new Color(0.12f, 0.20f, 0.46f),
             crest = side == 0 ? new Color(0.93f, 0.72f, 0.26f) : new Color(0.92f, 0.92f, 0.96f), crestHeight = 0.16f,
@@ -672,17 +722,20 @@ namespace Wakefire
             var ck = new Kit(t);
             var hc = f.hc; var hr = f.hr * 1.06f; float crown = f.crown + 0.01f;
             ck.On("Head");
-            ck.Paint(gold, 1).Turned(new Vector3(0, 0, hc.z), new[]
+            // (ribbed, or it is an egg: every other rib of it in the shade)
+            ck.Stain(p => Mathf.FloorToInt((Mathf.Atan2(p.x, p.z - hc.z) + Mathf.PI) / (Mathf.PI * 2f) * 16f + 0.5f) % 2 == 0 ? new Color(0.62f, 0.40f, 0.13f) : (Color?)null);
+            ck.Paint(new Color(0.84f, 0.62f, 0.22f), 0.7f).Turned(new Vector3(0, 0, hc.z), new[]
             {
-                (hr.x + 0.026f, hc.y + 0.02f), (hr.x + 0.034f, crown + 0.06f), (hr.x * 0.92f, crown + 0.17f), (hr.x * 0.5f, crown + 0.24f), (0f, crown + 0.26f),
-            }, 12, hr.z / hr.x);
-            ck.Paint(lapis).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.042f, hc.y + 0.03f), (hr.x + 0.046f, hc.y + 0.085f) }, 12, hr.z / hr.x);
+                (hr.x + 0.022f, hc.y + 0.066f), (hr.x + 0.030f, crown + 0.04f), (hr.x * 0.92f, crown + 0.115f), (hr.x * 0.5f, crown + 0.165f), (0f, crown + 0.18f),
+            }, 16, hr.z / hr.x);
+            ck.Stain(null);
+            ck.Paint(lapis).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.034f, hc.y + 0.070f), (hr.x + 0.037f, hc.y + 0.108f) }, 12, hr.z / hr.x);
             foreach (int s in new[] { -1, 1 })
                 ck.Paint(horn).Tube(new[]
                 {
-                    new Vector3(s * (hr.x + 0.02f), hc.y + 0.10f, hc.z + 0.03f), new Vector3(s * (hr.x + 0.10f), crown + 0.04f, hc.z + 0.05f),
-                    new Vector3(s * (hr.x + 0.02f), crown + 0.16f, hc.z + 0.06f),
-                }, new[] { 0.034f, 0.028f, 0.008f }, 6);
+                    new Vector3(s * (hr.x + 0.02f), hc.y + 0.11f, hc.z + 0.03f), new Vector3(s * (hr.x + 0.105f), crown + 0.02f, hc.z + 0.05f),
+                    new Vector3(s * (hr.x + 0.095f), crown + 0.10f, hc.z + 0.06f), new Vector3(s * (hr.x + 0.035f), crown + 0.17f, hc.z + 0.06f),
+                }, new[] { 0.032f, 0.030f, 0.023f, 0.007f }, 6);
             var worn = ck.Wear("Crown");
             m.props["crown"] = worn.transform;
             // ---- the mace: a shaft of dark wood, a head of gold with a blue ring
@@ -709,7 +762,7 @@ namespace Wakefire
         {
             var look = new Folk
             {
-                skin = Tan, hair = new Color(0.12f, 0.09f, 0.08f), tunic = new Color(0.86f, 0.84f, 0.76f), fold = new Color(0.64f, 0.62f, 0.56f),
+                who = "raindancer", skin = Tan, hair = new Color(0.12f, 0.09f, 0.08f), tunic = new Color(0.86f, 0.84f, 0.76f), fold = new Color(0.64f, 0.62f, 0.56f),
                 sash = new Color(0.14f, 0.28f, 0.60f), shoe = Tan, top = "bald", sleeves = false, hem = 0.05f, build = 0.96f,
             };
             var f = Clothe(m, look);
@@ -720,7 +773,7 @@ namespace Wakefire
             float hx = f.hr.x;
             // the fish's head over his own, from the brow up: its nose points at the sky
             ck.On("Head").Paint(scale).Stain(Scales).Turned(new Vector3(0, 0, f.hc.z - 0.01f),
-                new[] { (hx + 0.030f, f.hc.y + 0.02f), (hx + 0.038f, f.crown - 0.02f), (hx * 0.94f, f.crown + 0.09f), (hx * 0.56f, f.crown + 0.19f), (0.02f, f.crown + 0.25f) }, 12, f.hr.z / f.hr.x);
+                new[] { (hx + 0.022f, f.hc.y + 0.074f), (hx + 0.028f, f.crown - 0.01f), (hx * 0.94f, f.crown + 0.065f), (hx * 0.56f, f.crown + 0.13f), (0.02f, f.crown + 0.17f) }, 12, f.hr.z / f.hr.x);
             ck.Stain(null).Paint(eye);
             foreach (int s in new[] { -1, 1 })
                 ck.Egg(new Vector3(s * (hx + 0.020f), f.crown + 0.05f, f.hc.z + 0.01f), new Vector3(0.014f, 0.026f, 0.026f), 6, 4);
@@ -757,14 +810,14 @@ namespace Wakefire
         {
             var look = new Folk
             {
-                skin = Tan, hair = new Color(0.14f, 0.10f, 0.10f), tunic = new Color(0.88f, 0.60f, 0.16f), fold = new Color(0.66f, 0.42f, 0.12f),
+                who = "thurifer", skin = Tan, hair = new Color(0.14f, 0.10f, 0.10f), tunic = new Color(0.88f, 0.60f, 0.16f), fold = new Color(0.66f, 0.42f, 0.12f),
                 sash = new Color(0.52f, 0.10f, 0.10f), shoe = new Color(0.30f, 0.18f, 0.12f), top = "bald", sleeves = false, hem = 0.82f, build = 1.1f,
             };
             var f = Clothe(m, look);
             var ck = new Kit(f.t);
             ck.On("Head").Paint(new Color(0.26f, 0.22f, 0.22f)).Egg(f.hc + new Vector3(0, -f.hr.y * 0.44f, f.hr.z * 0.30f), new Vector3(f.hr.x * 0.98f, f.hr.y * 0.44f, f.hr.z * 0.84f), 10, 6);
             // a band of red at the brow, and the soot that has settled on his shoulders
-            ck.Paint(new Color(0.60f, 0.12f, 0.10f)).Turned(new Vector3(0, 0, f.hc.z), new[] { (f.hr.x + 0.012f, f.hc.y + 0.05f), (f.hr.x + 0.014f, f.hc.y + 0.085f) }, 12, f.hr.z / f.hr.x);
+            ck.Paint(new Color(0.60f, 0.12f, 0.10f)).Turned(new Vector3(0, 0, f.hc.z), new[] { (f.hr.x + 0.012f, f.hc.y + 0.078f), (f.hr.x + 0.014f, f.hc.y + 0.110f) }, 12, f.hr.z / f.hr.x);
             ck.On("spine_03").Paint(new Color(0.34f, 0.30f, 0.28f)).Turned(new Vector3(0, 0, f.trunk.z), new[] { (0.09f, f.neck.y - 0.015f), (f.chestX + 0.052f, f.neck.y - 0.06f), (f.chestX + 0.056f, f.neck.y - 0.10f) }, 14, f.deepChest);
             ck.Wear("Cloth");
         }
@@ -777,12 +830,12 @@ namespace Wakefire
             Color gold = new Color(0.96f, 0.76f, 0.28f), pallor = new Color(0.58f, 0.68f, 0.54f);
             var look = new Folk
             {
-                skin = pallor, hair = new Color(0.10f, 0.20f, 0.14f), tunic = new Color(0.09f, 0.31f, 0.27f), fold = new Color(0.05f, 0.20f, 0.19f),
+                who = "medusa", skin = pallor, hair = new Color(0.10f, 0.20f, 0.14f), tunic = new Color(0.09f, 0.31f, 0.27f), fold = new Color(0.05f, 0.20f, 0.19f),
                 sash = gold, shoe = new Color(0.20f, 0.14f, 0.10f), top = "bald", sleeves = false, gold = true, hem = 0.97f, build = 0.96f, headScale = 1.14f,
             };
             var f = Clothe(m, look);
             var t = f.t;
-            float k = look.headScale;
+            const float k = 1f, snake = 0.66f, thick = 0.70f;          // (her head grows with the pose, and the snakes on it with her head: so they are made shorter and thinner)
             // ---- gold: a broad collar, a band on each arm and each wrist
             var jk = new Kit(t);
             jk.On("spine_03").Paint(gold, 1).Turned(new Vector3(0, 0, f.trunk.z), new[] { (0.085f, f.neck.y - 0.02f), (0.15f, f.neck.y - 0.05f), (0.185f, f.neck.y - 0.085f) }, 14, f.deepChest);
@@ -839,27 +892,27 @@ namespace Wakefire
                 roots[i].rotation = World(ay[i], az[i]);
                 tips[i] = new GameObject("sn" + i + "b").transform;
                 tips[i].SetParent(roots[i], false);
-                tips[i].position = t.rig.TransformPoint(t.FromTailor(origin[i] + ay[i] * plan[i].len * 0.5f * k));
+                tips[i].position = t.rig.TransformPoint(t.FromTailor(origin[i] + ay[i] * plan[i].len * 0.5f * snake));
                 tips[i].rotation = roots[i].rotation;
                 bones.Add(roots[i]); bones.Add(tips[i]);
             }
             var sk = new Kit(m, t.rig, bones.ToArray());
             for (int i = 0; i < n; i++)
             {
-                float len = plan[i].len * k, half = len * 0.5f;
+                float len = plan[i].len * snake, half = len * 0.5f;
                 Color body = i % 2 == 0 ? new Color(0.22f, 0.58f, 0.22f) : new Color(0.10f, 0.36f, 0.24f), band = new Color(0.05f, 0.17f, 0.10f);
                 Color snout = i % 2 == 0 ? new Color(0.62f, 0.86f, 0.36f) : new Color(0.40f, 0.70f, 0.40f);
                 Vector3 o = t.FromTailor(origin[i]), x = t.FromTailor(ax[i]), y = t.FromTailor(ay[i]), z = t.FromTailor(az[i]);
                 sk.Frame(o, x, y, z);
                 sk.Stain(p => Mathf.FloorToInt(Vector3.Dot(p - o, y) / 0.045f + 20f) % 3 == 0 ? band : (Color?)null);
-                sk.On("sn" + i + "a").Paint(body).Tube(new[] { new Vector3(0, -0.03f, 0), new Vector3(0, half * 0.5f, 0), new Vector3(0, half + 0.01f, 0) }, new[] { 0.047f, 0.043f, 0.038f }, 6);
+                sk.On("sn" + i + "a").Paint(body).Tube(new[] { new Vector3(0, -0.03f, 0), new Vector3(0, half * 0.5f, 0), new Vector3(0, half + 0.01f, 0) }, new[] { 0.047f * thick, 0.043f * thick, 0.038f * thick }, 6);
                 // the far half turns up at the end, and has the head on it
                 var up1 = new Vector3(0, half + half * 0.5f, -half * 0.16f);
                 var up2 = new Vector3(0, half + half * 0.92f, -half * 0.5f);
-                sk.On("sn" + i + "b").Paint(body).Tube(new[] { new Vector3(0, half - 0.01f, 0), up1, up2 }, new[] { 0.038f, 0.034f, 0.030f }, 6);
+                sk.On("sn" + i + "b").Paint(body).Tube(new[] { new Vector3(0, half - 0.01f, 0), up1, up2 }, new[] { 0.038f * thick, 0.034f * thick, 0.030f * thick }, 6);
                 sk.Stain(null);
-                sk.Paint(snout).Egg(up2 + new Vector3(0, 0.024f, -0.016f), new Vector3(0.046f, 0.052f, 0.046f), 6, 4);
-                sk.Paint(new Color(1f, 0.25f, 0.10f), 0, 1.6f).Egg(up2 + new Vector3(0, 0.05f, -0.04f), Vector3.one * 0.016f, 4, 3);       // (a tongue, or an eye: at this distance, a warning)
+                sk.Paint(snout).Egg(up2 + new Vector3(0, 0.024f, -0.016f) * thick, new Vector3(0.046f, 0.052f, 0.046f) * thick, 6, 4);
+                sk.Paint(new Color(1f, 0.25f, 0.10f), 0, 1.6f).Egg(up2 + new Vector3(0, 0.05f, -0.04f) * thick, Vector3.one * 0.014f, 4, 3);       // (a tongue, or an eye: at this distance, a warning)
             }
             sk.Frame();
             sk.Wear("Hair");
@@ -908,6 +961,15 @@ namespace Wakefire
         /// <summary>A head falling forward in sleep.</summary>
         public static void Droop(ModelActor m, float amount)
         {
+            // (somebody with a face keeps it where it can be seen: his head goes over to one side, and not down on his chest)
+            if (m.face > 0)
+            {
+                float over = (m.face & 1) == 0 ? amount : -amount;
+                m.Bend("spine_03", 3f * amount);
+                m.Bend("neck_01", 3f * amount, 0, 5f * over);
+                m.Bend("Head", 5f * amount, 0, 9f * over);
+                return;
+            }
             m.Bend("spine_03", 7f * amount);
             m.Bend("neck_01", 14f * amount);
             m.Bend("Head", 24f * amount);

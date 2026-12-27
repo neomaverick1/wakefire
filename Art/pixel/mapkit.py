@@ -335,6 +335,9 @@ class MapBuilder:
                 o["bx0"], o["by0"], o["bx1"], o["by1"] = b
                 o["solid"] = True
             objs.append(o)
+        import refuse
+        objs, gone = refuse.swept(self.name, objs)      # (what only lies about is not there)
+        refuse.unpaint(RES, gone)
         surface = self.terrain.surface(SURF_CELL) if self.terrain is not None else surface_grid(self.ground)
         if self.ground_n is None:
             self.ground_n = normal_from_luma(self.ground.a)

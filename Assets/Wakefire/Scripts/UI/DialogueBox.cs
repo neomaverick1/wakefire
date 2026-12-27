@@ -115,7 +115,7 @@ namespace Wakefire
                     float speed = Controls.Held(Controls.Interact) || Controls.Held(Controls.Attack) || Controls.FingerDown ? 90f : 42f;
                     if (Advance()) shown = total;
                     int before = (int)shown;
-                    shown += Time.unscaledDeltaTime * speed;
+                    shown += Clock.Real * speed;
                     // honour holds: stop at a held character until its beat passes
                     int n = Mathf.Min((int)shown, total);
                     for (int i = before; i < n; i++)
@@ -146,7 +146,7 @@ namespace Wakefire
                     yield return null;
                     while (true)
                     {
-                        t += Time.unscaledDeltaTime;
+                        t += Clock.Real;
                         var mv = Controls.MoveVector;
                         if (Controls.Move.WasPerformedThisFrame() && Mathf.Abs(mv.x) + Mathf.Abs(mv.y) > 0.5f) { optSel = 1 - optSel; Sfx.Play("menu_move", 0.5f, 0); }
                         DrawOptions(page, total, t);
@@ -165,7 +165,7 @@ namespace Wakefire
                 }
                 while (true)
                 {
-                    t += Time.unscaledDeltaTime;
+                    t += Clock.Real;
                     Draw(page, total, ((int)(t * 2.5f)) % 2 == 0);
                     if (Advance() || (AutoAdvance > 0 && t > AutoAdvance)) break;
                     yield return null;
@@ -183,7 +183,7 @@ namespace Wakefire
             while (t < s)
             {
                 if (Controls.Down(Controls.Interact) || Controls.Down(Controls.Attack) || Controls.Tapped) yield break;
-                t += Time.unscaledDeltaTime;
+                t += Clock.Real;
                 yield return null;
             }
         }

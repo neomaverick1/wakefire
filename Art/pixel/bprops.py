@@ -1,6 +1,7 @@
 """What stands in the Generals' Barrow: two armies' worth of mud brick, red on one side and blue
 on the other, a sentry's bench, the cold lamps of the dead; and the few things only its dream
 has, which are made of moonlight and come away in the hand."""
+import things
 import math
 import numpy as np
 import town
@@ -116,14 +117,7 @@ def shield_rack(side, n=3):
 
 
 def drum(side):
-    """A war drum on its stand: hide over a clay bowl, a band of the camp's colour round it."""
-    m = Model()
-    m.part()
-    for a in (0.5, 2.6, 4.7):
-        m.limb([(math.cos(a) * 0.3, 0.3 + math.sin(a) * 0.2, 0), (math.cos(a) * 0.14, 0.3 + math.sin(a) * 0.1, 0.42)], [0.03, 0.03], M('cedar', 3.8), n=4)
-    m.part(); m.turned(0, 0.3, [(0.12, 0.34), (0.3, 0.46), (0.36, 0.7), (0.36, 0.78)], M('clay', 3.6, m_mottle(4, 0.3)), n=12, cap=M('wood', 4.4, m_mottle(5, 0.3)))
-    m.part(); m.turned(0, 0.3, [(0.368, 0.66), (0.368, 0.74)], M(side, 3.8), n=12)
-    return m
+    return things.drum(side)
 
 
 # ------------------------------------------------------------------ Nod

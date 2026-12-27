@@ -415,15 +415,15 @@ namespace Wakefire
             Story.Set("item_map_barrow");
             // (the pack stops the clock: these waits are by the wall clock)
             Pause.TestDo = "open";
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             Pause.TestDo = "page " + Pause.MapPage;
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             yield return t.Shot("b17-the-plan", 0.2f);
             Pause.TestDo = "page " + Pause.ItemPage;
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             yield return t.Shot("b18-the-pack", 0.2f);
             Pause.TestDo = "close";
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             yield return Stand("door", 208, 190, Facing.Down);
             Controls.Fake = Vector2.down;
             for (float w = 0; w < 4f && Game.I.CurrentMap == "barrow"; w += Time.deltaTime) yield return null;

@@ -70,14 +70,14 @@ namespace Wakefire
             yield return t.Shot("p6-sea-b", 0.7f);
             // the pause menu, with the sound switches
             Controls.FakePress = Controls.Pause;
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             t.Note("paused: " + Game.Paused);
             Settings.Toggle(true);
             yield return t.Shot("p7-pause", 0.3f);
             t.Note($"music off: volume {Music.Volume}");
             Settings.Toggle(true);
             Controls.FakePress = Controls.Pause;
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             t.Note("unpaused: " + !Game.Paused + $", music back to {Music.Volume}");
             int crests = 0, moths = 0;
             foreach (var pr in Object.FindObjectsByType<Prop>(FindObjectsSortMode.None)) if (pr.Kind == "crest") crests++;
@@ -96,7 +96,7 @@ namespace Wakefire
                         if (pr && pr.data.s.StartsWith(s) && pr.Kind == "look" && !string.IsNullOrEmpty(pr.data.text)) { n++; break; }
                 return n;
             }
-            string[] beach = { "reed_hut", "net_rack_0", "net_rack_1", "skiff_up", "shore_traps", "shore_oars", "fish_line", "shore_anchors", "shore_coil", "driftwood_0", "beacon", "sea_bench", "hives", "cove_jars" };
+            string[] beach = { "reed_hut", "net_rack_0", "net_rack_1", "skiff_up", "shore_oars", "fish_line", "beacon", "sea_bench", "hives" };
             Check($"the sea cliffs: a fishing beach as it was left, a beacon, a bench and bees ({Looks(beach)} of {beach.Length} things to look at)", Looks(beach) == beach.Length);
             p.pos = Map.ToWorld(410, 492); p.Face(Facing.Up);
             Frame(new Vector2(400, 452));
@@ -122,7 +122,7 @@ namespace Wakefire
             yield return Enter("terraces", "east");
             foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);
             Story.Abort();
-            string[] grove = { "harvest_ladder", "baskets_0", "baskets_1", "beating_poles", "press_cart", "oil_mill", "oil_press", "oil_jars", "incense_stand" };
+            string[] grove = { "harvest_ladder", "press_cart", "oil_mill", "oil_press", "oil_jars", "incense_stand" };
             Check($"the olive terraces: a harvest stopped in the middle, and the oil works ({Looks(grove)} of {grove.Length})", Looks(grove) == grove.Length);
             p.pos = Map.ToWorld(520, 530); p.Face(Facing.Up);
             Frame(new Vector2(500, 500));

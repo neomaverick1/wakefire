@@ -30,6 +30,10 @@ namespace Wakefire
         public int frames;                   // how many frames the game counts (0: as the sprite sheet has)
         public float fade = 0.09f;           // seconds to blend in from whatever came before
         public float step = 30f;             // poses a second; drawn animation moves in steps, not a blur
+        public bool stands, faces, still;    // both feet under him, his face up to us, and nothing else to do (Stance)
+        public bool up;                      // asleep with his face to us (whoever has one)
+        public bool lies;                    // on his back on the ground, or in a bed
+        public bool quiet, asleep;           // a way of standing that does not move (Ways); his eyes are shut (Faces)
         public bool once;                    // for a built creature: plays through once and holds (the game's clock does not loop it)
         public Action<ModelActor, float> pose;   // a gesture layered on by hand (a nodding head, a shrug)
 
@@ -56,6 +60,7 @@ namespace Wakefire
         public float scale = 1.45f;          // world units to a metre of model
         public float forward = 180f;         // which way the model faces as imported (these face backwards)
         public int span = 1;                 // squares of the stage along each side
+        public bool manner;                  // he stands his own way, with his own things (Cast.Manner)
         public readonly Dictionary<string, ClipMap> anims = new Dictionary<string, ClipMap>();
         public Action<ModelActor> dress;
         /// <summary>For a creature with no stock model: builds its skeleton and skin, and returns what will pose it.</summary>
@@ -113,6 +118,7 @@ namespace Wakefire
             if (d.build != null) { defs[sheet] = d; return; }
             if (!lib.Prefab(d.model)) return;
             foreach (var m in d.anims.Values) m.asset = lib.Clip(m.clip);
+            Upright(d);
             defs[sheet] = d;
         }
 
@@ -157,8 +163,9 @@ namespace Wakefire
             herd.Own("call", "Idle_Torch_Loop", fade: 0.1f);
             Add("herdsman", herd);
             foreach (var who in new[] { "baker", "potter", "oracle", "fisher", "priest", "sleeper_a", "sleeper_b", "sleeper_c" })
-                Add(who, Human(1.33f, Cast.Person(who)));
-            Add("captain_child", Human(0.98f, Cast.Person("captain_child")));
+                Add(who, Cast.Manner(Human(1.33f * Cast.Tall(who), Cast.Person(who)), who));
+            foreach (var who in Cast.Neighbours) Add(who, Cast.Manner(Human((Cast.Small.Contains(who) ? 0.98f : 1.33f) * Cast.Tall(who), Cast.Person(who)), who));
+            Add("captain_child", Cast.Manner(Human(0.98f, Cast.Person("captain_child")), "captain_child"));
             var god = Human(4.2f, Cast.Person("god"));
             god.span = 2;
             Add("god", god);
@@ -214,7 +221,7 @@ namespace Wakefire
         /// <summary>What every human in the game can do; each character adds or replaces as needed.</summary>
         static ModelDef Human(float scale, Action<ModelActor> dress)
         {
-            var d = new ModelDef { model = "UAL1", scale = scale, dress = dress };
+            var d = new ModelDef { model = "UAL1", scale = scale, dress = m => { Stance.Put(m); dress(m); } };
             d.Own("idle", "Idle_Loop");
             d.Own("talk", "Idle_Talking_Loop");
             d.Own("sleep", "Idle_Loop", speed: 0.5f).With(Gesture.Asleep());
@@ -235,6 +242,27 @@ namespace Wakefire
             d.Own("hurt", "Hit_Chest", loop: false, fade: 0.03f);
             d.Own("death", "Death01", loop: false, fade: 0.08f);
             return d;
+        }
+
+        /// <summary>What a man can do with his head down, or with his feet where they are: Stance leaves these alone.</summary>
+        static readonly HashSet<string> HeadDown = new HashSet<string> { "sleep", "lean", "lie", "sleepwalk", "knead", "cower", "hurt", "death", "roll", "climb", "stairs", "duck", "nod", "doze", "wake",
+                                                                         "yawn", "idle_nod", "scrub", "rail" }, FeetBusy = new HashSet<string> { "climb", "stairs" };
+
+        /// <summary>What is done with his eyes shut.</summary>
+        static readonly HashSet<string> Sleeping = new HashSet<string> { "sleep", "lean", "lie", "sleepwalk", "knead", "nod", "doze", "idle_nod", "stamp", "mallet", "hang", "carry", "sound", "handon", "armlock", "stitch", "onefoot", "pour" };
+
+        /// <summary>Said once the whole list of a figure is written: which of its clips are standing, and which are looking up.</summary>
+        static void Upright(ModelDef d)
+        {
+            foreach (var a in d.anims)
+            {
+                a.Value.stands = a.Value.clip != null && a.Value.clip.StartsWith("Idle_") && !a.Value.clip.Contains("Shield") && !FeetBusy.Contains(a.Key);
+                a.Value.faces = a.Value.up || !HeadDown.Contains(a.Key);
+                a.Value.lies = a.Key == "lie";
+                a.Value.still = a.Value.stands && a.Value.faces && a.Value.own && (a.Value.pose == null || a.Value.quiet) && !a.Value.clip.Contains("Talk");
+                a.Value.asleep = Sleeping.Contains(a.Key);
+                if (a.Value.still && a.Value.step == 30f) a.Value.step = 2.5f;       // (he breathes in, he breathes out; drawn thirty times a second it is a shimmer)
+            }
         }
 
         static ModelDef Azar(float scale)

@@ -98,7 +98,7 @@ namespace Wakefire
         }
 
         /// <summary>Two bones and what is at the end of them, brought to a place; the joint between them goes the way it is told.</summary>
-        static void Reach(Transform a, Transform b, Transform c, Vector3 to, Vector3 joint, float k)
+        public static void Reach(Transform a, Transform b, Transform c, Vector3 to, Vector3 joint, float k)
         {
             if (!a || !b || !c || k <= 0.001f) return;
             to = Vector3.Lerp(c.position, to, k);

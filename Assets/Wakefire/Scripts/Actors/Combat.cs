@@ -63,7 +63,7 @@ namespace Wakefire
         public static void Do(float seconds)
         {
             if (!Game.I) return;
-            until = Mathf.Max(until, Time.unscaledTime + seconds);
+            until = Mathf.Max(until, Clock.Now + seconds);
             if (host == null)
             {
                 host = Game.I;
@@ -74,7 +74,7 @@ namespace Wakefire
 
         static IEnumerator Release()
         {
-            while (Time.unscaledTime < until) yield return null;
+            while (Clock.Now < until) yield return null;
             if (!Game.Paused) Time.timeScale = 1f;
         }
     }

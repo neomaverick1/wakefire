@@ -19,19 +19,19 @@ namespace Wakefire
             p.health.invulnerable = 0;
             p.Hurt(new HitInfo { damage = 99, from = p.pos + Vector2.up, knockback = 2 });
             for (float w = 0; w < 6f && !MenuUp; w += Time.unscaledDeltaTime) yield return null;
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return AutoTest.Real(0.5f);
         }
 
         static IEnumerator Pick(int line, float wait = 1.4f)
         {
             PanelMenu.FakePick = line;
-            yield return new WaitForSecondsRealtime(wait);
+            yield return AutoTest.Real(wait);
         }
 
         static IEnumerator Do(string what, float wait = 0.4f)
         {
             Pause.TestDo = what;
-            yield return new WaitForSecondsRealtime(wait);
+            yield return AutoTest.Real(wait);
         }
 
         static IEnumerator Run(AutoTest t)
@@ -78,7 +78,7 @@ namespace Wakefire
             p.coins = 40;
             Story.Set("test_flag_saved");
             Controls.FakePress = Controls.Pause;
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             Check("2. the pause screen opens", Game.Paused && Pause.Open);
             yield return t.Shot("d2-pause-items");
             yield return Do("page 0");
@@ -99,7 +99,7 @@ namespace Wakefire
             p.coins = 3;
             Story.Set("test_flag_after");
             g.Go("ashkel", "south");
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return AutoTest.Real(1.2f);
             Check("3. walked into the next place (the journey in play saves itself, the copy stays)", g.CurrentMap == "ashkel" && Save.Read(0).map == "ashkel" && Save.Read(1).map == "lowtown");
             yield return t.Shot("d3-place-name-and-saved", 0.5f);
             p.pos += new Vector2(0, 3);
@@ -113,7 +113,7 @@ namespace Wakefire
             // 4. Load from the pause screen
             p.coins = 5;
             Controls.FakePress = Controls.Pause;
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             yield return Do("load 0", 1.6f);
             Check($"4. Load from the pause screen: {g.CurrentMap}, {p.coins} coins, journey {Save.Slot + 1}, paused={Game.Paused}",
                 !Game.Paused && g.CurrentMap == "ashkel" && p.coins == 3 && Save.Slot == 0 && !Game.Busy && Time.timeScale == 1f);
@@ -126,17 +126,17 @@ namespace Wakefire
             Check("5. title offers: " + lines, lines.Contains("1 The Temple Gate") && lines.Contains("2 The Lower Town") && lines.Contains("3 Begin a new journey") && lines.Contains("Rub one out"));
             yield return t.Shot("d6-title");
             Title.TestPick = "erase 1";
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             Check("5. journey 1 rubbed out, journey 2 untouched", Title.I != null && !Save.Has(0) && Save.Has(1));
             yield return t.Shot("d7-title-one-gone");
             Title.TestPick = "2";
-            yield return new WaitForSecondsRealtime(1.8f);
+            yield return AutoTest.Real(1.8f);
             Check($"5. journey 2 from the title: {g.CurrentMap}, {p.coins} coins, the dark lifted ({Fade.Amount:0.00})", Title.I == null && g.CurrentMap == "lowtown" && p.coins == 40 && p.state == Player.State.Free && Save.Slot == 1 && Fade.Amount <= 0.01f);
             Controls.FakePress = Controls.Pause;
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             yield return Do("title", 0.8f);
             Title.TestPick = "3";
-            yield return new WaitForSecondsRealtime(1.8f);
+            yield return AutoTest.Real(1.8f);
             Check($"5. a new journey in the third: {g.CurrentMap}, {p.coins} coins, journey {Save.Slot + 1}", Title.I == null && g.CurrentMap == "ashkel" && p.coins == 0 && Save.Slot == 2 && Save.Has(1));
             Story.Abort();
             Save.ClearAll();

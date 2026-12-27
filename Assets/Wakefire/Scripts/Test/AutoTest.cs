@@ -36,6 +36,9 @@ namespace Wakefire
         /// when a picture is taken: the same walk, many times as fast, and never a stumble that is the machine's and not the game's.</summary>
         public static bool Fast { get; private set; }
         static int shows;
+        /// <summary>So long by the clock on the wall, whether the game stands still meanwhile or not; and on a clock of its own, so many steps of that.</summary>
+        public static object Real(float seconds) => Fast ? (object)Steps(Mathf.CeilToInt(seconds * 30f)) : new WaitForSecondsRealtime(seconds);
+        static IEnumerator Steps(int n) { for (int i = 0; i < n; i++) yield return null; }
         static void Draw(bool on)
         {
             if (!Fast) return;
@@ -75,7 +78,7 @@ namespace Wakefire
             Directory.CreateDirectory(dir);
             Fallen.AutoPick = true;             // nobody here to choose where to wake
             if (Boot.Flag("-wfFilm")) StartCoroutine(Film());
-            else if (Boot.Flag("-wfFast")) { Fast = true; Time.captureFramerate = 30; UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1000; }
+            else if (Boot.Flag("-wfFast")) { Fast = Clock.Own = true; Time.captureFramerate = 30; UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1000; }
             Application.logMessageReceived += (msg, trace, type) =>
             {
                 if (type != LogType.Log) log.Add($"{type}: {msg}\n{trace}");
@@ -117,7 +120,7 @@ namespace Wakefire
 
         public IEnumerator Shot(string name, float wait = 0)
         {
-            if (wait > 0) yield return Fast ? (object)new WaitForSeconds(wait) : new WaitForSecondsRealtime(wait);
+            if (wait > 0) yield return Real(wait);
             Draw(true);
             if (Fast) for (int i = 0; i < 3; i++) yield return null;
             yield return new WaitForEndOfFrame();

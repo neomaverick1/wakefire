@@ -28,15 +28,15 @@ namespace Wakefire
         static void Hill()
         {
             foreach (var who in new[] { "namtar", "gran", "belu", "poet", "herald", "servant", "robber", "robber_b" })
-                Add(who, Dead(1.33f, Cast.Person(who)));
+                Add(who, Cast.Manner(Dead(1.33f * Cast.Tall(who), Cast.Person(who)), who));
             // townsfolk of other centuries, standing in the queue
-            Add("dead_baker", Dead(1.33f, Cast.Person("baker")));
-            Add("dead_fisher", Dead(1.33f, Cast.Person("fisher")));
-            Add("dead_potter", Dead(1.33f, Cast.Person("potter")));
-            Add("dead_sleeper", Dead(1.33f, Cast.Person("sleeper_b")));
+            Add("dead_baker", Cast.Manner(Dead(1.33f * Cast.Tall("baker"), Cast.Person("baker")), "baker"));
+            Add("dead_fisher", Cast.Manner(Dead(1.33f * Cast.Tall("fisher"), Cast.Person("fisher")), "fisher"));
+            Add("dead_potter", Cast.Manner(Dead(1.33f * Cast.Tall("potter"), Cast.Person("potter")), "potter"));
+            Add("dead_sleeper", Cast.Manner(Dead(1.33f * Cast.Tall("sleeper_b"), Cast.Person("sleeper_b")), "sleeper_b"));
             // the dead at home, in the houses of the road and the hill
             foreach (var who in new[] { "t_sweeper", "t_shepherd", "t_proud", "t_wife", "t_husband", "t_rich", "t_knocker", "t_scribe", "t_listener", "t_watchman" })
-                Add(who, Dead(1.33f, Cast.Person(who)));
+                Add(who, Cast.Manner(Dead(1.33f * Cast.Tall(who), Cast.Person(who)), who));
             Add("general_a", Dead(1.40f, Cast.General(0)));
             Add("general_b", Dead(1.40f, Cast.General(1)));
 

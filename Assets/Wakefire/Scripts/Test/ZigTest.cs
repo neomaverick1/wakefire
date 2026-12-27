@@ -132,12 +132,12 @@ namespace Wakefire
             Check($"with that chest opened and nothing shut next door, a plain note ({Fork.Last})", Fork.Last == 0);
             yield return new WaitForSeconds(1.0f);
             Pause.TestDo = "open";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             Pause.TestDo = "page " + Pause.MapPage;
-            yield return new WaitForSecondsRealtime(0.2f);
+            yield return AutoTest.Real(0.2f);
             yield return t.Shot("z00-fork-plan", 0.2f);
             Pause.TestDo = "close";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             // it is the ziggurat's: outside, it is not in the pack at all
             Game.I.EnterMap("temple_yard", "door");
             Fade.Set(0);
@@ -408,12 +408,12 @@ namespace Wakefire
             Check($"from the summit the stair comes down to the high halls ({Game.I.CurrentMap}, {Rooms.I?.current?.id})", Game.I.CurrentMap == "zig_hi" && Rooms.I && Rooms.I.current.id == "door");
             // the plan of the place knows all three floors
             Pause.TestDo = "open";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             Pause.TestDo = "page " + Pause.MapPage;
-            yield return new WaitForSecondsRealtime(0.2f);
+            yield return AutoTest.Real(0.2f);
             yield return t.Shot("z12-plan", 0.2f);
             Pause.TestDo = "close";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             // a journey from before the Herdsman: it already carries the shield, so nobody is keeping it
             Save.ClearAll(); Save.Use(0);
             Story.ResetAll();

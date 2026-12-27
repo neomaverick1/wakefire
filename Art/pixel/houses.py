@@ -2,6 +2,7 @@
 returns a Building: the forge Model (origin the middle of its front foot, body running north and
 up, in tiles) and what the map needs to know about it: where its walls stand, which parts of
 its roof can be walked, where its doors, stairs and ladders are."""
+import things
 import math
 import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
@@ -266,12 +267,7 @@ def dome(m, mat, cx, cy, r, z0, rise=None, n=16, cap=None, squash=1.0):
 
 
 def sacks(m, mt, x, y, z=0.0, n=3, seed=0):
-    r = rnd(seed)
-    m.part()
-    for k in range(n):
-        m.blob(x + k * 0.34 + r.uniform(-0.04, 0.04), y + r.uniform(-0.05, 0.05), z + 0.16, 0.2, 0.15, 0.17, mt.sack, n=7, rings=4, seed=seed + k)
-    if n > 2:
-        m.blob(x + 0.34, y + 0.02, z + 0.42, 0.2, 0.15, 0.15, mt.sack, n=7, rings=4, seed=seed + 9)
+    for k in range(n): things.sack(m, x + k * 0.40, y + 0.03 * (k % 2), z, r=0.20, h=0.28, seed=seed + k)
 
 
 def rack(m, mt, x0, x1, y, z, h=0.8, cloths=('red', 'cream', 'blue'), seed=0):
@@ -1001,13 +997,7 @@ def butt(seed=0):
 
 def tortoise(seed=0):
     """A tortoise. It was not asleep before, it is not asleep now, and nobody has ever been able to tell."""
-    m = Model()
-    m.part(); m.blob(0, 0.22, 0.12, 0.2, 0.16, 0.12, M('olive', 3.2, m_ashlar(4, 3)), n=9, rings=4)
-    m.part()
-    for (lx, ly) in ((-0.14, 0.12), (0.14, 0.12), (-0.14, 0.32), (0.14, 0.32)):
-        m.blob(lx, ly, 0.04, 0.05, 0.05, 0.04, M('olive', 2.4), n=5, rings=3)
-    m.part(); m.blob(0.22, 0.2, 0.1, 0.06, 0.05, 0.05, M('olive', 2.8), n=6, rings=3)
-    return m
+    return things.tortoise(seed)
 
 
 def rules_stone():

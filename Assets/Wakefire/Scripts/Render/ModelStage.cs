@@ -102,6 +102,11 @@ namespace Wakefire
             return new Vector3((c + span * 0.5f) * CellU - Cols * CellU * 0.5f, r * CellU + span * FeetPx / PixelView.PPU - Rows * CellU * 0.5f, 0);
         }
 
+        /// <summary>The same place as a pixel of the sheet, from its lower left corner.</summary>
+        public static Vector2Int PixelOf(int square, int span) => new Vector2Int(square % Cols * Cell + span * Cell / 2, square / Cols * Cell + span * FeetPx);
+        /// <summary>How far away the floor line of the stage is (what the depth in the sheet is counted from).</summary>
+        public static float Floor => Home.z;
+
         /// <summary>The square as a rectangle of the sheet (uv origin, uv size).</summary>
         public Vector4 Rect(int square, int span)
         {

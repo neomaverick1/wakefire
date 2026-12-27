@@ -271,9 +271,9 @@ def build():
         m.model(key, wet, x, QUAY + 26, box=None, shadow=False, data={"need": "!" + SEA})
         m.model(key, wet, x, QUAY + 26, box=None, shadow=False, layer=1, data={"need": SEA})
         m.model(key + "_dry", dry, x, QUAY + 26 + D, box=None, layer=2, data={"need": SEA, "kind": "hang"})
-    kit.say(m, "lt_nets", town.sacks(44), 452, QUAY - 26, (-10, -8, 10, 0),
+    kit.say(m, "lt_nets", hin.net_heap(1), 452, QUAY - 26, (-10, -8, 10, 0),
             "Nets, folded for a morning that hasn't come yet.^The road ends here. So does the land.", need="!" + SEA)
-    kit.say(m, "lt_nets", town.sacks(44), 452, QUAY - 26, (-10, -8, 10, 0),
+    kit.say(m, "lt_nets", hin.net_heap(1), 452, QUAY - 26, (-10, -8, 10, 0),
             "Nets, folded for a morning that hasn't come yet.^The road ends here. So does the land.~~"
             "The road ends here.^The land, it turns out, does not. It goes down three times your own height and then on and out, and there is a light coming along it from the west.", need=SEA)
     # the fish stairs: two steps of them show over the water

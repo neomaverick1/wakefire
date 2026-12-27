@@ -106,7 +106,6 @@ def build():
     m.set_into_ground(wild.crag(15.0, 1.85, 27), 0, 414, seed=27)
     m.set_into_ground(wild.crag(238 / 16.0, 1.85, 28), 282, 414, seed=28)
     m.set_into_ground(town.steps(38 / 16.0, n=5, rise=1.0, run=1.1), 242, 414)
-    m.set_into_ground(shore.rollers(3, 1.4), 530, 524)          # the logs the boats go down the beach on
     # (a hole at the foot of the low cliff: the way the tide gets under the town, and so can a man on his knees)
     m.solid(0, 380, 112, 414); m.solid(128, 380, 240, 414); m.solid(112, 380, 128, 404); m.solid(282, 380, 520, 414)
     m.model("cave_mouth", hkit.cave_mouth(3), 120, 415, box=None, shadow=False, lights=False)

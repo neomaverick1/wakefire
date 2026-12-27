@@ -29,6 +29,10 @@ namespace Wakefire
         public Vector4 Cell => square >= 0 ? ModelStage.I.Rect(square, def.span) : Vector4.zero;
         /// <summary>The clip stretch showing now.</summary>
         public ClipMap Current => maps[cur];
+        public int face;                    // whose face is drawn on his head (Faces: a row of the sheet counted from one; nought: none)
+        public float seed;                  // (so that no two of them blink together)
+        public Vector3 crown = Vector3.up;  // which way the top of his head is, from the bone of it
+        public Vector2 steady = new Vector2(0.5f, 0.5f);      // the pixel his face is on, from his feet (Stance)
         public float height;                // lifted off the ground (a jump, a hop), world units
         public string anim;
         public float norm;                  // how far through the sprite frames the actor is, 0..1
@@ -62,6 +66,9 @@ namespace Wakefire
         float blend = 1f;
         int square = -1;
         MaterialPropertyBlock mpb;
+        float faceDeep;
+        public float habit, toss;           // what he does with the thing in his hand while he stands about: how far it swings, how high it is in the air (Cast.Stand)
+        public float faceHalf;              // half the width of his head, in the world: from the side his face is on the near cheek, and not in the middle of him
         bool dirty = true;
         float lastYaw = 999f;
         Vector2 lastLean;
@@ -69,6 +76,7 @@ namespace Wakefire
         IPoser poser;
         int worldLayer = -1;
         static readonly int FireId = Shader.PropertyToID("_Fire"), FireColorId = Shader.PropertyToID("_FireColor");
+        static int born;
         static readonly int ModelId = Shader.PropertyToID("_Model"), CellId = Shader.PropertyToID("_Cell");
 
         public static ModelActor Attach(SpriteAnim a, ModelDef def)
@@ -83,6 +91,7 @@ namespace Wakefire
             m.sr.sprite = ModelStage.Blank(def.span);
             m.sr.flipX = false;
             m.mpb = new MaterialPropertyBlock();
+            m.seed = born++ % 97 * 0.713f;
 
             var anchorGo = new GameObject("Model " + a.transform.parent?.name);
             anchorGo.transform.SetParent(stage.transform, false);
@@ -205,6 +214,15 @@ namespace Wakefire
             dirty = true;
         }
 
+        /// <summary>How much of what he shows now is a clip of that kind (0..1): for whatever is laid over a whole kind of them.</summary>
+        public float Share(Func<ClipMap, bool> kind)
+        {
+            float w = has[1 - cur] ? Mathf.Round(blend * 4f) / 4f : 1f, k = 0;
+            if (has[cur] && maps[cur] != null && kind(maps[cur])) k += w;
+            if (has[1 - cur] && maps[1 - cur] != null && kind(maps[1 - cur])) k += 1f - w;
+            return k;
+        }
+
         /// <summary>Stone does not move: the pose it had stays exactly as it was until this is let go.</summary>
         public bool frozen;
 
@@ -256,6 +274,7 @@ namespace Wakefire
             Stand(y, l);
             m.pose?.Invoke(this, n);
             Posed?.Invoke(this, dt);
+            Stance.Steady(this);
             dirty = false;
         }
 
@@ -314,6 +333,12 @@ namespace Wakefire
             sr.GetPropertyBlock(mpb);
             mpb.SetFloat(ModelId, 1f);
             mpb.SetVector(CellId, cell);
+            if (face > 0)
+            {
+                var look = square >= 0 ? Faces.Now(this, ModelStage.PixelOf(square, def.span) + new Vector2Int(Mathf.FloorToInt(steady.x), Mathf.FloorToInt(steady.y) + Mathf.RoundToInt(height * PixelView.PPU)), out faceDeep) : Vector4.zero;
+                mpb.SetVector(Faces.FaceId, look);
+                mpb.SetFloat(Faces.DeepId, faceDeep);
+            }
             sr.SetPropertyBlock(mpb);
 
             // the round blob under the actor becomes a real shadow of the figure

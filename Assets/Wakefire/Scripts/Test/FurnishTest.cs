@@ -37,13 +37,13 @@ namespace Wakefire
             return n;
         }
 
-        static readonly string[] New = { "dr_", "scarecrow", "field_lunch", "named_boulder", "boundary_stone", "gull_post", "moon_dial", "open_grave", "bare_plinth",
+        static readonly string[] New = { "dr_", "scarecrow", "named_boulder", "boundary_stone", "gull_post", "moon_dial", "open_grave", "bare_plinth",
                                          "grave_bench", "draped_statue", "wreath", "god_sandals", "god_cup" };
         // the maps, and how many things of ours there are to look at on each
         static readonly Dictionary<string, int> Maps = new Dictionary<string, int>
         {
-            { "tomb_1", 9 }, { "tomb_2", 7 }, { "tomb_hi", 8 }, { "zig_1", 7 }, { "zig_2", 3 }, { "zig_hi", 3 }, { "zig_3", 2 }, { "crypt", 5 }, { "barrow", 8 },
-            { "terraces", 3 }, { "cliffs", 2 }, { "temple_yard", 5 }, { "necro_road", 3 }, { "necropolis", 2 },
+            { "tomb_1", 9 }, { "tomb_2", 6 }, { "tomb_hi", 7 }, { "zig_1", 5 }, { "zig_2", 2 }, { "zig_hi", 3 }, { "zig_3", 2 }, { "crypt", 5 }, { "barrow", 4 },
+            { "terraces", 2 }, { "cliffs", 2 }, { "temple_yard", 5 }, { "necro_road", 3 }, { "necropolis", 2 },
         };
 
         static int bad;

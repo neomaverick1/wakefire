@@ -134,7 +134,7 @@ namespace Wakefire
         void Update()
         {
             if (Aside && !(Story.I && Story.I.Running)) Aside = false;
-            if (group) group.alpha = Mathf.MoveTowards(group.alpha, Aside ? 0f : 1f, Time.unscaledDeltaTime * 2.5f);
+            if (group) group.alpha = Mathf.MoveTowards(group.alpha, Aside ? 0f : 1f, Clock.Real * 2.5f);
             var p = Player.I;
             if (!p) return;
             var h = p.health;
@@ -181,7 +181,7 @@ namespace Wakefire
             if (pulse > 0)
             {
                 // something has just gone into the box, or come out of it
-                pulse = Mathf.Max(0, pulse - Time.unscaledDeltaTime * 2.6f);
+                pulse = Mathf.Max(0, pulse - Clock.Real * 2.6f);
                 item.rectTransform.localScale = Vector3.one * (1f + 0.7f * pulse * pulse);
             }
             var act = p.state == Player.State.Free || p.state == Player.State.Guard ? p.Action : Player.Act.None;

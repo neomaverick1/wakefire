@@ -225,10 +225,10 @@ namespace Wakefire
             Fade.Backdrop("title_bg");
             foreach (var l in lines)
             {
-                for (float t = 0; t < 0.25f; t += Time.unscaledDeltaTime) yield return null;
+                for (float t = 0; t < 0.25f; t += Clock.Real) yield return null;
                 Fade.Set(0.8f, l, true);
                 float hold = 1.2f + l.Length * 0.045f;
-                for (float t = 0; t < hold; t += Time.unscaledDeltaTime)
+                for (float t = 0; t < hold; t += Clock.Real)
                 {
                     if (t > 0.4f && (Controls.Down(Controls.Interact) || Controls.Down(Controls.Attack) || Controls.Tapped)) break;
                     yield return null;

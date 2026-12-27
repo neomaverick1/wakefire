@@ -98,7 +98,9 @@ Shader "Wakefire/Model"
                     float hi = max(col.r, col.g);
                     col = lerp(col, hi * float3(1.0, 0.80, 0.40), 0.50 * smoothstep(0.62, 0.74, hi));
                 }
-                return half4(col, 0.5 + 0.5 * saturate(i.depth));
+                // how far away it is; and in the last bit of that, whether it burns (WFSprite asks)
+                float far = floor((0.5 + 0.5 * saturate(i.depth)) * 127.0 + 0.5) * 2.0;
+                return half4(col, (far + (glow > 0.3 ? 1.0 : 0.0)) / 255.0);
             }
             ENDHLSL
         }

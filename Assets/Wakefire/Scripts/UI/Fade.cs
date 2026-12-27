@@ -108,13 +108,13 @@ namespace Wakefire
 
         public static IEnumerator Out(float seconds, string text = null)
         {
-            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime) { Set(t / seconds); yield return null; }
+            for (float t = 0; t < seconds; t += Clock.Real) { Set(t / seconds); yield return null; }
             Set(1, text);
         }
 
         public static IEnumerator In(float seconds)
         {
-            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime) { Set(1 - t / seconds); yield return null; }
+            for (float t = 0; t < seconds; t += Clock.Real) { Set(1 - t / seconds); yield return null; }
             Set(0);
         }
     }

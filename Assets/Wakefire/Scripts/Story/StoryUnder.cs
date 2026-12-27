@@ -49,7 +49,7 @@ namespace Wakefire
             p.Face(Facing.Down);
             int took = Mathf.Min(p.coins, 6 + 2 * Mathf.Min(n, 4));
             if (took > 0) { p.coins -= took; SetCount("under_hoard", Count("under_hoard") + took); }
-            for (float t = 0; t < 0.55f; t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0; t < 0.55f; t += Clock.Real) yield return null;
             Sfx.Play("under_out", 0.9f, 0.04f);
             yield return Fade.In(0.3f);
             p.SetState(Player.State.Free, "idle");

@@ -219,6 +219,7 @@ namespace Wakefire
         }
 
         // ---------------------------------------------------------------------------- from room to room
+        Vector2 stood;
         void Update()
         {
             if (Game.Paused) return;
@@ -230,8 +231,10 @@ namespace Wakefire
             if (!(Story.I && Story.I.Running)) v.ambient = Color.Lerp(v.ambient, want, 1f - Mathf.Exp(-5f * Time.deltaTime));
             if (Sliding || Game.Busy) return;
             if (p.state == Player.State.Dead) return;
-            if (current.rect.Contains(p.pos)) return;
+            if (current.rect.Contains(p.pos)) { stood = p.pos; return; }
             var to = At(p.pos);
+            // (outside every room there is nothing at all, and nobody can be there: he is where he last stood in one)
+            if (to == null && p.state == Player.State.Free && current.rect.Contains(stood)) { p.pos = stood; p.lastSafe = stood; }
             if (to == null || to == current) return;
             StartCoroutine(Slide(to));
         }

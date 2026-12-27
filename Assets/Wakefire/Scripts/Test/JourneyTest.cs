@@ -27,7 +27,7 @@ namespace Wakefire
             InputSystem.QueueStateEvent(ts, new TouchState { touchId = id, phase = UnityEngine.InputSystem.TouchPhase.Began, position = at });
             yield return null; yield return null;
             InputSystem.QueueStateEvent(ts, new TouchState { touchId = id, phase = UnityEngine.InputSystem.TouchPhase.Ended, position = at });
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
         }
         static bool In(string map, string spawn) => Game.I.CurrentMap == map && Game.I.CurrentSpawn == spawn;
 
@@ -62,7 +62,7 @@ namespace Wakefire
             // ================================================================== the title offers it
             Title.Show();
             Fade.Set(0);
-            yield return new WaitForSecondsRealtime(0.9f);
+            yield return AutoTest.Real(0.9f);
             var lines = Title.I ? string.Join(" | ", Title.I.Lines) : "";
             Check("the title offers it: " + lines, lines.Contains(Title.ReadyLine) && lines.Contains("Rub one out") && lines.Contains("2 Begin a new journey"));
             yield return t.Shot("j0-title");
@@ -88,7 +88,7 @@ namespace Wakefire
             DialogueBox.AutoAdvance = 0.45f;
             yield return Tap(Title.I.ScreenOf("2"), 24);
             InputSystem.RemoveDevice(ts);
-            yield return new WaitForSecondsRealtime(1.0f);
+            yield return AutoTest.Real(1.0f);
             var kept = Save.Read(1);
             Check($"it is in the second journey ({(kept != null ? Save.Chapter(kept) + "; " + Save.Describe(kept) : "nothing")}), and the first is as it was ({PlayerPrefs.GetString("wakefire_file_1", "") == mine})",
                 kept != null && Save.Chapter(kept).StartsWith("Chapter Three") && Save.Slot == 1 && PlayerPrefs.GetString("wakefire_file_1", "") == mine);
@@ -96,7 +96,7 @@ namespace Wakefire
             bool began = false;
             for (int i = 0; i < 18; i++)
             {
-                yield return new WaitForSecondsRealtime(i == 0 ? 1.6f : 3.2f);
+                yield return AutoTest.Real(i == 0 ? 1.6f : 3.2f);
                 began |= Story.I.Running;
                 if (i < 12) yield return t.Shot("j1-opening-" + i);
                 if (began && !Story.I.Running && !Game.Busy) break;

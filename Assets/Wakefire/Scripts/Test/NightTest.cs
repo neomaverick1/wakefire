@@ -36,12 +36,12 @@ namespace Wakefire
         static IEnumerator Pack(AutoTest t, string shot, int page)
         {
             Pause.TestDo = "open";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             Pause.TestDo = "page " + page;
-            yield return new WaitForSecondsRealtime(0.2f);
+            yield return AutoTest.Real(0.2f);
             yield return t.Shot(shot, 0.2f);
             Pause.TestDo = "close";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
         }
 
         static IEnumerator Press(UnityEngine.InputSystem.InputAction a, float wait = 0.3f)

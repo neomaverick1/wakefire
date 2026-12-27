@@ -116,7 +116,7 @@ namespace Wakefire
 
         void LateUpdate()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = Clock.Real;
             int W = PixelView.I.width;
             var sa = PixelView.I.safe;
             bool quiet = Title.I || Game.Paused || (Story.I && Story.I.Running) || !Player.I;

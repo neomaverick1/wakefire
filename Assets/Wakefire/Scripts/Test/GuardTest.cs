@@ -128,6 +128,36 @@ namespace Wakefire
             Controls.FakeHold = null;
             yield return new WaitForSeconds(0.3f);
             Check("letting go lowers it", !p.Guarding && p.state == Player.State.Free);
+            // a heavy blow pushes him half a tile, and it is the same half tile on every machine (it used to pile up with every picture drawn: three tiles at sixty a second)
+            string pushed = ""; bool even = true;
+            foreach (int rate in new[] { 20, 30, 60, 120 })
+            {
+                Time.captureFramerate = rate;
+                p.Face(Facing.Right);
+                Controls.FakeHold = Controls.Interact; Controls.FakePress = Controls.Interact;
+                yield return new WaitForSeconds(0.5f);
+                var stood = p.pos;
+                p.Hurt(new HitInfo { damage = 1, from = p.pos + Vector2.right, knockback = 9, kind = HitKind.Slash });
+                yield return new WaitForSeconds(1.0f);
+                float gave = (p.pos - stood).magnitude;
+                pushed += $" {gave:0.00} at {rate}"; even &= gave > 0.35f && gave < 0.65f;
+                Controls.FakeHold = null;
+                yield return new WaitForSeconds(0.5f);
+            }
+            // and what is left of a blow when the shield comes down does not shove him the next time it goes up
+            Controls.FakeHold = Controls.Interact; Controls.FakePress = Controls.Interact;
+            yield return new WaitForSeconds(0.5f);
+            p.Hurt(new HitInfo { damage = 1, from = p.pos + Vector2.right, knockback = 9, kind = HitKind.Slash });
+            Controls.FakeHold = null;
+            yield return new WaitForSeconds(0.8f);
+            var again = p.pos;
+            Controls.FakeHold = Controls.Interact; Controls.FakePress = Controls.Interact;
+            yield return new WaitForSeconds(0.5f);
+            float late = (p.pos - again).magnitude;
+            Controls.FakeHold = null;
+            Time.captureFramerate = AutoTest.Fast ? 30 : 0;
+            yield return new WaitForSeconds(0.3f);
+            Check($"a heavy blow on the shield pushes him the same half tile at any number of pictures a second ({pushed.Trim()}), and only once ({late:0.00} the next time it goes up)", even && late < 0.05f);
             // down, it does nothing: the same fire burns
             var ball2 = Projectile.Fireball(p.pos + Vector2.right * 4f, Vector2.left * 5f, null);
             int before = p.health.hp;

@@ -15,6 +15,8 @@ Shader "Wakefire/Sprite"
         _DreamKeep ("Keep own colours in the dream", Float) = 0
         _Model ("Drawn from the model stage", Float) = 0
         _Cell ("Square of the model stage (uv origin, uv size)", Vector) = (0,0,0,0)
+        _Face ("The face drawn on a figure's head: the pixel of the stage between his eyes, whose it is, which cell of it (Faces.cs)", Vector) = (0,0,0,0)
+        _FaceDeep ("How far away his face is: what is in front of it is not drawn over", Float) = 0
         _Sway ("Sway in the wind (trees, bushes)", Float) = 0
         _Hole ("Going in at a doorway: what can be seen through it (world: x from, x to, its foot, its lintel)", Vector) = (0,0,0,0)
         _Cut ("Nothing of it shows under or over these (world, y): a grille on its way into the floor", Vector) = (0,0,0,0)
@@ -69,6 +71,8 @@ Shader "Wakefire/Sprite"
                 float _DreamKeep;
                 float _Model;
                 float4 _Cell;
+                float4 _Face;
+                float _FaceDeep;
                 float _Sway;
                 float4 _Hole;
                 float4 _HoleDark;
@@ -230,10 +234,13 @@ Shader "Wakefire/Sprite"
             }
 
             TEXTURE2D(_WFModels);          // sampler_PointClamp comes with Core.hlsl
+            TEXTURE2D(_WF_Faces);
+            float4 _WF_FacesSize;
             float4 _WFModels_TexelSize;
             // A character posed on the model stage, read out of its square of the stage sheet and
             // inked: a dark line round the outside, and a line wherever one part of the body
             // passes in front of another (the sheet's alpha is depth).
+            static float burning = 0;
             half4 ModelPixel(float2 uv, out float edge)
             {
                 edge = 0;
@@ -257,9 +264,26 @@ Shader "Wakefire/Sprite"
                     return half4(best.rgb * float3(0.045, 0.034, 0.080) + float3(0.0050, 0.0038, 0.0110), 1);       // (a line, and not a haze: it is what lifts him off the ground)
                 }
                 if (settled > 0.35 && c.a < 0.25 && WF_Hash(floor(uv.x * _Cell.z * _WFModels_TexelSize.z) + 3.0) < settled) { edge = 2; return half4(WF_Snow(3.4), 1); }
+                burning = fmod(floor(m.a * 255.0 + 0.5), 2.0);
                 float nearest = min(min(a.a < 0.25 ? 1.0 : a.a, b.a < 0.25 ? 1.0 : b.a), min(c.a < 0.25 ? 1.0 : c.a, d.a < 0.25 ? 1.0 : d.a));
                 float crease = step(0.030, m.a - nearest);
-                return half4(m.rgb * lerp(float3(1, 1, 1), float3(0.26, 0.21, 0.36), crease), 1);
+                float3 col = m.rgb * lerp(float3(1, 1, 1), float3(0.26, 0.21, 0.36), crease);
+                // his face: a drawing of sixteen by sixteen, laid over the head with its middle on the pixel between his eyes (a hand held up in front of it stays in front)
+                if (_Face.z > 0.5 && m.a > _FaceDeep - 0.022)
+                {
+                    float2 at = floor(p * _WFModels_TexelSize.zw) - _Face.xy;
+                    float which = abs(_Face.w), over = floor(which / 100.0);          // (over: he lies, the top of his head to the right (1) or to the left (2))
+                    which -= over * 100.0;
+                    if (over > 1.5) at = float2(at.y, -at.x); else if (over > 0.5) at = float2(-at.y, at.x);
+                    float2 q = float2(7.0 + (_Face.w < 0.0 ? -at.x : at.x), 7.0 - at.y);
+                    if (q.x > -0.5 && q.x < 15.5 && q.y > -0.5 && q.y < 15.5)
+                    {
+                        q += float2((which - 1.0) * 16.0, (_Face.z - 1.0) * 16.0) + 0.5;
+                        half4 f = SAMPLE_TEXTURE2D_LOD(_WF_Faces, sampler_PointClamp, float2(q.x / _WF_FacesSize.x, 1.0 - q.y / _WF_FacesSize.y), 0);
+                        if (f.a > 0.5) col = f.rgb;
+                    }
+                }
+                return half4(col, 1);
             }
 
             struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -426,10 +450,18 @@ Shader "Wakefire/Sprite"
                     }
                 }
                 if (_Lies > 0.5) note = 1.0;
-                float3 dcol = lerp(WF_DreamPalette(col) + col * _DreamGlow, col * 1.08, _DreamKeep);
+                // (the dream repaints the world, and not the living: whoever has a face keeps most of his colours, a grey face is a dead man's)
+                float own = _Model > 0.5 && _Face.z > 0.5 && _Ghost < 0.01 ? max(_DreamKeep, 0.6) : _DreamKeep;
+                float3 dcol = lerp(WF_DreamPalette(col) + col * _DreamGlow, col * 1.08, own);
                 col = lerp(col, dcol, dream);
                 col = lerp(col, float3(1.0, 0.55, 0.14), saturate(WF_RingAt(i.world)));
                 col = lerp(col, _FlashColor.rgb, saturate(_Flash));
+                // (cloth is not fire: only what burns on him may be as warm and as bright as the glow pass wants it)
+                if (_Model > 0.5 && burning < 0.5 && _Flash < 0.01 && col.r >= col.b)
+                {
+                    float hi = max(col.r, col.g);
+                    col.gb = max(col.gb, hi * 0.275 * smoothstep(0.58, 0.68, hi));
+                }
                 return half4(col, _Printed > 0.5 ? 1.0 : note);
             }
             ENDHLSL

@@ -2,6 +2,7 @@
 room is its own screen: a north wall with its face showing, plastered and painted the way that
 house does it, the tops of the other three, and the dark of the rest of the building round it.
 No two rooms get the same wall, the same floor or the same furniture."""
+import things
 import math
 import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
@@ -9,7 +10,7 @@ import numpy as np
 import forge
 from forge import Model, M, Mat, RAMPS, hash2, m_brick, m_ashlar, m_plaster, m_planks, m_mottle, m_stripes, m_reeds, fbm
 import town
-from town import Mats, PX, rnd, jar
+from town import Mats, PX, rnd, jar, flame
 import room4
 import houses
 import tombs
@@ -239,9 +240,7 @@ def table(w=1.5, d=0.9, h=0.5, seed=0, things=None):
 
 
 def stool(seed=0):
-    m = Model()
-    m.part(); m.turned(0, 0.2, [(0.16, 0), (0.1, 0.12), (0.12, 0.24), (0.19, 0.3)], M('wood', 4.3), n=9, cap=M('reed', 4.5, m_reeds(2)))
-    return m
+    return things.stool(seed)
 
 
 def counter(w=3.0, d=0.6, h=0.66, seed=0, plaster=1):
@@ -406,37 +405,32 @@ def cushion(colour='fig', seed=0):
 
 
 def censer_stand(frame=0):
-    """A bronze bowl on three legs, and what she burns in it."""
+    """A bronze bowl on three legs, and what she burns in it, which burns blue. (It had a violet dome on it once and nothing that moved, and from above
+    that was somebody small in a hood.)"""
     m = Model()
-    m.part()
-    for a in (0.5, 2.6, 4.7):
-        m.beam((math.cos(a) * 0.18, 0.2 + math.sin(a) * 0.1, 0), (0, 0.2, 0.5), PX, M('bronze', 3.8))
-    m.part(); m.turned(0, 0.2, [(0.05, 0.46), (0.2, 0.54), (0.22, 0.62)], M('bronze', 4.4, gloss=0.03), n=9, cap=Mat(RAMPS['fig'], 3.2 + 0.5 * (frame % 2), glow=True))
+    for a in (-2.30, -0.84, 1.57):
+        m.part(); m.limb([(math.cos(a) * 0.30, 0.26 + math.sin(a) * 0.22, 0), (math.cos(a) * 0.26, 0.26 + math.sin(a) * 0.18, 0.14), (math.cos(a) * 0.14, 0.26 + math.sin(a) * 0.10, 0.34)], [0.05, 0.04, 0.045], M('bronze', 3.6), n=6)
+    m.part(); m.turned(0, 0.26, [(0.08, 0.24), (0.20, 0.30), (0.28, 0.44)], M('bronze', 3.6), n=14); m.turned(0, 0.26, [(0.285, 0.42), (0.30, 0.47), (0.26, 0.50)], M('bronze', 4.3), n=14, cap=M('glow', 1.6))
+    flame(m, 0, 0.26, 0.47, 1.05, frame, seed=5, tongues=3, cold=True)
     m.light(0, 0.0, 0.7, 2.6, (0.78, 0.55, 1.0), 0.6)
     return m
 
 
 def basket(seed=0, full=None):
-    """A basket of reed, and whatever is in it: 'wool', 'bread', 'fish', 'onions'."""
-    m = Model()
-    m.part(); m.turned(0, 0.25, [(0.16, 0), (0.24, 0.16), (0.26, 0.3), (0.23, 0.32)], M('reed', 4.0, m_reeds(2)), n=10, cap=M('dark', 1.6), squash=0.85)
-    if full:
-        col = {'wool': ('linen', 4.9), 'bread': ('straw', 4.0), 'fish': ('bronze', 4.4), 'onions': ('ochre', 4.4), 'figs': ('fig', 3.4)}[full]
-        m.part()
-        for k in range(5):
-            a = k * 1.3 + seed
-            m.blob(math.cos(a) * 0.1, 0.25 + math.sin(a) * 0.07, 0.32 + 0.02 * (k % 2), 0.09, 0.08, 0.07, M(col[0], col[1], m_mottle(3, 0.4), soft=True), n=6, rings=3, seed=k)
-    return m
+    return things.basket(seed, full)
 
 
 def water_stand(seed=0):
-    """A water jar in its stand, with the dipper hung on it."""
-    m = Model(); mt = Mats(seed, 0)
-    m.part()
-    for a in (0.6, 2.7, 4.8):
-        m.beam((math.cos(a) * 0.22, 0.25 + math.sin(a) * 0.14, 0), (math.cos(a) * 0.14, 0.25 + math.sin(a) * 0.1, 0.34), 1.2 * PX, mt.beam)
-    jar(m, mt, 0, 0.25, 0.26, s=0.9, kind=0, mat=mt.pot2, n=10)
-    m.part(); m.beam((0.2, 0.2, 0.74), (0.34, 0.14, 0.5), 0.7 * PX, M('wood', 4.6))
+    """The house's water: a broad jar standing in a low wooden frame, full to the brim, and the dipper laid across it. (The slim one it was before had
+    a dark mouth and a white band, and from above that was somebody small in a hood.)"""
+    m = Model(); mt = Mats(seed, 0); a = 0.40
+    for x in (-a, a - 1.5 * PX):
+        for y in (0.04, 0.52): m.part(); m.box(x, y, 0, x + 1.5 * PX, y + 1.5 * PX, 0.42, M('wood', 3.6), top=M('wood', 4.8))
+    m.part(); m.box(-a, 0.03, 0.24, a, 0.03 + PX, 0.24 + 1.8 * PX, M('wood', 4.8))
+    m.part(); m.turned(0, 0.32, [(0.14, 0.10), (0.28, 0.22), (0.37, 0.44), (0.36, 0.62), (0.28, 0.74), (0.33, 0.81)], mt.pot2, n=16, cap=M('clay', 5.2))
+    m.turned(0, 0.32, [(0.374, 0.50), (0.376, 0.54), (0.368, 0.59)], M('cream', 4.8), n=16)
+    m.part(); m.turned(0, 0.32, [(0.262, 0.812), (0.258, 0.820)], M('water', 3.6), n=16, cap=M('water', 3.6))
+    m.part(); m.beam((0.02, 0.30, 0.84), (0.46, 0.16, 0.92), 0.9 * PX, M('wood', 5.0))
     return m
 
 

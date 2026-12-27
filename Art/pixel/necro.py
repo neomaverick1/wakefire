@@ -1,5 +1,6 @@
 """The Hill of Sleepers: the houses of the dead, their mounds and markers, the front of the king's
 tomb and the things inside it. Built the way everything else is: real shapes, lit by the moon."""
+import things
 import math
 import numpy as np
 from forge import Model, Mat, M, RAMPS, hash2, fbm, m_brick, m_ashlar, m_mottle, m_stripes, m_planks, m_glazed
@@ -123,27 +124,7 @@ def tumulus(r=2.2, seed=0, lamp=False):
 
 
 def grave_mound(seed=0):
-    """Where someone ordinary lies: a long heap of earth and a stone, a stake or a pot at its head."""
-    r = rnd(seed); m = Model()
-    earth = M('tomb', 3.7 + float(r.uniform(-0.2, 0.3)), m_mottle(5, 0.5, specks=0.03, speck_t=1.0))
-    ln = float(r.uniform(0.4, 0.48)); wd = float(r.uniform(0.25, 0.31))
-    m.part(); m.blob(0, ln, 0.0, wd, ln, 0.15, earth, seed=seed, bump=0.05, n=10, rings=5)
-    m.part()
-    for i, a in enumerate((0.5, 2.2, 3.9, 5.4)):
-        if r.random() < 0.3: continue
-        m.blob(math.cos(a) * (wd + 0.02), ln + math.sin(a) * (ln + 0.02), 0.02, 0.055, 0.05, 0.045, M('stone', 3.8 + float(r.uniform(-0.3, 0.5))), seed=seed + i, bump=0.25, n=5, rings=3, facet=True)
-    k = seed % 4
-    hy = 2 * ln + 0.06
-    if k in (0, 3):
-        hh = 0.34 + 0.1 * (seed % 3)
-        m.part(); m.box(-0.13, hy, 0, 0.13, hy + 0.09, hh, M('stone', 4.1, m_cuneiform(4)), top=M('stone', 4.7))
-        m.part(); m.limb([(0, hy, hh), (0, hy + 0.09, hh)], [0.13, 0.13], M('stone', 4.3), n=8)
-    elif k == 1:
-        m.part(); m.turned(0.02, hy + 0.04, [(0.07, 0.0), (0.11, 0.1), (0.08, 0.22), (0.1, 0.25)], M('clay', 4.2), n=8, cap=M('dark', 1.8))
-    else:
-        m.part(); m.limb([(-0.02, hy + 0.04, 0), (0.03, hy + 0.04, 0.44)], [0.035, 0.028], M('trunk', 3.6), n=5)
-        m.part(); m.beam((-0.1, hy + 0.04, 0.32), (0.15, hy + 0.04, 0.35), 0.045, M('trunk', 4.0))
-    return m
+    return things.grave(seed)
 
 
 def moon_standard(h=2.8):
@@ -163,25 +144,7 @@ def moon_standard(h=2.8):
 
 
 def urn(seed=0):
-    """Jars the dead were given for the journey: standing, or on their sides and long since empty."""
-    r = rnd(seed); m = Model()
-    k = seed % 4
-    clay = M(('clay', 'brick', 'mud', 'clay')[k], 4.2, m_mottle(5, 0.3))
-    if k == 0:
-        m.part(); m.turned(0, 0.26, [(0.1, 0.0), (0.22, 0.2), (0.24, 0.42), (0.14, 0.62), (0.1, 0.7), (0.14, 0.76)], clay, n=10, cap=M('dark', 1.6))
-        m.part(); m.turned(0, 0.26, [(0.245, 0.36), (0.245, 0.42)], M('dark', 2.6), n=10)
-    elif k == 1:
-        m.part(); m.turned(-0.2, 0.3, [(0.1, 0.0), (0.2, 0.14), (0.18, 0.34), (0.1, 0.42), (0.13, 0.46)], clay, n=9, cap=M('dark', 1.6))
-        m.part(); m.turned(0.22, 0.2, [(0.07, 0.0), (0.13, 0.1), (0.1, 0.26), (0.08, 0.3)], M('brick', 4.4), n=8, cap=M('dark', 1.6))
-    elif k == 2:
-        m.part(); m.limb([(-0.3, 0.3, 0.17), (-0.08, 0.3, 0.2), (0.14, 0.3, 0.18), (0.3, 0.3, 0.12)], [0.1, 0.19, 0.17, 0.09], clay, n=9, cap=False)
-        m.part(); m.blob(0.36, 0.26, 0.04, 0.12, 0.1, 0.04, M('clay', 3.4), seed=seed, bump=0.3, n=6, rings=3, facet=True)
-    else:
-        m.part(); m.turned(0, 0.28, [(0.16, 0.0), (0.26, 0.12), (0.24, 0.22)], clay, n=10, cap=M('dark', 1.4))
-        for i in range(3):
-            a = float(r.uniform(0, 6.28))
-            m.part(); m.blob(math.cos(a) * 0.36, 0.28 + math.sin(a) * 0.2, 0.03, 0.1, 0.07, 0.04, M('clay', 3.6 + 0.4 * i), seed=seed + i, bump=0.3, n=5, rings=3, facet=True)
-    return m
+    return things.urn(seed)
 
 
 def bones(seed=0):

@@ -151,16 +151,8 @@ def parapet(m, mt, x0, y0, x1, y1, z, h=0.25, t=3 * PX, gap=None, mat=None):
     m.box(x1 - t, y0 + t, z, x1, y1 - t, z + h, mat)
 
 
-JAR = {0: [(0.10, 0), (0.22, 0.10), (0.27, 0.26), (0.24, 0.42), (0.13, 0.52), (0.11, 0.58), (0.15, 0.62)],     # water jar
-       1: [(0.05, 0), (0.14, 0.14), (0.19, 0.38), (0.17, 0.60), (0.08, 0.76), (0.07, 0.88), (0.11, 0.92)],     # amphora
-       2: [(0.12, 0), (0.26, 0.08), (0.30, 0.20), (0.27, 0.26)],                                                # bowl
-       3: [(0.14, 0), (0.30, 0.16), (0.36, 0.42), (0.31, 0.70), (0.18, 0.84), (0.16, 0.92), (0.22, 0.98)]}     # big storage jar
-
-
-def jar(m, mt, x, y, z=0, s=1.0, kind=0, mat=None, n=10):
-    m.part()
-    mat = mat or (mt.pot if kind != 1 else mt.pot2)
-    m.turned(x, y, [(r * s, zz * s + z) for r, zz in JAR[kind]], mat, n=n, cap=mt.dark)
+import things
+from things import JAR, jar
 
 
 def stairs(m, mt, x0, x1, y, z1, depth=0.55):
@@ -412,45 +404,19 @@ def cart(seed=0, load=True):
 
 
 def crates(seed=0):
-    m = Model(); mt = MT; r = rnd(seed)
-    def crate(x, y, z, s, rot):
-        m.push((x, y, z), rot=rot)
-        m.part(); m.box(-s / 2, -s / 2, 0, s / 2, s / 2, s * 0.9, mt.wood_h, top=mt.wood)
-        m.part()
-        for sx in (-s / 2, s / 2 - PX):
-            m.box(sx, -s / 2 - 0.02, 0, sx + PX, -s / 2, s * 0.9, mt.beam)
-        m.box(-s / 2, -s / 2 - 0.02, s * 0.9 - PX, s / 2, -s / 2, s * 0.9, mt.beam)
-        m.box(-s / 2, -s / 2 - 0.02, 0, s / 2, -s / 2, PX, mt.beam)
-        m.pop()
-    crate(-0.35, 0.45, 0, 0.7, 0)
-    crate(0.42, 0.5, 0, 0.62, 0)
-    crate(-0.2 + 0.2 * (seed % 2), 0.5, 0.63, 0.52, 0)
-    return m
+    return things.crates(seed)
 
 
 def sacks(seed=0):
-    m = Model(); mt = MT
-    m.part()
-    for i, (x, y, z, rx, rz) in enumerate(((-0.3, 0.42, 0.24, 0.34, 0.26), (0.3, 0.46, 0.22, 0.32, 0.24), (0.0, 0.5, 0.58, 0.3, 0.22))):
-        m.blob(x, y, z, rx, 0.28, rz, mt.sack, seed=seed + i, n=9, rings=5)
-        m.part(); m.blob(x + 0.02, y - 0.05, z + rz, 0.07, 0.07, 0.06, mt.rope, n=5, rings=3); m.part()
-    return m
+    return things.sacks(seed)
 
 
 def amphorae(seed=0):
-    """Wine jars leaning together against nothing in particular."""
-    m = Model(); mt = MT; r = rnd(seed)
-    for i, (x, tilt) in enumerate(((-0.34, -14), (-0.02, 3), (0.3, 12))):
-        m.push((x, 0.3 + 0.08 * (i % 2), 0), ry=tilt)
-        jar(m, mt, 0, 0, 0, s=float(r.uniform(0.95, 1.1)), kind=1 if (i + seed) % 3 else 3 if i == 1 else 1, mat=mt.pot if (i + seed) % 2 else mt.pot2)
-        m.pop()
-    return m
+    return things.amphorae(MT, seed)
 
 
 def pot(big=False, seed=0):
-    m = Model(); mt = MT
-    jar(m, mt, 0, 0.25, 0, s=1.05 if big else 0.8, kind=3 if big else seed % 2, mat=mt.pot if seed % 3 else mt.pot2)
-    return m
+    return things.pot(MT, big, seed)
 
 
 def planter(seed=0, w=1.75):
@@ -505,11 +471,7 @@ def brazier(lit=False, frame=0):
 
 
 def pole_torch(frame=0):
-    m = Model(); mt = MT
-    m.part(); m.box(-PX, 0.1, 0, PX, 0.1 + 2 * PX, 1.5, mt.beam)
-    m.part(); m.turned(0, 0.1 + PX, [(0.06, 1.42), (0.15, 1.56), (0.17, 1.66)], mt.bronze, n=8, cap=M('dark', 2.0))
-    flame(m, 0, 0.1 + PX, 1.62, 0.7, frame, seed=3, tongues=3)
-    return m
+    return things.torch(Model(), flame, frame)
 
 
 def wall_torch(frame=0, z=2.8):
@@ -1538,12 +1500,14 @@ def kiln(frame=0):
 
 
 def potters_wheel():
-    """A potter's wheel: a stone flywheel low to the ground, the head above it, a half-thrown jar left standing on it."""
-    m = Model(); mt = MT
-    m.part(); m.turned(0, 0.4, [(0.38, 0.06), (0.38, 0.16)], M('stone', 4.2, m_mottle(5, 0.4)), n=12, cap=M('stone', 4.6))
-    m.part(); m.limb([(0, 0.4, 0.16), (0, 0.4, 0.5)], 0.06, mt.beam, n=6)
-    m.part(); m.turned(0, 0.4, [(0.26, 0.5), (0.26, 0.56)], mt.wood_h, n=12, cap=M('wood', 4.8))
-    m.part(); m.turned(0, 0.4, [(0.1, 0.56), (0.17, 0.68), (0.14, 0.84), (0.16, 0.9)], M('clay', 3.9), n=10, cap=M('dark', 1.6))
+    """A potter's wheel: the stone one he kicks, as broad as a shield and close to the ground, the head over it, and the bowl he fell asleep over. (It was
+    slim before, a grey cone and a dark mouth on top, and from above that was somebody small in a hood.)"""
+    m = Model()
+    m.part(); m.turned(0, 0.46, [(0.66, 0.03), (0.68, 0.08), (0.66, 0.15)], M('stone', 3.6), n=22, cap=M('stone', 4.8))
+    m.part(); m.turned(0, 0.46, [(0.10, 0.15), (0.09, 0.34)], M('wood', 3.0), n=8)
+    m.part(); m.turned(0, 0.46, [(0.40, 0.34), (0.42, 0.38), (0.40, 0.43)], M('wood', 3.8), n=18, cap=M('wood', 5.2))
+    m.part(); m.turned(0, 0.46, [(0.12, 0.43), (0.20, 0.52), (0.26, 0.64), (0.29, 0.68)], M('clay', 4.2), n=16, cap=M('clay', 5.4))
+    m.part(); m.turned(0, 0.46, [(0.21, 0.684), (0.20, 0.69)], M('clay', 2.4), n=14, cap=M('clay', 2.4))
     return m
 
 

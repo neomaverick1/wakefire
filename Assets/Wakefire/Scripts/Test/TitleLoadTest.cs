@@ -53,10 +53,10 @@ namespace Wakefire
                 p.SetState(Player.State.Free, "idle");
                 p.coins = 7 + n;
                 Save.Write(pl[0], pl[1], quiet: true);
-                yield return new WaitForSecondsRealtime(0.3f);
+                yield return AutoTest.Real(0.3f);
                 Title.Show();
                 Fade.Set(0);
-                yield return new WaitForSecondsRealtime(0.6f);
+                yield return AutoTest.Real(0.6f);
                 Title.TestPick = "1";
                 // the journey opens by itself: the dark lifts without the game's own guard against a dark screen having to
                 // step in. (How long that takes is the size of the place: a town's houses are the heaviest. It is timed.)
@@ -65,7 +65,7 @@ namespace Wakefire
                 Application.logMessageReceived += Heard;
                 float took = 0, opening = 0;
                 while (took < 4f && !(Title.I == null && g.CurrentMap == pl[0] && Fade.Amount <= 0.01f)) { took += Time.unscaledDeltaTime; yield return null; opening = Mathf.Max(opening, Time.unscaledDeltaTime); }
-                yield return new WaitForSecondsRealtime(0.3f);
+                yield return AutoTest.Real(0.3f);
                 Application.logMessageReceived -= Heard;
                 p = Player.I;
                 Check($"{pl[0]} / {pl[1] ?? "(the way in)"}: carried on from the title: map {g.CurrentMap}, title gone {Title.I == null}, dark lifted {Fade.Amount:0.00} after {took:0.0}s, the place opened in {opening:0.00}s (the guard stepped in {guard} times), state {p.state}, coins {p.coins}",
@@ -77,7 +77,7 @@ namespace Wakefire
             // and the guard behind it: a screen left dark with nobody holding it so is lifted by the game itself
             Player.I.SetState(Player.State.Free, "idle");
             Fade.Set(1);
-            yield return new WaitForSecondsRealtime(2.4f);
+            yield return AutoTest.Real(2.4f);
             Check($"left dark with nothing holding it, the game lifts it by itself ({Fade.Amount:0.00})", Fade.Amount <= 0.01f);
             t.Note(bad == 0 ? "TITLELOAD OK" : $"FAILED {bad}");
         }

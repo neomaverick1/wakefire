@@ -241,7 +241,7 @@ def build():
     for k, (x, y, col) in enumerate(((184, 128, 'fig'), (248, 124, 'blue'), (216, 140, 'red'), (330, 150, 'ochre'))):
         F.put(f"in_cushion_{col}", hin.cushion(col, k), ummi, x, y, box=None)
     for k, x in enumerate((140, 292)):
-        F.put("in_censer", hin.censer_stand, ummi, x, 84, box=(-4, -5, 4, 0), frames=2)
+        F.put("in_censer", hin.censer_stand, ummi, x, 84, box=(-4, -5, 4, 0), frames=4)
     F.put("in_bed_fig", hin.bed(7, 'fig'), ummi, 340, 100, box=(0, -30, 16, 0))
     F.put("in_basket", hin.basket(4), ummi, 128, 168, box=(-4, -5, 4, 0))
     F.who(ummi, 216, 160, "client")

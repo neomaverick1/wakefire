@@ -68,9 +68,6 @@ def build():
         m.set_into_ground(wild.fieldwall((W - s1) / 16.0, h=1.15, seed=y + 1), s1, y + 20, seed=y + 1)
         m.set_into_ground(town.steps((s1 - s0) / 16.0, n=5, rise=1.0, run=1.1), s0, y + 20)
         m.solid(0, y, s0, y + 18); m.solid(s1, y, W, y + 18)
-    # the harvest cloths, spread under two of the trees and left there (in the ground: they are walked on)
-    m.set_into_ground(grove.cloth(2.4, 1.5, 1), 470, 508, seed=1)
-    m.set_into_ground(grove.cloth(2.2, 1.4, 2), 330, 268, seed=2)
     # olive trees in their rows
     # (one tree, the same in every row)
     for (x, y) in TREES:

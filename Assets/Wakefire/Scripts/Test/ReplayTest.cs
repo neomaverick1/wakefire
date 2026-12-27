@@ -43,7 +43,7 @@ namespace Wakefire
             // the title, over that: a new game from it
             Title.Show();
             Fade.Set(0);
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return AutoTest.Real(0.6f);
             t.Note($"the title comes up: {(Title.I ? "ok" : "FAILED")}");
             yield return t.Shot("r2-title", 0.3f);
             if (Title.I) { Title.I.gameObject.SetActive(false); Object.Destroy(Title.I.gameObject); }

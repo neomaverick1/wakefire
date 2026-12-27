@@ -66,7 +66,7 @@ namespace Wakefire
             float t = 0;
             while (true)
             {
-                t += Time.unscaledDeltaTime;
+                t += Clock.Real;
                 int pick = menu.Poll();
                 menu.footer = Foot();
                 menu.Draw(night);

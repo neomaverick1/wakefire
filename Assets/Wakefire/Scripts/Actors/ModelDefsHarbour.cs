@@ -17,7 +17,7 @@ namespace Wakefire
                                        "master", "weigher", "merchant", "landlady", "wrestler_a", "wrestler_b", "teller", "shipboy", "sailmaker",
                                        "pr_master", "pr_mate", "pr_cook" })
             {
-                var d = Human(who == "dudu" ? 1.46f : who == "shipboy" ? 0.98f : 1.33f, Cast.Person(who));
+                var d = Human(who == "dudu" ? 1.46f : who == "shipboy" ? 0.98f : 1.33f * Cast.Tall(who), Cast.Person(who));
                 d.Own("stamp", "Idle_Loop", speed: 0.5f).With(Gesture.StampUp);
                 d.Own("mallet", "Idle_Loop", speed: 0.5f).With(Gesture.MalletUp);
                 d.Own("hang", "Idle_Loop", speed: 0.4f).With(Gesture.HangOn);
@@ -26,7 +26,7 @@ namespace Wakefire
                 d.Own("handon", "Idle_Loop", speed: 0.5f).With(Gesture.HandOn);
                 d.Own("armlock", "Idle_Loop", speed: 0.5f).With(Gesture.ArmLock);
                 d.Own("stitch", "Idle_Loop", speed: 0.5f).With(Gesture.Stitching);
-                Add(who, d);
+                Add(who, Cast.Manner(d, who));
             }
         }
     }

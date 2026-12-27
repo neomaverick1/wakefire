@@ -31,7 +31,7 @@ namespace Wakefire
             yield return new WaitForSeconds(0.6f);
 
             Pause.TestDo = "open";
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             int want = Items.Usable.Length + Items.Kept.Length;
             Check($"a box for every thing: {Pause.BoxCount} boxes for {want} things", Pause.BoxCount == want);
             int held = 0;
@@ -46,48 +46,48 @@ namespace Wakefire
             // the cursor on each kind of thing
             int horn = System.Array.FindIndex(Items.Usable, d => d.id == "horn"), fork = System.Array.FindIndex(Items.Usable, d => d.id == "fork");
             Pause.TestDo = "cell " + fork;
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             yield return t.Shot("k1-the-fork", 0.2f);
             Pause.TestDo = "cell " + horn;
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             yield return t.Shot("k2-the-horn", 0.2f);
             int scrolls = Items.Usable.Length + System.Array.FindIndex(Items.Kept, d => d.id == "scrolls");
             Pause.TestDo = "cell " + scrolls;
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             yield return t.Shot("k3-the-scrolls", 0.2f);
             int ghost = Items.Usable.Length + System.Array.FindIndex(Items.Kept, d => d.id == "ghostkey");
             Pause.TestDo = "cell " + ghost;
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             yield return t.Shot("k4-the-ghost-key", 0.2f);
 
             // the pages to either side of it, in the same frame
             Pause.TestDo = "page 0";
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return AutoTest.Real(0.6f);
             yield return t.Shot("k6-the-journeys", 0.2f);
             Pause.TestDo = "page 2";
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return AutoTest.Real(0.6f);
             yield return t.Shot("k7-the-plan", 0.2f);
             Pause.TestDo = "page 1";
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return AutoTest.Real(0.6f);
 
             // choosing: the horn goes on the button, and the page says so
             Pause.TestDo = "item horn";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             Check("the horn goes on the item button from its own box", Items.Current != null && Items.Current.id == "horn");
             Pause.TestDo = "item wakefire";
-            yield return new WaitForSecondsRealtime(0.2f);
+            yield return AutoTest.Real(0.2f);
             Pause.TestDo = "close";
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
 
             // with next to nothing: the same page on the first night
             Story.ResetAll();
             Story.Set("prequel");
             Story.I.ApplyItems();
             Pause.TestDo = "open";
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return AutoTest.Real(0.4f);
             yield return t.Shot("k5-a-watchmans-pockets", 0.2f);
             Pause.TestDo = "close";
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return AutoTest.Real(0.3f);
             t.Note(bad == 0 ? "pack: all ok" : $"pack: {bad} FAILED");
         }
     }

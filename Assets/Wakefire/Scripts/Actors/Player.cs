@@ -97,7 +97,7 @@ namespace Wakefire
         int combo;
         bool queued;
         float stateClock, rollCd, idleClock, hurtFlash, skidClock;
-        Vector2 vel, knock, rollDir, lastVel;
+        Vector2 vel, knock, rollDir, lastVel, tread;
         const float RollTime = 0.42f;
         SpriteRenderer shadow;
         public event Action<Prop> Interacted;
@@ -227,8 +227,11 @@ namespace Wakefire
                 case State.Guard:
                     // shield up: he keeps facing the way he was, gives ground slowly, and can cut or roll out of it
                     Action = Act.Guard;
-                    knock = Vector2.Lerp(knock, Vector2.zero, dt * 9f);
-                    vel = Vector2.MoveTowards(vel, input * speed * 0.36f, 60f * dt) + knock;
+                    // (his own steps and the blow he takes, kept apart: added up in one they piled up with every picture drawn, and a blow on the shield
+                    //  that is meant to push him half a tile back pushed him three)
+                    tread = Vector2.MoveTowards(tread, input * speed * 0.36f, 60f * dt);
+                    vel = tread + knock;
+                    knock = Vector2.Lerp(knock, Vector2.zero, dt * 9f);         // (after the step, not before it: before it he gave less ground the slower the machine was)
                     if (anim.anim == "block" && anim.Done) anim.Play("guard", facing, true);
                     if (hasSword && Controls.Down(Controls.Attack)) { combo = 0; StartAttack(); }
                     else if (Controls.Down(Controls.Roll) && rollCd <= 0) StartRoll(input);
@@ -447,7 +450,7 @@ namespace Wakefire
         {
             state = State.Guard;
             stateClock = 0;
-            vel = Vector2.zero;
+            vel = tread = knock = Vector2.zero;          // (what is left of the last blow does not shove him the next time he puts it up)
             anim.Play("guard", facing, true);
             Sfx.Play("shield_up", 0.6f, 0.03f);
             Fx.Sparks(pos + Dir * 0.55f + new Vector2(0, 0.75f), new Color(1f, 0.92f, 0.62f), 3);
