@@ -2,6 +2,28 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.8: the whole land drawn again.**
+
+A test build. Nothing in the story, the puzzles or the fights has changed. This one is about how it looks, everywhere.
+
+- **A brighter night.** The moon is nearly full, and you can see colours by it: the fields are green, the roofs are red, blue, green and gold. Houses are lit by their own lamps. Rooms in the dungeons are dim, and every stone in them can be seen; the ones that are meant to be dark still are.
+- **Trees, bushes and hedges.** Every head of leaves is made of big round clumps, with the light on top, dark underneath, and one strong line round the whole.
+- **Grass and ways.** Two clean, warm greens, tufts in families, and a bladed edge where the grass meets a path.
+- **The coast.** No ruled edges any more. The water gets shallow in steps, the foam follows the shore, the sea cliff goes down in ledges and the sand lies in soft rises.
+- **Field walls** are laid of bigger, rounder stones.
+- **Floors.** A slab is one colour from edge to edge, in every dungeon. Kurashtar could not sleep, so his black floor has the night let into it: a lozenge of lapis with one star in it, every fifth slab.
+- **Lamps in the walls** of every dungeon, in arched niches either side of a door. The dead have a cold flame in theirs.
+- **Drops.** You see what you would see: the far side, stone under stone, going down until there is no light on it.
+- **Carpets and banners** carry one big sign instead of a small pattern, and a runner goes on through the doorway it begins at.
+- **Fires,** all of them, painted by hand: tongues inside tongues, in four flat colours, white at the root.
+- **Less on the ground.** The scratches, streaks and specks are gone from the floors.
+- **The Hill of Sleepers** lies under grass the colour of slate and lavender, and its green roofs, pale walls and gold stand out against it.
+- **Every town has a colour,** and it is the colour of its roofs: red up in Ashkel, blue in the Lower Town, green bronze on the hill, and now gold in the harbour.
+- **Everybody has a line round them,** a dark one, so that a figure stands off the ground it walks on.
+- **When the phone stutters,** a long frame can no longer carry him past a gate or a door and off the edge of the map. In 3.1.7 and before it could, and then there was nothing out there to come back by.
+- **A door is a door however he goes at it.** Head over heels or backwards behind his shield he went over the way out without taking it, and stood in the dark between the rooms. Only walking used to count.
+- **On a stair** the foot he leaves behind stays on its tread, and lets go of it when it is out of his reach.
+
 **New in 3.1.7: he climbs like a man, a door is a door, and every room has four walls.**
 
 A test build. Nothing in the story, the puzzles or the fights has changed.
@@ -24,7 +46,6 @@ A test build. How the game begins, how each chapter begins and ends, and a way i
 - **In a hurry?** A tap goes on to the next shot. Hold a finger down and the whole of it is past.
 - **No more getting stuck on the way in or out.** On a stair, a hatch or a cave mouth he comes out right beside the way he came by, and a stick still held down used to walk him straight back into it, again and again. 37 of the game's 143 ways in and out could do it. Now a stick that was held all the way through counts for nothing on the far side until you let go of it or turn it. Bars that drop behind him wait until he is out from under them, and go back up if he backs out of the room.
 - **Doorways that do not catch on him.** Walked into on a slant, a doorway used to stop him at its jamb, and just beside one he ran on the spot against the wall. Near enough is good enough now: he is taken round the corner and in.
-- **The counting room's stair is out of the way.** In the ziggurat, the slab that opens on the way down lay straight in front of the door: keep walking when you came in and you were on your way down. It is off to one side now, and no other stair or hatch in the game lies in the path of a door.
 
 **New in 3.1.5: the puzzles, and everything he carries.**
 
