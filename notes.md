@@ -2,6 +2,17 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.7: he climbs like a man, a door is a door, and every room has four walls.**
+
+A test build. Nothing in the story, the puzzles or the fights has changed.
+
+- **Ladders.** Hand over hand: a hand and the other side's foot go together, each to the next rung that is its own, and what has hold of a rung stays on it until it lets go. His weight goes over on to the side that is holding, he looks up at where he is going, and down past his arm when he comes back. He carries the light at his belt, because he needs both hands.
+- **Stairs along a wall.** Two treads at a stride, each foot flat on the tread it comes down on, leaning into it going up and back against it coming down.
+- **House doors.** Boards in a frame, a hand's breadth ajar, with the light of the room in the gap and lying on the step. The door swings in when he walks up to it, and shuts behind him. The dead have a dead light in theirs, the oracle a curtain, and a house nobody has lit is dark.
+- **Great doors.** The city gate, the king's door, the gate on the Hill and the doors in the dungeons turn on their hinges and stand open, and through them you see where they go.
+- **Stairs** go up between low walls into the dark, or down through the floor into a shaft with walls of its own.
+- **Four walls to every room,** in every dungeon and every house. They used to have one, at the back. Now you look down into a room: the walls lean away all round it, with posts in the corners and a rim of pale stone on top, and a doorway is cut right through one, with jambs, a sill and a lintel he goes under. Grilles go up behind the lintel, and small doors open back against the jambs.
+
 **New in 3.1.6: the cut scenes, and music for the seven fights.**
 
 A test build. How the game begins, how each chapter begins and ends, and a way in to each of the seven great fights: thirteen scenes, whole screen. There is no film in any of them. They are pictures of the kind a 32-bit machine could show, 449 of them, and the game does the moving, the layers, the mist and the firelight itself. All of them together are 4.5 MB.
@@ -13,6 +24,7 @@ A test build. How the game begins, how each chapter begins and ends, and a way i
 - **In a hurry?** A tap goes on to the next shot. Hold a finger down and the whole of it is past.
 - **No more getting stuck on the way in or out.** On a stair, a hatch or a cave mouth he comes out right beside the way he came by, and a stick still held down used to walk him straight back into it, again and again. 37 of the game's 143 ways in and out could do it. Now a stick that was held all the way through counts for nothing on the far side until you let go of it or turn it. Bars that drop behind him wait until he is out from under them, and go back up if he backs out of the room.
 - **Doorways that do not catch on him.** Walked into on a slant, a doorway used to stop him at its jamb, and just beside one he ran on the spot against the wall. Near enough is good enough now: he is taken round the corner and in.
+- **The counting room's stair is out of the way.** In the ziggurat, the slab that opens on the way down lay straight in front of the door: keep walking when you came in and you were on your way down. It is off to one side now, and no other stair or hatch in the game lies in the path of a door.
 
 **New in 3.1.5: the puzzles, and everything he carries.**
 
