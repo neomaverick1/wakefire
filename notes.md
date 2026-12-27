@@ -2,6 +2,18 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.6: the cut scenes, and music for the seven fights.**
+
+A test build. How the game begins, how each chapter begins and ends, and a way in to each of the seven great fights: thirteen scenes, whole screen. There is no film in any of them. They are pictures of the kind a 32-bit machine could show, 449 of them, and the game does the moving, the layers, the mist and the firelight itself. All of them together are 4.5 MB.
+
+- **How it begins.** Ashkel on an ordinary night, the god on top of the ziggurat, what came down the stairs and put the lamps out one pair after another, and the one man already asleep.
+- **The chapters.** The walk home between the olive trees with the only light there is, and forty nights beside the watch-fire; the Hill of Sleepers, where nobody is asleep; the harbour, and what is shining at the bottom of it. Each chapter's name comes up in gold. The ends of chapters one and two have a picture of their own.
+- **Seven ways in.** The Underbed, the Last Piece, the Bronze Herdsman, the Sun Roller, the Best Bower, the Brazen Bull and King Kurashtar. Four shots each: where it is, what it is, him in front of it with the blade out, and its name in gold. Each of them once on a journey: after a defeat you are straight back in the fight. A journey begun before this version gets the ones it has not beaten yet.
+- **Seven tunes.** Every one of the seven has music of its own, and an entrance that is cut to its pictures. Fingers drumming under a bed, with a cradle song coming up from underneath. Two generals playing sevens at each other from either side of a board. A herd that answers its horn. A wheel that never stops and is always going up. A crew hauling on a cable. Five in a bar, and hammers. And a lullaby that is not let end.
+- **In a hurry?** A tap goes on to the next shot. Hold a finger down and the whole of it is past.
+- **No more getting stuck on the way in or out.** On a stair, a hatch or a cave mouth he comes out right beside the way he came by, and a stick still held down used to walk him straight back into it, again and again. 37 of the game's 143 ways in and out could do it. Now a stick that was held all the way through counts for nothing on the far side until you let go of it or turn it. Bars that drop behind him wait until he is out from under them, and go back up if he backs out of the room.
+- **Doorways that do not catch on him.** Walked into on a slant, a doorway used to stop him at its jamb, and just beside one he ran on the spot against the wall. Near enough is good enough now: he is taken round the corner and in.
+
 **New in 3.1.5: the puzzles, and everything he carries.**
 
 A test build. The buttons in the floors and the stones that go on them have been made again, with four puzzles to use them in. Every item in the game has been made again too, and so has the pack they are kept in.
