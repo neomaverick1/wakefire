@@ -2,6 +2,22 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.3: the polish pass.**
+
+A test build. Fifteen maps, brought up to the standard of the two towns: every dungeon, the temple yard, the olive terraces, the sea cliffs and the Hill of Sleepers. No new rooms and no new rules: every chest, puzzle, creature, person and way through is on the spot it had in 3.1.2. What has changed is what the places look like, and how much there is in them.
+
+- **Every dungeon has a floor of its own.** Eight-sided tiles with a blue one set between them in the ziggurat. Black slabs with gold stars let into them in the king's tomb, because he could not sleep and had the night put where he could look at it lying down. Uneven flags with moss in the joints in the crypt. Brick laid herringbone in the barrow, by two crews of masons who were not speaking, with a red line and a blue one down the middle. Great moons, stars and open eyes in coloured stone where a room has space for one.
+- **Rooms are cut out of something.** Dressed stone round the edge of every floor, and behind it rock, brick or earth going back into the dark, where there used to be more paving.
+- **And they have been lived in.** The way worn between two doors, sand blown in at the entrance, black in front of every mouth that breathes fire, ruts where the bulls were walked, damp, straw, cracks.
+- **The king's tomb is furnished with everything he tried.** Three of his forty-one beds. A hundred and four pillows. The sheep that go over the gate when you turn the handle. A sundial, in the dark, in the middle of a hill.
+- **The ziggurat** has its kings in black stone, its great drum, its weights in the shape of ducks, a manger that is still filled every night for bulls made of bronze, and a shovel.
+- **The crypt** has the First Watch's duty board, its cloaks and lanterns on their pegs, the alarm bell with a sock over the clapper, and the gaming board they scratched in the floor. **The barrow** has two camps with tents pitched indoors and a sand table in each, on which that side wins.
+- **The country outside the walls has gone wild.** The olive terraces and the sea cliffs have grass that nobody has cut in forty nights, in tufts and dry patches, with flowers in drifts; paths eaten at the edges; terrace walls of field stone with things growing out of them; cliffs that look like rock.
+- **The temple yard is laid out as a garden,** with water running round the lawns, the kings along the wall and the moon twenty feet across in the paving.
+- **The Hill of Sleepers is a hill of sleepers.** Dead grass, bare rock, weeds between the stones of the road, and mist drifting over it that parts for you and closes again behind. There is some in the crypt too.
+- **The summit and the throne room** have been taken out to their edges: the whole month in the god's floor, night by night, and the stars joined up in gold wire; the king's own eyes in his.
+- **Sixty-odd new things to walk up to and look at,** all of them with something to say.
+
 **New in 3.1.2: the journey begins in the gate square again.**
 
 A test build with one fix.
