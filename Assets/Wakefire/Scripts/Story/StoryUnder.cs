@@ -112,7 +112,7 @@ namespace Wakefire
                 SetCount("under_hoard", 0);
                 Player.I.coins += had;
                 Sfx.Play("coin_big", 0.9f, 0.02f);
-                yield return Narrate($"On top of four hundred years of left sandals: {{g}}{had} shekels{{/}}, with your thumbprint still on them.^You take them back. Nothing under the heap objects.| Nothing under the heap is in a position to.");
+                yield return Narrate($"Beside four hundred years of left sandals: {{g}}{had} shekels{{/}}, with your thumbprint still on them.^You take them back. Nothing under the beds objects.| Nothing under the beds is in a position to.");
             }
             else
                 yield return Narrate("Sandals. Four hundred years of them, and every one of them a left.^The First Watch was buried in its boots. Something under the beds has been correcting this, a night at a time.| "

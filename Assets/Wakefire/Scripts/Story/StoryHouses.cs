@@ -114,10 +114,10 @@ namespace Wakefire
                     return true;
                 case "oldfisher":
                     Abed("oldfisher", at, "fisher", "idle", "fisher",
-                        () => One(Narrate("An old man asleep in a heap of net, the way fishermen do.^Abu-Nur's father. The skiff on the trestles is the one he is going to finish in the morning, and has been for thirty years.")),
+                        () => One(Narrate("An old man asleep on the boards, the way fishermen do.^Abu-Nur's father. The skiff on the trestles is the one he is going to finish in the morning, and has been for thirty years.")),
                         () => Twice("oldfisher", "Old Fisherman", "fisher",
                             "That skiff will be the fastest thing in the harbour.| I only need the morning. You haven't seen one about?",
-                            "My boy sleeps in his boat. I sleep in my nets. His mother slept in a bed, and look where it got her.| Comfortable. It got her comfortable."), 0.3f);
+                            "My boy sleeps in his boat. I sleep on the floor beside mine. His mother slept in a bed, and look where it got her.| Comfortable. It got her comfortable."), 0.3f);
                     return true;
             }
             return SpawnGate(who, at);

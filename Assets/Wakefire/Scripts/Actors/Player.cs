@@ -97,6 +97,7 @@ namespace Wakefire
         int combo;
         bool queued;
         float stateClock, rollCd, idleClock, hurtFlash, skidClock;
+        static readonly int WalkId = Shader.PropertyToID("_WF_Walk");
         Vector2 vel, knock, rollDir, lastVel, tread;
         const float RollTime = 0.42f;
         SpriteRenderer shadow;
@@ -299,6 +300,7 @@ namespace Wakefire
                 view.lookAhead = Vector2.Lerp(view.lookAhead, state == State.Free || state == State.Roll ? vel * 0.14f : Vector2.zero, 1f - Mathf.Exp(-2.5f * dt));
             anim.Tick(dt);
             Place();
+            Shader.SetGlobalVector(WalkId, new Vector4(pos.x, pos.y, Passing == null && state != State.Dead ? 1f : 0f, 0f));       // (the grass gives way to him)
             Pass();
 
             if (anim.model) anim.model.frozen = state == State.Stone;

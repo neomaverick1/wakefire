@@ -105,13 +105,15 @@ def land(seed=7):
     for (ox, oy, ow, oh) in ((192, 6, 86, 20), (2, 152, 5, 44)):
         for ty in range(oy, oy + oh - 3, 6):
             for tx in range(ox + (ty // 6 % 2) * 3, ox + ow - 3, 7):
-                a[ty:ty + 3, tx:tx + 3] = GREEN_D * 0.8; a[ty:ty + 1, tx:tx + 2] = GREEN_D * 1.25; a[ty + 3:ty + 4, tx + 1:tx + 4] = GREEN * 0.7
+                # (a round head, the light on top of it, and its shadow on the grass)
+                a[ty + 4:ty + 5, tx + 1:tx + 5] = GREEN * 0.62
+                a[ty:ty + 4, tx + 1:tx + 3] = GREEN_D * 0.78; a[ty + 1:ty + 3, tx:tx + 4] = GREEN_D * 0.78; a[ty:ty + 2, tx + 1:tx + 2] = GREEN * 1.25; a[ty + 1:ty + 2, tx:tx + 2] = GREEN * 1.10
     # ---- the sea: the coast runs along the foot of the terraces, the quay, the foot of the cliffs
     coast = np.full(W, 206.0)
     coast[:8] = 204; coast[8:92] = 213; coast[92:188] = 206; coast[188:278] = 207; coast[278:] = 196
     coast = coast + (noise(rng, 1, W, 3)[0] - 0.5) * 3
     sea = yy >= coast[None, :]
-    wave = (((yy * 3 + xx + (fine * 5).astype(int)) % 9) == 0) | (((yy * 3 + xx + (fine * 5).astype(int)) % 9) == 1)
+    wave = ((yy % 6) == 2) & (((xx + (yy // 6) * 13 + ((yy // 6) % 3) * 4) % 27) < 5)              # (a line of swell here and there, and still water between)
     a[sea] = SEA; a[sea & wave] = SEA_L
     deep = np.clip((yy - coast[None, :]) / 14.0, 0, 1)[..., None]
     a = np.where(sea[..., None], a * (1 - 0.25 * deep), a)
@@ -124,10 +126,9 @@ def land(seed=7):
     # ---- the Hill: rock from the west edge of the sheet to the wall of the city, down to the top of the terraces
     edge = 88 + (noise(rng, H, 1, 4)[:, 0] - 0.5) * 6
     hill = (xx < edge[:, None]) & (yy < 149 + (noise(rng, 1, W, 3)[0][None, :] - 0.5) * 3)
-    strata = ((yy + (big * 9).astype(int)) % 5) == 0
-    rock = ROCK[None, None, :] * (0.86 + 0.3 * (fine[..., None] - 0.5)) + (big[..., None] - 0.5) * 26
-    rock[strata] = rock[strata] * 0.72
-    rock[np.roll(strata, 1, 0)] = rock[np.roll(strata, 1, 0)] * 1.12
+    ledge = (yy + (big * 16).astype(int)) % 11                                    # (ledges, each a lit lip, a face, and the dark under it)
+    rock = np.repeat((ROCK * 0.92)[None, None, :], H, 0).repeat(W, 1).astype(float)
+    rock[ledge == 0] = ROCK * 1.22; rock[(ledge == 9) | (ledge == 10)] = ROCK * 0.70; rock[(ledge >= 6) & (ledge < 9)] = ROCK * 0.82
     a[hill] = rock[hill]
     face = hill & ~np.roll(hill, 1, 0) | (hill & ~np.roll(hill, -2, 0))            # its upper lip lit, its foot in shade
     foot = ~hill & np.roll(hill, 2, 0) & ~sea
@@ -141,25 +142,29 @@ def land(seed=7):
     # (small, close, and a little under the night: nobody has walked there, and it should not shout over the places he has)
     street = PATH * 0.86
     a[(xx >= 189) & (xx < cx1 - 2) & (yy >= cy0 + 2) & (yy < 144)] = street
-    by = cy0 + 4
-    row = 0
-    while by < 141:
-        h = 5 if row % 3 else 6
-        bx = 190 + (row % 2) * 2
-        while bx < cx1 - 8:
-            k = int(rng.integers(0, 100))
-            w = 5 + k % 3
-            if k < 10:
-                a[by:by + h, bx:bx + w] = GREEN * 0.8; a[by + 1:by + 3, bx + 2:bx + 4] = GREEN_D * 0.8        # a court, with a tree in it
+    INK = np.array([26, 22, 40], float)
+    by, row = cy0 + 5, 0
+    while by < 136:
+        bx = 191 + (row % 2) * 3
+        while bx < cx1 - 11:
+            k = int(rng.integers(0, 100)); w = 9 + k % 4
+            if bx + w > cx1 - 3: break
+            if k < 13:
+                # a court: a lawn inside a low wall, and a tree in the middle of it
+                a[by:by + 8, bx:bx + w] = WHITE * 0.86; a[by + 1:by + 7, bx + 1:bx + w - 1] = GREEN * 0.92
+                m = bx + w // 2; a[by + 2:by + 6, m - 2:m + 2] = GREEN_D * 0.95; a[by + 2:by + 4, m - 2:m] = GREEN * 1.22; a[by + 6:by + 7, m - 2:m + 2] = GREEN_D * 0.6
             else:
-                roof = ROOFS[0] if by < 92 else ROOFS[1]                    # red tile up by the temple, blue down by the water
-                if k > 93: roof = ROOFS[4]
-                roof = (roof * 0.7 + street * 0.3) * (0.9 + 0.2 * rng.random())
-                a[by:by + h - 1, bx:bx + w] = roof
-                a[by:by + 1, bx:bx + w] = roof * 1.15
-                a[by + h - 1:by + h, bx:bx + w] = WHITE * 0.86
-            bx += w + (2 if k % 4 else 3)
-        by += h + (2 if row % 4 != 3 else 4)
+                # a house: its roof inside a white parapet, the front wall under it with a door and a window, and its shadow on the street
+                roof = ROOFS[0] if by < 90 else ROOFS[1]                    # red tile up by the temple, blue down by the water
+                roof = roof * 0.86 + street * 0.10
+                a[by:by + 5, bx:bx + w] = WHITE * 0.95; a[by + 1:by + 5, bx + 1:bx + w - 1] = roof; a[by + 1:by + 2, bx + 1:bx + w - 1] = roof * 0.78
+                a[by + 5:by + 8, bx:bx + w] = WHITE * 0.84; a[by + 5:by + 6, bx:bx + w] = WHITE * 0.98
+                d = bx + 2 + k % (w - 4); a[by + 6:by + 8, d:d + 1] = INK * 1.6
+                e = bx + w - 2 if d < bx + w // 2 else bx + 1; a[by + 6:by + 7, e:e + 1] = np.array([236, 176, 84], float) if k % 3 == 0 else INK * 1.9
+                a[by + 1:by + 9, bx + w:bx + w + 1] = street * 0.70
+            a[by + 8:by + 9, bx:bx + w + 1] = street * 0.62
+            bx += w + 3
+        by += 12 if row % 3 != 2 else 14
         row += 1
     # the wall, and a tower every so often
     for (x0, y0, x1, y1) in ((cx0, cy0, cx1, cy0 + 2), (cx1 - 2, cy0, cx1, 146), (187, 144, cx1, 146), (cx0, cy0, cx0 + 2, 140)):

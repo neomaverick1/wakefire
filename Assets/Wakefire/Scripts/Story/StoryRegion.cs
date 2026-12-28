@@ -68,7 +68,7 @@ namespace Wakefire
                     break;
                 case "abunur":
                     Pair("abunur", at, "fisher", "lie", "idle", "fisher",
-                        () => One(Narrate("Abu-Nur the fisherman, asleep in a heap of net, smiling at a fish only he can see.")), TalkAbuNur);
+                        () => One(Narrate("Abu-Nur the fisherman, asleep in his boat, smiling at a fish only he can see.")), TalkAbuNur);
                     break;
                 case "taxman":
                     Pair("taxman", at, "sleeper_b", "lie", "idle", "man",
@@ -79,7 +79,7 @@ namespace Wakefire
                     break;
                 case "flourboy":
                     Pair("flourboy", at, "captain_child", "cower", "idle", "child",
-                        () => One(Narrate("The baker's boy, asleep on the flour sacks, white to the eyebrows.")),
+                        () => One(Narrate("The baker's boy, asleep on his feet, white to the eyebrows.")),
                         () => Bump("flourboy") == 0
                             ? One(Say("Baker's Boy", "I'm not asleep. I'm guarding the flour.| From the goat.", "child", true))
                             : One(Say("Baker's Boy", "It came back. It ate a whole sack.| It looked at me the entire time.", "child", true)));

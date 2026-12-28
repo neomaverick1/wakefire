@@ -17,7 +17,9 @@ W, H = 560, 248                       # a 16:9 screen shows the middle 384 colum
 HERO = (150, 196)                     # where the watchman's feet rest
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 HAZE = np.array([34.0, 32.0, 78.0])
-NIGHT = np.array([0.60, 0.64, 0.92])
+NIGHT = np.array([0.80, 0.83, 1.06])
+RED = {'plaster': ('limewash', 5.1), 'roof': lambda: M('red', 3.2, town.m_glazed(8, 8, 0)), 'clean': True}
+BLUE = {'plaster': ('limewash', 5.1), 'roof': lambda: M('lapis', 3.0, town.m_glazed(8, 8, 0)), 'clean': True}
 
 
 LOW = 0.30          # the city is seen from a rooftop, not from the sky: depth is drawn this much flatter
@@ -225,7 +227,7 @@ def build():
     zm, zz, zy = ziggurat()
     zx, zbase, zs = 296, 234, 0.92
     scaled(zm, zs)
-    p.paste(zm, zx, zbase, far=0.40, dim=0.74, ink=False, seed=3, glow=1.6)
+    p.paste(zm, zx, zbase, far=0.30, dim=0.86, ink=False, seed=3, glow=1.6)
     gx, gy = zx, int(round(zbase - (zz + zy * LOW) * zs * 16))
     # the god's light: a breath of cold fire at the door, and a thin shaft going up from the roof into the sky
     d = np.hypot(xx - gx, (yy - gy) * 1.15)
@@ -235,13 +237,14 @@ def build():
     p.rgb += shaft[..., None] * np.array([46, 66, 128])
     p.veil(176, 226, (44, 38, 92), 0.70, seed=5)
     # the far roofs: small, close together, most of them dark
+    town.STYLE = BLUE
     rng = np.random.default_rng(8)
     x = -30
     while x < W + 40:
         w = float(rng.uniform(4.2, 7.5)); h = float(rng.uniform(1.5, 2.6))
         hm = town.house(w, 2.6, h, seed=int(rng.integers(0, 999)), plain=True, lit=rng.random() < 0.5, roof_stuff=False)
         s = 0.42
-        p.paste(scaled(hm, s), x + w * 8 * s, 216 + int(rng.integers(-2, 3)), far=0.56, dim=0.74, ink=False, seed=int(x))
+        p.paste(scaled(hm, s), x + w * 8 * s, 216 + int(rng.integers(-2, 3)), far=0.46, dim=0.86, ink=False, seed=int(x))
         x += w * 16 * s + rng.uniform(-2, 4)
     p.veil(200, 232, (40, 34, 84), 0.5, seed=6)
     # the middle of the city: taller houses, palms between, a lamp here and there
@@ -252,29 +255,31 @@ def build():
         up = (float(-w / 2 + 0.5), float(-w / 2 + 3.2), 1.6, 1.3) if rng.random() < 0.4 else None
         hm = town.house(w, 2.6, h, seed=int(rng.integers(0, 999)), plain=True, lit=rng.random() < 0.6, upper=up)
         s = 0.68
-        p.paste(scaled(hm, s), x + w * 8 * s, 238 + int(rng.integers(-3, 4)), far=0.32, dim=0.80, seed=int(x) + 5)
+        p.paste(scaled(hm, s), x + w * 8 * s, 238 + int(rng.integers(-3, 4)), far=0.24, dim=0.92, seed=int(x) + 5)
         if k % 2 == 1:
-            p.paste(scaled(town.palm(seed=k, h=3.6), s, 1.0), x + w * 16 * s + 3, 238, far=0.36, dim=0.6, seed=k)
+            p.paste(scaled(town.palm(seed=k, h=3.6), s, 1.0), x + w * 16 * s + 3, 238, far=0.26, dim=0.86, seed=k)
         x += w * 16 * s + rng.uniform(2, 10); k += 1
     p.veil(226, 254, (36, 30, 76), 0.30, seed=7)
+    town.STYLE = RED
     # near: the watchman's roof on the left, the street's other roofs below, the gate tower and its guardian on the right
     hw, hd, hh = 9.0, 3.6, 4.2
     hy = HERO[1] + int(round((hh + hd * LOW * 0.5) * 16))
-    p.paste(scaled(town.house(hw, hd, hh, seed=3, plaster=3, plain=True, lit=True, ladder_x=2.6), 1.0), HERO[0] + 10, hy, far=0.04, dim=0.84, seed=1)
+    p.paste(scaled(town.house(hw, hd, hh, seed=3, plaster=3, plain=True, lit=True, ladder_x=2.6), 1.0), HERO[0] + 10, hy, far=0.02, dim=1.0, seed=1)
     for (cx, w, h, sd, pl) in ((282, 7.4, 3.0, 12, 0), (20, 6.0, 3.4, 21, 2), (520, 6.0, 3.2, 23, 4)):
-        p.paste(scaled(town.house(w, 3.4, h, seed=sd, plaster=pl, plain=True, lit=True), 1.0), cx, 292, far=0.10, dim=0.80, seed=sd)
-    p.paste(town.palm(seed=4, h=3.8), 236, 282, far=0.06, dim=0.5, seed=2)
-    p.paste(town.palm(seed=9, h=3.2), 338, 292, far=0.08, dim=0.55, seed=3)
+        p.paste(scaled(town.house(w, 3.4, h, seed=sd, plaster=pl, plain=True, lit=True), 1.0), cx, 292, far=0.06, dim=0.96, seed=sd)
+    p.paste(town.palm(seed=4, h=3.8), 236, 282, far=0.04, dim=0.86, seed=2)
+    p.paste(town.palm(seed=9, h=3.2), 338, 292, far=0.04, dim=0.86, seed=3)
+    town.STYLE = None
     ty = 288
-    p.paste(scaled(tower(), 1.0), 408, ty, far=0.05, dim=0.74, seed=4)
-    p.paste(scaled(town.lamassu(True, scale=1.3), 1.0, 0.5), 400, ty - int(3.6 * 16) - int(2.2 * LOW * 16 * 0.45), far=0.04, dim=0.72, seed=5)
+    p.paste(scaled(tower(), 1.0), 408, ty, far=0.03, dim=0.98, seed=4)
+    p.paste(scaled(town.lamassu(True, scale=1.3), 1.0, 0.5), 400, ty - int(3.6 * 16) - int(2.2 * LOW * 16 * 0.45), far=0.02, dim=1.04, seed=5)
     # a palm leaning in across the moon's edge
-    p.paste(town.palm(seed=2, h=4.6), 208, 238, far=0.0, dim=0.36, seed=6)
+    p.paste(town.palm(seed=2, h=4.6), 208, 238, far=0.0, dim=0.62, seed=6)
     # light that spills: lamps, torches, the door on the summit
     g1 = ndimage.gaussian_filter(p.glow, (2.2, 2.2, 0)); g2 = ndimage.gaussian_filter(p.glow, (7.0, 7.0, 0))
     p.rgb += g1 * 70 + g2 * 150
     # darker toward the corners, so the middle holds the eye
-    v = 1 - 0.30 * np.clip(np.hypot((xx - W / 2) / (W / 2), (yy - H * 0.55) / (H * 0.75)) - 0.55, 0, 1) ** 1.5
+    v = 1 - 0.18 * np.clip(np.hypot((xx - W / 2) / (W / 2), (yy - H * 0.55) / (H * 0.75)) - 0.55, 0, 1) ** 1.5
     p.rgb *= v[..., None]
     img = np.clip(p.rgb, 0, 255).astype(np.uint8)
     Image.fromarray(np.dstack([img, np.full((H, W), 255, np.uint8)])).save(f'{OUT}/title_bg.png')

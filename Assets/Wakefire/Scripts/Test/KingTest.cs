@@ -24,7 +24,6 @@ namespace Wakefire
             var p = Player.I;
             p.SetState(Player.State.Free, "idle");
             yield return new WaitForSeconds(0.6f);
-            p.health.max = p.health.hp = 400;
             float t0 = Time.time;
             bool shotTalk = false;
             while (!(SleeplessKing.I && SleeplessKing.I.Fighting) && Time.time - t0 < 90f)
@@ -35,6 +34,7 @@ namespace Wakefire
             }
             Controls.Fake = Vector2.zero;
             var k = SleeplessKing.I;
+            p.health.max = p.health.hp = 400;      // (only now: the picture of the king on his throne is taken with the life one has)
             t.Note("the king is up and fighting: " + (k && k.Fighting ? "ok" : "FAILED") + $" after {Time.time - t0:0.0}s");
             if (!k) yield break;
             yield return t.Shot("k1-fight", 0.4f);

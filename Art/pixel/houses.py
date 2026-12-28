@@ -11,7 +11,7 @@ from forge import (Model, M, Mat, RAMPS, hash2, vnoise, fbm, m_brick, m_ashlar, 
                    m_stripes, m_reeds, m_glazed, m_clumps)
 import town
 import gates
-from town import Mats, PX, rnd, door, window, beam_ends, parapet, jar, stairs, ladder, cloth, merlons
+from town import Mats, PX, rnd, door, window, beam_ends, parapet, jar, stairs, bench, ladder, cloth, merlons
 
 
 class Building:
@@ -389,14 +389,12 @@ def bakery():
     m.part(); m.box(cx - 0.36, cy - 0.36, h, cx + 0.36, cy + 0.36, h + 1.5, M('brick', 4.0, m_soot(h + 0.5, 1.6)), top=M('dark', 1.0))
     m.part(); m.box(cx - 0.44, cy - 0.44, h + 1.38, cx + 0.44, cy + 0.44, h + 1.5, M('brick', 3.4), top=M('dark', 0.8))
     m.light(cx, cy - 0.4, h + 1.5, 2.2, (1.0, 0.55, 0.25), 0.35)
-    # the roof: flour drying, a rack
-    m.part(); m.box(-0.4, 0.5, h, 1.5, 1.7, h + 0.5 * PX, mt.reed)
-    sacks(m, mt, 3.4, 1.0, z=h, n=2, seed=7)
+    # the roof: her washing
     rack(m, mt, -0.3, 1.5, 3.2, h, cloths=('cream', 'linen', 'cream'), seed=3)
     # the stair, outside, on the right
     stairs(m, mt, x1 - 2.6, x1, 0, h)
     return Building('lt_bakery', m, w, d, h, doors=[(dx, 'open')], stair=(x1 - 2.6, x1), upper=(ux0, ux1, ud, uh), roof_door=ux0 + 3.2, walk=(x0, x1),
-                    blocks=[(3.2, 0.7, 4.3, 1.6), (-0.5, 3.1, 1.7, d)], tall=[(cx - 0.5, cx + 0.5, 1.5, cy - 0.55)], extra=[(-4.1, -0.4, -1.1, 0), (-0.3, -0.45, 0.95, 0)])
+                    blocks=[(-0.5, 3.1, 1.7, d)], tall=[(cx - 0.5, cx + 0.5, 1.5, cy - 0.55)], extra=[(-4.1, -0.4, -1.1, 0), (-0.3, -0.45, 0.95, 0)])
 
 
 def tax_office():
@@ -441,7 +439,7 @@ def oracle_house():
     mt = Mats(17, 1)
     m = Model()
     x0, x1 = -w / 2, w / 2
-    white = M('limewash', 4.6, m_plaster(bricks=True))
+    white = M('limewash', 4.6, m_plaster())
     m.part(); m.box(x0, 0, 0, x1, d, h, white, top=M('limewash', 4.2, m_mottle(12, 0.4)))
     m.part(); m.box(x0 - PX, -PX, 0, x1 + PX, d, 0.34, mt.plinth, top=mt.trim)
     m.part(); m.box(x0 - PX, -PX, h - 0.4, x1 + PX, d, h - 0.14, M('lapis', 3.6, m_zigzag(8, 3, 2), ramp2='gold'))
@@ -505,10 +503,9 @@ def pottery():
     window(m, mt, -3.6, 0, 1.0, 0.44, 0.46, lit=False)
     for k, jx in enumerate((-2.7, -2.0, -1.2, -0.4, 0.5)):
         jar(m, mt, jx, -0.3, 0, s=1.0 if k % 2 == 0 else 0.86, kind=3, mat=mt.pot if k % 3 else mt.pot2)
-    # the low roof: rows of jars drying, a mat, the ladder up to the loft roof
+    # the low roof: rows of jars drying, the ladder up to the loft roof
     for ry in (1.0, 1.6, 2.2, 2.8, 3.4):
         pots_row(m, mt, x0 + 1.5, xs - 2.9, ry, h, step=0.42, s=0.42, seed=int(ry * 7))
-    m.part(); m.box(xs - 2.2, 0.7, h, xs - 0.9, 1.9, h + 0.5 * PX, mt.reed)
     trapdoor(m, mt, xs - 0.9, 2.9, h)
     ladder(m, mt, x0 + 0.6, 0, h, lean=0.45, w=0.4)
     return Building('lt_pottery', m, w, d, h, doors=[(xs + 1.8, 'open')], ladders=[x0 + 0.6], hatch=(xs - 0.9, 2.9), walk=(x0, xs),
@@ -540,7 +537,7 @@ def beer_house():
         window(m, mt, wx, 0, 1.62, 0.46, 0.4, lit=True, bars=False)
     bracket_sign(m, mt, dx + 1.5, 0, 2.4, 'cup', out=0.6)
     # the bench along the wall, the big jars with their drinking reeds, a table somebody is still at
-    m.part(); m.box(2.0, -0.42, 0, 5.2, -0.1, 0.34, mt.wall_plain, top=mt.trim)
+    bench(m, mt, 2.0, 5.2, -0.42)
     for k, jx in enumerate((-1.45, -0.86)):
         jar(m, mt, jx, -0.36, 0, s=0.96, kind=3, mat=mt.pot2 if k else mt.pot)
         m.part(); m.beam((jx + 0.06, -0.36, 1.0), (jx + 0.34, -0.5, 1.5), 0.6 * PX, M('straw', 4.6))
@@ -550,21 +547,19 @@ def beer_house():
     m.part()
     for cx in (3.2, 3.55, 3.84):
         m.turned(cx, -0.72, [(0.035, 0.4), (0.06, 0.52)], mt.pot, n=6, cap=mt.dark)
-    # the roof they drink on: benches, jars, a lamp on a pole
+    # the roof they drink on: benches, a table, a lamp on a pole
     m.part(); m.box(-1.5, 1.0, h, 1.5, 1.24, h + 0.3, mt.wood_h, top=M('wood', 4.8))
     m.part(); m.box(-1.5, 2.6, h, 1.5, 2.84, h + 0.3, mt.wood_h, top=M('wood', 4.8))
     m.part(); m.box(-0.9, 1.6, h + 0.3, 0.9, 2.3, h + 0.38, mt.wood_h, top=M('wood', 4.9))
     for lx, ly in ((-0.7, 1.75), (0.7, 2.15)):
         m.part(); m.box(lx - 0.05, ly - 0.05, h, lx + 0.05, ly + 0.05, h + 0.3, mt.beam)
-    jar(m, mt, 3.6, 2.0, h, s=1.0, kind=3)
-    jar(m, mt, 4.4, 1.3, h, s=0.8, kind=0)
     jar(m, mt, 0.0, 1.95, h + 0.38, s=0.5, kind=0, mat=mt.pot2)
     m.part(); m.box(4.9 - PX, 3.4 - PX, h, 4.9 + PX, 3.4 + PX, h + 1.3, mt.beam)
     lamp(m, mt, 4.9, 3.3, h + 1.32, strength=0.6, radius=3.0)
     # the stair, outside, on the left
     stairs(m, mt, x0 + 2.6, x0, 0, h)
     return Building('lt_beer', m, w, d, h, doors=[(dx, 'open')], stair=(x0 + 2.6, x0), walk=(x0, x1), door_w=1.5,
-                    blocks=[(-1.6, 0.9, 1.6, 3.1), (3.2, 1.0, 4.8, 2.9), (4.6, 3.2, 5.2, d)], extra=[(2.0, -0.45, 5.2, 0), (-1.8, -0.6, -0.5, 0), (2.9, -1.0, 4.1, -0.45)])
+                    blocks=[(-1.6, 0.9, 1.6, 3.1), (4.6, 3.2, 5.2, d)], extra=[(2.0, -0.45, 5.2, 0), (-1.8, -0.6, -0.5, 0), (2.9, -1.0, 4.1, -0.45)])
 
 
 def weavers():
@@ -669,7 +664,7 @@ def net_loft():
     gates.opening(m, dx, 0, 2.0, 1.8, 'boards', False, seed=6); gates.way(m, dx, 0, 2.0, 1.8, kind='big', look='wood', tone=3.7, lit=False)
     m.part(); m.box(dx - 1.1, -0.1, 1.8, dx + 1.1, 0, 1.92, mt.beam)
     bracket_sign(m, mt, dx + 2.2, 0, 1.9, 'fish', out=0.6)
-    # nets over a rail at the east end, oars, floats
+    # nets over a rail at the east end, oars
     net = M('straw', 3.8, m_lattice(3), soft=True)
     m.part()
     for px in (2.0, 3.9):
@@ -685,9 +680,6 @@ def net_loft():
     for k, ox in enumerate((0.6, 0.9)):
         m.part(); m.beam((ox, -0.14, 0), (ox + 0.2, -0.04, 2.3), 0.9 * PX, mt.beam)
         m.part(); m.box(ox + 0.12, -0.06, 1.9, ox + 0.34, -0.04, 2.5, M('wood', 4.6))
-    m.part()
-    for k in range(4):
-        m.blob(3.4 + 0.24 * k, -0.9, 0.1, 0.1, 0.1, 0.1, M('cedar', 3.8), n=6, rings=3, seed=k)
     return Building('lt_netloft', m, w, d, h, doors=[(dx, 'open')], door_w=1.2, tall=[(x0, x1, 1.4)], extra=[(1.9, -1.1, 4.2, 0), (0.5, -0.2, 1.3, 0)])
 
 
@@ -707,15 +699,10 @@ def goat_house():
         shutters(m, wx, 0, 1.36, colour='cedar', shut=True)
     # the ladder: somebody else's, borrowed forty nights ago
     ladder(m, mt, 2.15, 0, h, lean=0.5, w=0.4)
-    # the roof: what was a garden in tubs, eaten level; a hatch; one sandal
-    for k, tx in enumerate((-2.5, -1.6, -0.7)):
-        m.part(); m.box(tx - 0.34, 2.2, h, tx + 0.34, 2.9, h + 0.3, M('clay', 3.8), top=M('wood', 2.4))
-        m.part()
-        for q in range(4):
-            m.box(tx - 0.24 + q * 0.16, 2.44, h + 0.3, tx - 0.2 + q * 0.16, 2.48, h + 0.36, M('olive', 3.0))
+    # the roof: a hatch, and the goat
     trapdoor(m, mt, 1.3, 1.9, h)
     return Building('lt_goat', m, w, d, h, doors=[(dx, 'barred')], ladders=[2.15], hatch=(1.3, 1.9), walk=(x0, x1),
-                    blocks=[(-3.0, 2.1, -0.3, 3.3)], leaves={0: ('barred', 1.0, 1.75, 0)})
+                    leaves={0: ('barred', 1.0, 1.75, 0)})
 
 
 # ------------------------------------------------------------------ the gate square
@@ -756,19 +743,14 @@ def watch_house():
     for wx in (-1.6, -0.5):
         window(m, mt, wx, 0, 2.24, 0.3, 0.42, lit=True, bars=True)
     # the bench the day watch sat on, and over it the shields
-    m.part(); m.box(-2.1, -0.44, 0, 0.1, -0.1, 0.34, mt.wall_plain, top=mt.trim)
+    bench(m, mt, -2.1, 0.1)
     for k, sx in enumerate((-1.75, -1.15, -0.55, 0.0)):
         col = ('bronze', 'bronze', 'gold', 'bronze')[k]
         m.part(); m.face([(sx + 0.26 * math.cos(a), 1.75 + 0.26 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)], -0.05, M(col, 4.2 + 0.2 * (k % 2), gloss=0.03))
         m.part(); m.face([(sx + 0.07 * math.cos(a), 1.75 + 0.07 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)], -0.07, M(col, 5.0, gloss=0.04))
-    # the roof: the rack the rattles hang on, a mat
-    m.part(); m.box(0.0, 1.2, h, 1.6, 2.4, h + 0.5 * PX, mt.reed)
-    m.part(); m.box(-1.8, 3.2, h, -0.2, 3.3, h + 1.0, mt.beam)
-    for k in range(4):
-        m.part(); m.box(-1.6 + k * 0.4, 3.14, h + 0.5, -1.5 + k * 0.4, 3.2, h + 0.86, M('wood', 4.6))
     stairs(m, mt, x1 - 2.7, x1, 0, h)
     return Building('ak_watch', m, w, d, h, doors=[(dx, 'open')], stair=(x1 - 2.7, x1), walk=(x0 + tw, x1), door_w=1.2,
-                    tall=[(x0, x0 + tw, 2.0, 0.0)], blocks=[(-1.9, 3.0, -0.1, d)], extra=[(-2.1, -0.45, 0.1, 0)])
+                    tall=[(x0, x0 + tw, 2.0, 0.0)], extra=[(-2.1, -0.45, 0.1, 0)])
 
 
 def merchant_house():
@@ -814,10 +796,8 @@ def merchant_house():
     m.push((0, 0, h))
     doorway(m, mt, 0.0, d - ud, w=0.9, h=1.6, glow=True, ajar=0.35)
     m.pop()
-    # the roof in front of them: a rug, cushions
+    # the roof in front of them: a rug
     m.part(); m.box(-1.6, 0.45, h, 1.6, 1.3, h + 0.5 * PX, M('red', 3.4, m_zigzag(8, 3, 2), ramp2='gold'))
-    for k, (cx, cy) in enumerate(((-3.6, 1.0), (3.5, 1.2), (4.2, 0.8))):
-        m.part(); m.blob(cx, cy, h + 0.1, 0.24, 0.2, 0.09, M(('blue', 'fig', 'ochre')[k], 4.0, soft=True), n=7, rings=3, seed=k)
     return Building('ak_merchant', m, w, d, h, doors=[(0.0, 'barred')], upper=(ux0, ux1, ud, uh), roof_door=0.0, walk=(x0, x1), door_w=1.5,
                     leaves={0: ('big', 1.6, 2.1, 3)},
                     extra=[(-1.32, -1.02, -0.98, -0.68), (0.98, -1.02, 1.32, -0.68), (-2.98, -0.98, -2.22, -0.26), (2.22, -0.98, 2.98, -0.26)])
@@ -846,7 +826,7 @@ def tablet_house():
     doorway(m, mt, dx, 0, w=1.05, h=1.8, glow=True, ajar=0.36)
     m.part(); m.box(dx - 0.8, -0.07, 2.02, dx + 0.8, 0, 2.4, M('clay', 4.4, town.m_cuneiform(4)), top=M('clay', 4.8))
     # the bench the length of the wall, and on it what was handed in
-    m.part(); m.box(x0 + 0.4, -0.46, 0, 1.4, -0.1, 0.36, mt.wall_plain, top=mt.trim)
+    bench(m, mt, x0 + 0.4, 1.4, -0.46)
     clay = [M('clay', 4.3, m_mottle(4, 0.5)), M('clay', 3.7, m_mottle(4, 0.5)), M('sandstone', 4.3, m_mottle(4, 0.4))]
     r = rnd(8)
     for k in range(7):
@@ -854,11 +834,11 @@ def tablet_house():
         for q in range(int(r.integers(1, 5))):
             m.part(); m.box(bx - 0.2 + r.uniform(-0.03, 0.03), -0.38 + r.uniform(-0.02, 0.02), 0.36 + q * 0.06, bx + 0.2, -0.16, 0.42 + q * 0.06, clay[(k + q) % 3], top=clay[(k + q + 1) % 3])
     # the roof: today's lines, in rows, with a way left along the front and at the east end
-    for ry in np.arange(0.9, 3.1, 0.5):
-        for rx in np.arange(x0 + 0.6, x1 - 2.9, 0.56):
-            if hash2(int(rx * 10), int(ry * 10), 3) < 0.12:
-                continue
-            m.part(); m.box(rx, ry, h, rx + 0.4, ry + 0.3, h + 0.05, clay[int(hash2(int(rx * 7), int(ry * 9), 5) * 3)], top=clay[int(hash2(int(rx * 3), int(ry * 5), 7) * 3)])
+    tablet = M('clay', 4.6)
+    for ry in (1.0, 1.75, 2.5):                        # (one kind of tablet, none missing: a class of eleven)
+        for k in range(11):
+            rx = x0 + 0.7 + k * 0.62
+            m.part(); m.box(rx, ry, h, rx + 0.44, ry + 0.36, h + 1.6 * PX, M('clay', 3.4), top=tablet)
     trapdoor(m, mt, 3.7, 2.2, h)
     ladder(m, mt, 4.3, 0, h, lean=0.45, w=0.4)
     return Building('ak_tablets', m, w, d, h, doors=[(dx, 'open')], ladders=[4.3], walk=(x0, x1), hatch=(3.7, 2.2),
@@ -893,9 +873,8 @@ def ilta_house():
     # the bed on the roof, empty
     m.part(); m.box(-2.4, 1.6, h, -0.6, 2.6, h + 0.26, mt.wood_h, top=M('linen', 4.4, soft=True))
     m.part(); m.box(-2.4, 1.6, h + 0.26, -2.0, 2.6, h + 0.36, M('linen', 4.8, soft=True))
-    jar(m, mt, 0.3, 2.8, h, s=0.8, kind=0)
     return Building('ak_ilta', m, w, d, h, doors=[(dx, 'open')], ladders=[2.4], walk=(x0, x1),
-                    blocks=[(-2.5, 1.5, -0.5, 2.9), (0.0, 2.5, 0.7, 3.2)], extra=[(dx + 0.5, -0.8, dx + 1.0, 0)])
+                    blocks=[(-2.5, 1.5, -0.5, 2.9)], extra=[(dx + 0.5, -0.8, dx + 1.0, 0)])
 
 
 def lamp_house():
@@ -930,8 +909,6 @@ def lamp_house():
         m.part(); m.box(sx - PX, -0.7, 0, sx + PX, -0.5, 0.5, mt.beam)
     for q in range(6):
         m.part(); m.blob(-2.4 + q * 0.36, -0.58, 0.6, 0.09, 0.06, 0.05, mt.pot if q % 2 else mt.pot2, n=7, rings=3)
-    for q in range(9):
-        m.part(); m.blob(-2.6 + (q % 5) * 0.4, 1.0 + (q // 5) * 0.5, h + 0.05, 0.1, 0.07, 0.05, M('clay', 3.4), n=6, rings=3, seed=q)
     return Building('ak_lamps', m, w, d, h, doors=[(dx, 'lit')], leaves={0: ('plain', 1.0, 1.75, 2)}, extra=[(-2.7, -0.85, -0.3, 0)])
 
 

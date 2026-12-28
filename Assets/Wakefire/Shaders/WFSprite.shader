@@ -34,6 +34,8 @@ Shader "Wakefire/Sprite"
         [PerRendererData] _SnowTex ("The same ground under the snow (a = how soon it goes white)", 2D) = "white" {}
         [PerRendererData] _SnowNormal ("Its shape", 2D) = "bump" {}
         [PerRendererData] _WetTex ("The same ground in the rain: when a puddle takes it, how it shines, how hard it is", 2D) = "black" {}
+        [PerRendererData] _BladeTex ("What stands up on it, lifted off it: tufts and flowers (a = which plant, and how far up)", 2D) = "black" {}
+        _Blades ("Is there any of that", Float) = 0
         _Laid ("Which of those are there (1 = snow, 2 = rain, 3 = both)", Float) = 0
         _Leafy ("Leaves: snow lies on them in clumps, and drops patter in them", Float) = 0
         _Settled ("How much snow has settled on a figure", Float) = 0
@@ -92,12 +94,14 @@ Shader "Wakefire/Sprite"
                 float _Leafy;
                 float _Settled;
                 float _Burns;
-                float _Printed, _Lies, _Void;
+                float _Blades, _Printed, _Lies, _Void;
             CBUFFER_END
             float4 _MainTex_TexelSize;
             TEXTURE2D(_SnowTex);
             TEXTURE2D(_SnowNormal);
             TEXTURE2D(_WetTex);
+            TEXTURE2D(_BladeTex);
+            float4 _WF_Walk;       // where his feet are (xy), and whether they are on the ground (z)
             float4 _WF_Hearths[4];      // fires that burn low enough to keep the snow off: xy = where, z = how far (World/Weathering.cs)
             float4 _WF_Peek;       // xy = the walker's middle (world), z = how wide a window he gets, w = 1 while there is one
             TEXTURE2D(_NormalTex);
@@ -361,6 +365,31 @@ Shader "Wakefire/Sprite"
                 return o;
             }
 
+            // The wind in the grass. Every tuft and every flower was lifted off the ground it was painted on (Art/pixel/grass.py) and is laid back
+            // here, a pixel or two over to one side while a gust goes by, or away from whoever walks through it: its upper half first and farthest.
+            // In the dream there is no wind: it all swings together, slowly, like weed on the floor of the sea.
+            float Lean(float code, float swing)
+            {
+                float v = code - 128.0, a = swing + (fmod(v, 32.0) / 31.0 - 0.5) * 0.30;
+                float far = a > 0.76 ? 2.0 : a > 0.57 ? 1.0 : 0.0;
+                return v > 63.5 ? far : max(far - 1.0, 0.0);
+            }
+            float3 InTheWind(float3 bare, float2 uv, float2 world, float dream)
+            {
+                float2 q = floor(world * 16.0), d = q - floor(_WF_Walk.xy * 16.0);
+                float t = floor(_Time.y * 8.0) / 8.0, blow = saturate(abs(_WF_Storm.y)), way = 1.0, swing;
+                if (dream > 0.5) { swing = sin(t * 1.15 + q.x * 0.021 - q.y * 0.013); way = swing < 0.0 ? -1.0 : 1.0; swing = abs(swing) * 0.88; }
+                else swing = WF_Noise(q / float2(82.0, 46.0) - float2(t * (0.50 + 1.4 * blow), t * 0.08)) + blow * 0.30;
+                if (_WF_Walk.z > 0.5 && abs(d.x) < 9.0 && d.y > -5.0 && d.y < 6.0) { way = d.x < 0.0 ? -1.0 : 1.0; swing = 1.3; }
+                for (int k = 2; k >= 0; k--)
+                {
+                    half4 b = SAMPLE_TEXTURE2D(_BladeTex, sampler_PointClamp, uv - float2(way * k * _MainTex_TexelSize.x, 0.0));
+                    float code = floor(b.a * 255.0 + 0.5);
+                    if (code > 127.5 && abs(Lean(code, swing) - k) < 0.5) return b.rgb;
+                }
+                return bare;
+            }
+
             half4 frag(V i) : SV_Target
             {
                 float bayer = WF_Bayer(i.positionCS.xy);
@@ -372,6 +401,7 @@ Shader "Wakefire/Sprite"
                 float edge = 0;
                 if (_Model > 0.5) c = ModelPixel(i.uv, edge) * i.color;
                 else c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.color;
+                if (_Ground > 0.5 && _Blades > 0.5) c.rgb = InTheWind(c.rgb, i.uv, i.world, dream);
                 clip(c.a - 0.5);
                 if (_Cut.y > _Cut.x) clip(min(i.world.y - _Cut.x, _Cut.y - i.world.y));
                 // (in at a doorway: nothing of him shows over the lintel or through the wall beside it)

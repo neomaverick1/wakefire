@@ -114,7 +114,7 @@ class Barrow(Floor):
                 ring = inner & (np.abs(rr - 17.0) < 0.8)
                 T.put(ring, 'gold', np.full((H, W), 2.6), 1.2)
             else:
-                T.put(inner, 'pale', np.full((H, W), 3.3) + (T_hash(xx, yy, c, r) - 0.5) * 0.7, 1.0)
+                T.put(inner, 'pale', np.full((H, W), 3.6), 1.0)
                 if (c + r) % 2 == 0:
                     # five eyes, the way the old boards have them
                     for (ex, ey) in ((-10, -10), (10, -10), (0, 0), (-10, 10), (10, 10)):
@@ -122,9 +122,12 @@ class Barrow(Floor):
                         T.put(inner & (e < 3.6), 'lapis', np.full((H, W), 3.6), 1.3)
                         T.put(inner & (e < 1.5), 'pale', np.full((H, W), 5.0), 1.5)
                 else:
-                    # a field of small dots
-                    dot = inner & (((xx - x0) % 8 == 4) & ((yy - y0) % 8 == 4))
-                    T.put(dot, 'carpet', np.full((H, W), 3.0), 1.2)
+                    # a frame of lapis, and in it a red eye between four small ones
+                    q = np.maximum(np.abs(dx), np.abs(dy))
+                    T.put(inner & (q > 12.4) & (q < 13.6), 'lapis', np.full((H, W), 3.2), 1.2)
+                    T.put(inner & (rr < 3.6), 'carpet', np.full((H, W), 3.6), 1.4)
+                    for (ex, ey) in ((-7, -7), (7, -7), (-7, 7), (7, 7)):
+                        T.put(inner & (np.hypot(dx - ex, dy - ey) < 2.0), 'lapis', np.full((H, W), 3.6), 1.3)
         self.m.marker("board", ox, oy, w=CELL, h=CELL)
 
 
@@ -209,8 +212,8 @@ def barrow():
                         "{g}'THE WAY NORTH OPENS WHEN BOTH STANDARDS ARE DOWN. NEITHER WILL TAKE HIS DOWN FIRST.'{/}^"
                         "Scratched below, by a mason: {g}'this is why we could not have two doors.'{/}")
     F.chest(door, 340, 186, "bw_map", "map_barrow")
-    X, Y = door.p(66, 200); m.model("drum_blue", bprops.drum('blue'), X, Y, box=(-6, -8, 6, 0))
-    X, Y = door.p(350, 200); m.model("drum_red", bprops.drum('red'), X, Y, box=(-6, -8, 6, 0))
+    X, Y = door.p(48, 200); m.model("drum_blue", bprops.drum('blue'), X, Y, box=(-6, -8, 6, 0))
+    X, Y = door.p(368, 200); m.model("drum_red", bprops.drum('red'), X, Y, box=(-6, -8, 6, 0))
     for (x, y) in ((88, 204), (346, 120), (60, 120)):
         kit.pot(m, *door.p(x, y))
     F.set(door, 'hanging', 160, None, None, 'blue', 'bars'); F.set(door, 'hanging', 256, None, None, 'red', 'bars')
@@ -296,7 +299,7 @@ def barrow():
     F.dreamthing(blue, 60, 185, "bw_fire", "flame", "dream_fire", lambda fi: bprops.tripod(True, fi), box=(-6, -8, 6, 0), source=True, frames=4)
     X, Y = blue.p(348, 200); m.model("rack_blue", bprops.shield_rack('blue'), X, Y, box=(-13, -5, 13, 0))
     F.torch(blue, 44, 140); F.torch(blue, 150, 198); F.torch(blue, 276, 198)
-    F.set(blue, 'tent', 136, 73, "A captain's tent, pitched indoors, with a trench dug round it for the rain.^It has not rained in here for four hundred years.| They put that down to the trench.", 'blue', 2.4)
+    F.set(blue, 'tent', 136, 73, "A captain's tent, pitched indoors, against the rain.^It has not rained in here for four hundred years.| They put that down to the tent.", 'blue', 2.4)
     F.set(blue, 'tent', 280, 73, None, 'blue', 2.4)
     F.set(blue, 'plan_table', 104, 204, "A table of sand, and on it the battle, in little men of clay.^In this one, Baltu wins.| There is a thumb print on the back of every one of Ushur's men, where he was pushed over.", 'blue')
 

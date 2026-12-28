@@ -24,7 +24,7 @@ LANE = (216, 248)                   # the lane west of the square
 PATH = (446, 462)                   # the path along the south: to the merchant's porch, to the tablet house and Ilta's
 
 # The district's own look: the lime wash of the town below it, under roofs of red-glazed tile.
-LOOK = {'plaster': ('limewash', 5.1), 'clean': True, 'roof': lambda: M('red', 3.2, m_glazed(8, 8))}
+LOOK = {'plaster': ('limewash', 5.1), 'clean': True, 'roof': lambda: M('red', 3.2, m_glazed(8, 8, 0))}
 
 # what the board by each door says: (how far from the door it stands, the words)
 NAMES = {
@@ -73,8 +73,8 @@ def build():
     hkit.green(T, T.all(), seed=5)
     # the drill square in the watch's yard: a floor of beaten earth with a line of stones round it
     drill = T.rect(208, 100, 144, 84)
-    hkit.calm(T, drill, 'dust', base=3.7, seed=4, amp=0.2, pebbles=0.0)
-    T.border(drill, ramp='pale', tone=4.2, width=1, hgt=0.8)
+    import yard
+    yard.yard(T, drill, seed=4)
     # the square before the gate: big pale stones
     square = T.rect(380, 92, 200, 216) | T.rect(376, 58, 208, 40)
     # the lane, the path along the south, and a paved path from every door to the way it belongs to
@@ -90,7 +90,7 @@ def build():
     hkit.streets(T, [(square, 12, 14, 22, (12,), 3.9), (lane | path, 12, 11, 17), (paths, 19, 8, 12)])
     # the market: brick laid herringbone, a kerb round it, and the well in a court of tiles
     market = T.rect(592, 62, 224, 270)
-    T.bricks(market, seed=21, bw=8, bh=4, ramp='brick', base=3.8, jitter=0.4, herring=True)
+    T.bricks(market, seed=21, bw=12, bh=6, ramp='brick', base=4.3, jitter=0.5)
     T.border(market, ramp='pale', tone=4.3, width=2, hgt=1.2)
     court = T.rect(608, 252, 64, 64)
     T.tiles(court, seed=17, size=16, ramp='tile', base=3.9, checker='flag')
@@ -109,10 +109,12 @@ def build():
     pool = T.rect(250, 322, 88, 56)
     T.water(pool, seed=24, deep=10.0)
     T.border(pool, ramp='lapis', tone=3.4, width=2, hgt=1.0)
+    import veg
+    veg.lilies(T, ((256, 330, 0, True), (267, 328, 1, False), (260, 340, 2, False), (317, 358, 0, False), (326, 353, 1, True), (312, 367, 2, False)))
     # ---- garden beds
     for (x, y, w, h, sd, crop) in ((230, 282, 48, 20, 1, 'grass'), (310, 282, 48, 20, 2, 'grass'), (230, 404, 40, 26, 3, 'grass'), (322, 404, 36, 26, 4, 'grass'),      # Ilu-Bani's
                                    (738, 352, 26, 40, 5, 'grass'), (784, 352, 24, 28, 6, 'dry'),                                                                        # Ilta's
-                                   (532, 356, 28, 64, 7, 'grass')):                                                                                                     # the tablet house's leeks
+                                   (532, 356, 28, 64, 7, 'leek')):                                                                                                     # the tablet house's leeks
         hkit.bed(T, x, y, w, h, seed=sd, crop=crop)
     # flowers, where somebody planted them: either side of a gate, at the corners of the grass
     for (x, y, k) in ((250, 192, 'y'), (296, 192, 'y'), (196, 100, 'w'), (196, 150, 'w'),                               # the drill yard (the captain's idea)
@@ -177,7 +179,7 @@ def build():
             "The pell. The watch hits it instead of each other.^It has never once hit back, and it still has the better record.")
     m.model("ak_pell", houses.pell(0), 312, 150, box=(-3, -4, 3, 0))
     kit.say(m, "ak_butt", houses.butt(0), 340, 84, (-8, -5, 8, 0),
-            "The archery butt. There are three arrows in it.^There are forty in the wall behind it, and one in the bench.")
+            "The archery butt. There are three arrows in it.^The other forty are somewhere over the wall. Nobody has been sent to look.")
     m.model("spear_rack", dprops.spear_rack(), 228, 78, box=(-12, -4, 12, 0))
     m.model("bench_1", hkit.bench(1.5, 1), 268, 80, box=(0, -6, 24, 0))
     for k, (x, y) in enumerate(((196, 204), (356, 204))):
@@ -196,13 +198,7 @@ def build():
     for (x, y, sd) in ((680, 124, 1), (760, 124, 2), (720, 234, 3)):
         m.stall(f"stall_{sd}", sd, x, y, town)
     m.model("well", town.well(), 640, 284, box=(-14, -26, 14, 0), kind="well")
-    m.model("amphorae", town.amphorae(31), 628, 128)
-    m.model("sacks", town.sacks(32), 764, 244)
-    m.model("amphorae_b", town.amphorae(33), 618, 236)
-    m.model("crates", town.crates(0), 800, 128)
     m.model("cart", town.cart(3), 770, 316, box=(-16, -16, 30, 0))
-    for k, (x, y) in enumerate(((600, 76), (808, 76), (600, 324), (808, 324))):
-        m.model("lt_bollard", town.post(0.7), x, y, box=(-2, -3, 2, 0))
     kit.palm(m, 604, 180, 2)
     # ---- the lamp seller's oil yard
     for k, x in enumerate((838, 870, 902)):
@@ -215,7 +211,6 @@ def build():
     kit.say(m, "ak_fig", houses.fig_tree(1), 772, 424, (-4, -6, 4, 0),
             "A fig tree, forty years old, heavy with fruit.^Widow Ilta planted it the week her husband went out for figs. To save him the trip.")
     m.model("coop_0", hkit.coop(0), 738, 432, box=(0, -11, 16, 0))
-    m.model("washing_ilta", hkit.washing(1, 2.0, ('cream', 'blue', 'linen')), 934, 420, box=(0, -3, 3, 0))
     kit.pot(m, 826, FS + 6, False); kit.pot(m, 892, FS + 6, True)
     # ---- the tablet house's plot
     hkit.tree(m, 544, 436)

@@ -44,13 +44,14 @@ RAMPS = {
     'basalt': hexes('#0d0b15', '#191722', '#282532', '#3a3644', '#4f4b58', '#69656e', '#858188'),
     # the bed of the sea, with the sea gone from it: sand that is still wet, the mud the last of the water left, weed
     'bedsand': hexes('#2a2530', '#443b42', '#625452', '#836f62', '#a38c76', '#c1aa8c', '#dbc8a6'),
+    'seasand': hexes('#2a2530', '#443b42', '#594c4c', '#6f5e57', '#836f62', '#937d6c', '#a38c76', '#b79f83', '#dbc8a6'),
     'bedmud': hexes('#15131d', '#231f29', '#342d36', '#483f45', '#5d5354', '#766a63'),
     'kelp':   hexes('#0c1717', '#142526', '#1e3630', '#2c4a39', '#416042', '#5b794c'),
     'shell':  hexes('#5a5360', '#8a8088', '#b8aeac', '#dcd4c8', '#f4eee0'),
 }
 DULL = {'carpet', 'night', 'dust', 'earth', 'soil', 'sand', 'straw', 'ash', 'moss', 'dry', 'grass', 'lawn', 'plank', 'water'}       # what no floor is polished in
 SURF = {'earth': 's', 'dust': 's', 'soil': 's', 'sand': 's', 'ash': 's', 'grass': 'g', 'lawn': 'g', 'straw': 'g', 'dry': 'g', 'sere': 'g', 'moss': 'g', 'water': 'a', 'plank': 'w',
-        'bedsand': 's', 'bedmud': 's', 'kelp': 'g', 'shell': 's'}
+        'bedsand': 's', 'seasand': 's', 'bedmud': 's', 'kelp': 'g', 'shell': 's'}
 
 
 class Terrain:
@@ -149,7 +150,7 @@ class Terrain:
             self.rid[p | p2] = self.ramp(ramp)
 
     def slabs(self, mask, seed=2, rows=(11, 13, 10, 12), wmin=13, wmax=24, ramp='flag', base=3.7, jitter=1.1,
-              whole=True, wear=0.5, joint=-2.0, moss=0.0):
+              whole=True, wear=0.5, joint=-1.25, moss=0.0):
         """Paving of cut stone. With whole=True a slab is laid only if its middle is inside the mask,
         so the edge of the paving follows the stones instead of slicing through them."""
         X, Y = self.xx, self.yy
@@ -157,7 +158,7 @@ class Terrain:
         if len(ys) == 0:
             return mask
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        laid = self.none()
+        laid = self.none(); worn = fbm(X / 30.0, Y / 30.0, self.seed + seed + 17, 2)
         tone = np.zeros((self.H, self.W)); hgt = np.zeros((self.H, self.W)); isj = self.none()
         y = y0 - (seed * 5) % rows[0]; r = 0
         while y < y1:
@@ -170,7 +171,7 @@ class Terrain:
                     cy, cx = min(max((ya + yb) // 2, 0), self.H - 1), min(max((xa + xb) // 2, 0), self.W - 1)
                     inside = mask[cy, cx] if whole else mask[ya:yb, xa:xb].any()
                     if inside:
-                        j = (hash2(r, k, self.seed + seed + 7) - 0.5) * jitter
+                        j = (hash2(r, k, self.seed + seed + 7) - 0.5) * jitter + round((worn[cy, cx] - 0.5) * 4 * wear) / 2
                         laid[ya:yb, xa:xb] = True
                         tone[ya:yb, xa:xb] = j; hgt[ya:yb, xa:xb] = 1.0
                         # the joint: the last row and column of each stone
@@ -180,8 +181,7 @@ class Terrain:
             y += h; r += 1
         if not whole:
             laid &= mask
-        w_ = (fbm(X / 30.0, Y / 30.0, self.seed + seed + 17, 2) - 0.5) * 2 * wear
-        self.put(laid, ramp, base + tone + np.round(w_ * 2) / 2, hgt)
+        self.put(laid, ramp, base + tone, hgt)
         jm = laid & isj
         self.tone[jm] = base + joint; self.hgt[jm] = 0
         if moss:
@@ -210,7 +210,7 @@ class Terrain:
         tone = base + jit; hgt = np.ones((self.H, self.W))
         self.put(mask, ramp, tone, hgt)
         jm = mask & j
-        self.tone[jm] = base - 1.7; self.hgt[jm] = 0
+        self.tone[jm] = base - 1.15; self.hgt[jm] = 0
 
     def cobbles(self, mask, seed=4, cell=6, ramp='cobble', base=3.5, jitter=1.3):
         """Round stones set close: each a small dome, lit on its north-west shoulder."""
@@ -281,37 +281,55 @@ class Terrain:
         self.tone[~mask & (land < 4.5 + (fbm(self.xx / 18.0, self.yy / 9.0, self.seed + seed, 2) - 0.5) * 3)] -= 0.9
 
     def seabed(self, mask, seed=20, base=3.5, weed=0.5):
-        """The bottom of a harbour with the sea gone from it: wet sand lying in the long ripples the swell
-        left, a few runnels where the last of the water went out, darker hollows that are still wet, shell,
-        a pebble or two, and weed lying flat where it was let fall, combed the way the tide went."""
-        X, Y = self.xx, self.yy
-        sd = self.seed + seed
-        big = fbm(X / 90.0, Y / 60.0, sd, 2)
-        wav = fbm(X / 44.0, Y / 44.0, sd + 1, 2)
-        rip = np.sin((Y + wav * 46.0) * 1.05 + X * 0.07)
-        tone = base + np.round((big - 0.5) * 2.2) * 0.5 + 0.9 * (rip > 0.6) - 0.6 * (rip < -0.75)
-        self.put(mask, 'bedsand', tone, 0.5 + rip * 0.4)
-        # hollows that have not dried: the same sand, a tone darker, smooth (no ripple in them)
-        wet = mask & (fbm(X / 58.0, Y / 34.0, sd + 7, 2) > 0.74)
-        self.put(wet, 'bedsand', base - 0.7 + (fbm(X / 9.0, Y / 9.0, sd + 8, 2) - 0.5) * 0.5, 0.3)
-        rim = mask & ~wet & (fbm(X / 58.0, Y / 34.0, sd + 7, 2) > 0.725)
-        self.tone[rim] += 0.5
-        # runnels: thin, wandering, mostly north to south (down to where the sea went)
-        ch = fbm(X / 34.0, Y / 140.0, sd + 4, 2)
-        run = mask & (np.abs(ch - 0.5) < 0.012)
-        self.put(run, 'bedmud', 3.2 + (fbm(X / 6.0, Y / 6.0, sd + 5, 2) - 0.5) * 0.8, 0.0)
-        # shell: small pale flecks, thick in patches
-        sh = mask & ~run & (hash2(X, Y, sd + 11) < 0.006 + 0.03 * (fbm(X / 24.0, Y / 24.0, sd + 12, 2) > 0.66))
-        self.put(sh, 'shell', 2.6 + hash2(X, Y, sd + 13) * 1.6, 0.9)
-        self.tone[np.roll(sh, (1, 1), (0, 1)) & mask & ~sh] -= 0.7
-        self.pebbles(mask & ~run, 0.002, seed + 15, ramp='rock')
-        # weed: fronds a few pixels wide and a dozen long, all lying one way
-        if weed:
-            patch = fbm(X / 38.0, Y / 30.0, sd + 17, 2) > (0.76 - 0.16 * weed)
-            lane = hash2(np.floor_divide(X + (Y // 5), 3), np.floor_divide(Y, 14), sd + 18) < 0.5
-            fr = mask & ~run & patch & lane & (((X + (Y // 5)) % 3) != 0)
-            self.put(fr, 'kelp', 3.0 + hash2(np.floor_divide(X + (Y // 5), 3), np.floor_divide(Y, 14), sd + 19) * 1.6 - 0.8 * (((X + (Y // 5)) % 3) == 2), 0.8)
-            self.tone[np.roll(fr, (1, 1), (0, 1)) & mask & ~fr] -= 0.8
+        """The bottom of a harbour with the sea gone from it, laid the way the beach is: wet sand in one flat colour, a second just off it in
+        long low shapes, the marks of the swell in short families, and weed standing in clumps, all of it leaning the way the tide went."""
+        import ground3
+        X, Y = self.xx, self.yy; sd = self.seed + seed; b = float(round((base - 3) * 2 + 4))
+        self.put(mask, 'seasand', b, 0.5)
+        n = fbm(X / 74.0, Y / 26.0, sd, 2)
+        self.put(ground3.blades(self, n < 0.36, seed + 1, 1, 1) & mask, 'seasand', b - 1, 0.4)
+        self.put(ground3.blades(self, n > 0.66, seed + 2, 1, 1) & mask, 'seasand', b + 1, 0.6)
+        rng = np.random.default_rng(sd); area = mask.sum() / 256.0
+        near = []
+        for _ in range(int(area * 0.12)):
+            cx, cy = int(rng.integers(8, max(9, self.W - 30))), int(rng.integers(6, max(7, self.H - 16)))
+            if not mask[cy - 4:cy + 13, cx - 4:cx + 26].all() or any(abs(cx - a) < 40 and abs(cy - c) < 22 for a, c in near): continue
+            near.append((cx, cy))
+            for k in range(int(rng.integers(2, 5))):
+                x, y, w = cx + int(rng.integers(-4, 5)), cy + k * 3, int(rng.integers(8, 18))
+                for i in range(w):
+                    yy = y + (1 if i < 2 or i > w - 3 else 0)
+                    if 0 <= x + i < self.W and yy < self.H and mask[yy, x + i]:
+                        self.tone[yy, x + i] = b - 1.6; self.hgt[yy, x + i] = 0.2
+        if weed: self.weed(mask, seed + 3, weed)
+
+    def weed(self, mask, seed=1, much=0.5):
+        """Weed off the bottom of the sea: a clump is five to seven fronds out of one foot, the middle ones the tallest, dark behind and light at the tip."""
+        rng = np.random.default_rng(self.seed + seed * 7 + 5); r = self.ramp('kelp'); area = mask.sum() / 256.0
+        ok = ndimage.binary_erosion(mask, iterations=3); taken = []
+        for _ in range(int(area * 0.05 * much * 6)):
+            if len(taken) >= area * 0.05 * much: break
+            cx, cy = int(rng.integers(10, max(11, self.W - 14))), int(rng.integers(18, max(19, self.H - 5)))
+            if not ok[cy, cx] or any(abs(cx - a) < 46 and abs(cy - c) < 34 for a, c in taken): continue
+            taken.append((cx, cy))
+            for (ox, oy, big) in ((0, 0, 1.0), (13, 4, 0.7), (-11, 6, 0.6))[:int(rng.integers(1, 4))]:
+                fx, fy, k = cx + ox, cy + oy, 5 if big > 0.8 else 3
+                if not (8 <= fx < self.W - 12 and 20 <= fy < self.H - 3) or not mask[fy - 19:fy + 2, fx - 7:fx + 11].all(): continue      # (a whole one or none)
+                foot = ((self.xx + 0.5 - fx - 1) / (k + 3.0)) ** 2 + ((self.yy + 0.5 - fy) / 2.4) ** 2 <= 1
+                self.tone[foot & mask] -= 1.2
+                pts = {}
+                for i in sorted(range(k), key=lambda i: -abs(i - (k - 1) / 2.0)):
+                    c0 = i - (k - 1) / 2.0; h = int((18 - 3.0 * abs(c0)) * (0.5 + 0.5 * big)); x0 = fx + c0 * 1.6
+                    for t in range(h):
+                        q = t / max(1.0, h - 1.0); x = int(round(x0 + c0 * 2.6 * q + 3.0 * q * q + 0.9 * np.sin(q * 6.0 + i))); y = fy - t
+                        w = 2 if q < 0.72 else 1
+                        for d in range(w): pts[(x + d, y)] = 5.0 if q > 0.6 else 4.0 if d == 0 else 3.0
+                for (x, y) in list(pts):
+                    for (a, c) in ((1, 0), (-1, 0), (0, -1), (0, 1)):
+                        if (x + a, y + c) not in pts and 0 <= x + a < self.W and 0 <= y + c < self.H and mask[y + c, x + a]:
+                            self.rid[y + c, x + a] = r; self.tone[y + c, x + a] = 0.0; self.hgt[y + c, x + a] = 0.6
+                for (x, y), t in pts.items():
+                    if 0 <= x < self.W and 0 <= y < self.H and mask[y, x]: self.rid[y, x] = r; self.tone[y, x] = t; self.hgt[y, x] = 1.0
 
     def rock(self, mask, seed=10, base=3.6, ramp='rock'):
         """Bare rock seen from above: slabs a tone apart, split by cracks."""

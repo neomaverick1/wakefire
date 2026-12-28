@@ -82,17 +82,17 @@ def m_ashlar(bw=16, bh=8, seed2=3):
         t = (hash2(col, row, seed + seed2) - 0.5) * 0.8
         t = np.where(a == bh - 1, t + 0.7, t)             # top edge of each block (v grows upward)
         t = np.where((a == 0) | (b == 0), -1.2, t)
-        chip = (hash2(col, row, seed + 9) > 0.86) & (a >= bh - 2) & (b <= 2)
+        chip = np.zeros(np.shape(t), bool)      # (whole stones)
         return np.where(chip, -1.0, t), None
     return f
 
 
-def m_plaster(bricks=True, crack=True):
+def m_plaster(bricks=False, crack=False):
     """Mud plaster: broad patches a tone apart, a few cracks, and near the ground or at a worn
     corner the brick it covers."""
     brick = m_brick(8, 4, -0.9, 0.7)
     def f(u, v, P, seed):
-        t = np.round((fbm(u / 22.0, v / 14.0, seed) - 0.5) * 3.2) * 0.42
+        t = np.zeros(np.shape(u), float)
         sel = None
         if crack:
             c = np.abs(vnoise(u / 19.0 + 3.1, v / 27.0, seed + 31) - 0.5) < 0.016
@@ -118,17 +118,15 @@ def m_planks(w=5, along='v', knots=True):
         t = (hash2(k, 0, seed) - 0.5) * 0.9
         t = np.where((a % w) == 0, -1.1, t)
         if knots:
-            t = np.where(hash2(a, np.floor_divide(b, 3), seed + 3) > 0.93, t - 0.7, t)
+            t = np.where(hash2(a, np.floor_divide(b, 5), seed + 3) > 0.985, t - 0.7, t)      # (a knot here and there, and no grain)
         return t, None
     return f
 
 
 def m_mottle(scale=14.0, amp=0.5, specks=0.0, speck_t=0.9):
     def f(u, v, P, seed):
-        t = np.round((fbm(u / scale, v / scale, seed) - 0.5) * 3.0) * amp
-        if specks:
-            t = np.where(hash2(u, v, seed + 13) < specks, t + speck_t, t)
-        return t, None
+        t = np.round((fbm(u / scale, v / scale, seed) - 0.5) * 3.0) * amp if amp > 0.46 else np.zeros(np.shape(u), float)      # (rock and earth; a wall or a roof is one colour)
+        return t, None      # (specks: nothing in the game is strewn with them any more; from above they are dirt)
     return f
 
 
@@ -208,13 +206,13 @@ def m_reeds(w=3):
     return f
 
 
-def m_glazed(bw=8, bh=4):
-    brick = m_brick(bw, bh, -0.8, 0.6, keep=1.0)
+def m_glazed(bw=8, bh=4, vary=0.6):
+    brick = m_brick(bw, bh, -0.8, vary, keep=1.0)
     def f(u, v, P, seed):
         t, _ = brick(u, v, P, seed)
         row = np.floor_divide(v, bh); uu = u + (row % 2) * (bw // 2); col = np.floor_divide(uu, bw)
-        glint = (hash2(col, row, seed + 41) > 0.84) & ((uu % bw) == 2) & ((v % bh) == bh - 2)
-        return np.where(glint, 1.6, t), None
+        return t, None
+    f.tiles = vary == 0                                # (a roof of one colour of tile: town.parapet lays a border inside it)
     return f
 
 
@@ -252,6 +250,7 @@ RAMPS = {
     'fig':     hexes('#241030', '#42184a', '#682660', '#903c70', '#b85c84'),
     'alabaster': hexes('#34262e', '#57434a', '#82685f', '#ad9178', '#d0b692', '#ead8b2', '#fbf0d4'),
     'bone':    hexes('#2c2634', '#4a4250', '#70666c', '#989086', '#bdb49e', '#dcd4b6', '#f2ecd0'),
+    'yew':     hexes('#101a28', '#1a3038', '#27484a', '#386356', '#4f8264', '#76a878', '#a9cc94'),
     'ghost':   hexes('#1e4a5c', '#2e7a86', '#48aaa8', '#7ed6c4', '#bcf2dc', '#ecfff2'),
     'tomb':    hexes('#1c1622', '#30262e', '#4a3a3c', '#66524a', '#84705c', '#a28e72', '#beac8a'),
     'basalt':  hexes('#100e18', '#1e1a26', '#302a38', '#463e4a', '#5e545c', '#7c7070'),

@@ -73,9 +73,12 @@ def temple_yard():
             T.border(disc, ramp='pale', tone=2.7, width=1, hgt=1.0)
             for (qx, qy, kind) in ((cx - 60, cy - 42, 'r'), (cx + 50, cy - 42, 'w'), (cx - 60, cy + 34, 'w'), (cx + 50, cy + 34, 'r')):
                 bedd = T.disc(qx + 5, qy + 5, 17, 11)
-                T.put(bedd, 'soil', 2.6 + ((T.yy // 2) % 2) * 0.7, 0.2); T.border(bedd, ramp='pale', tone=3.6, width=1, hgt=1.0)
-                for (dx, dy) in ((-7, -4), (4, -4), (-2, 3), (10, 3)):
-                    hkit.flowers(T, qx + dx, qy + dy, kind, n=1)
+                T.border(bedd, ramp='pale', tone=4.9, width=2, hgt=1.3)
+                v = (T.yy - qy - 5) / 11.0 + 0.35 * ((T.xx - qx - 5) / 17.0) ** 2          # a cushion of leaves: light on the top of it, dark underneath
+                T.put(bedd, 'lawn', 3.6 - 0.9 * (v > -0.35) - 0.9 * (v > 0.15) - 0.8 * (v > 0.62), 1.0 - 0.6 * v)
+                for r_, oy in enumerate((-9, -4, 1)):                                       # and flowers in three rows, each between two of the last
+                    for ox in range(-13 + 4 * (r_ % 2), 12, 8):
+                        if ((ox + 2) / 14.0) ** 2 + ((oy + 3) / 8.5) ** 2 < 1.0: hkit.flowers(T, qx + 5 + ox, qy + 5 + oy, kind, n=1)
         else:
             cx, cy = (120 if k == 2 else 520), 148
             disc = T.disc(cx, cy, 24, 18)
@@ -150,7 +153,7 @@ def temple_yard():
     kit.sign(m, 360, 470, "sign_yard", "sign_yard")
     for (x, y) in ((76, 552), (564, 552), (76, 420), (564, 420)):          # (one palm, the same at every corner)
         kit.palm(m, x, y, 0)
-    for (x, y, sd) in ((180, 520, 1), (470, 540, 2), (176, 122, 3), (464, 122, 4)):
+    for (x, y, sd) in ((162, 549, 1), (478, 549, 2), (176, 122, 3), (464, 122, 4)):      # (the two troughs in front stand at the ends of the paths, against the wall: they stood on its beds)
         m.model(f"planter_{sd}", town.planter(sd), x, y, box=(-14, -10, 14, 0))
     m.light(320, 260, 7.0, (0.55, 0.62, 1.0), 0.45, flicker=False, h=0.4)
     # ---------------------------------------------------------------- the temple's own furniture

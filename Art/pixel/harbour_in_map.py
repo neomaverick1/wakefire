@@ -81,14 +81,6 @@ def ash_pit():
     m.part(); m.box(-0.64, 0.34, 0, 0.64, 0.48, 0.12, br, top=tp)
     m.part(); m.box(-0.64, -0.34, 0, -0.5, 0.34, 0.12, br, top=tp)
     m.part(); m.box(0.5, -0.34, 0, 0.64, 0.34, 0.12, br, top=tp)
-    ash = M('stone', 4.4, m_mottle(3, 0.8))
-    clink = M('dark', 2.8, m_mottle(2, 0.8))
-    r = rnd(5)
-    m.part()
-    for k in range(9):
-        a = float(r.uniform(0.2, 2.9))
-        rr = float(r.uniform(0.7, 1.0))
-        m.blob(rr * math.cos(a), 0.2 + rr * 0.6 * math.sin(a), 0.04, float(r.uniform(0.1, 0.2)), 0.1, float(r.uniform(0.04, 0.09)), ash if k % 3 else clink, n=6, rings=3, seed=k)
     return m
 
 
@@ -341,8 +333,6 @@ def build():
     F.say("in_bales", bales(1, 'fig'), hall, 232, 170, (0, -10, 27, 0),
           "Bales, corded, each with a seal on it that says it has been looked into.^The cords have never been off. That is how you can tell a careful man: he seals first.")
     F.put("lt_amph", town.amphorae(41), hall, 360, 96); F.put("crates", town.crates(0), hall, 372, 170)
-    F.put("lt_sacks", town.sacks(40), hall, 250, 92)
-    F.put("in_basket_onions", hin.basket(2, 'onions'), hall, 196, 100, box=(-4, -5, 4, 0))
     F.plaque(hall, 208, "{g}THE DUTY OF ASHKEL.{/}^{t}OF ALL THAT COMES IN BY SEA: ONE PART IN TEN.{/}| {t}OF WHAT GOES OUT: THE SAME, FOR FAIRNESS.{/}^{t}OF WHAT STAYS: SEE THE HARBOUR MASTER.{/}")
     F.who(hall, 141, 150, "weigher")
     # the king's plate: for what will not go on a pan. Only something left on it weighs (the Sleeper's Anchor will do)
@@ -437,7 +427,7 @@ def build():
                                        "The ash pit. With your eyes shut there is no sea at the bottom of it: only a long way down on your hands and knees."})
     F.put("in_logs", hin.logs(5, 2), base, 236, 100, box=(0, -22, 28, 0))
     F.say("in_logs_b", hin.logs(4, 5, l=1.3), base, 244, 160, (0, -18, 22, 0),
-          "Cedar, split and stacked: a night's burning is the stack on the left.^The stack on the right is forty nights' worth. Nobody has taken a billet off it.")
+          "Cedar, split and stacked: a night's burning is the small stack.^The big one is forty nights' worth. Nobody has taken a billet off it.")
     F.put("in_jars_2", hin.big_jars(2, 1), base, 136, 100, box=(-6, -8, 16, 0))
     F.ladder(base, 196, "hf_base_up", "hf_top_dn", h=2.6)
     F.lights(base)

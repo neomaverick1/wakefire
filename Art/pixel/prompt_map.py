@@ -187,8 +187,6 @@ class Ship(Floor):
             pk = self.pocket
             T.rock(pk, seed=sd + 12, base=2.3, ramp='cobble')
             T.hgt[pk] = 0.0
-            sand = pk & (fbm(xx / 13.0, yy / 9.0, sd + 13, 2) > 0.57)
-            T.put(sand, 'bedsand', 2.4 + np.round((fbm(xx / 5.0, yy / 4.0, sd + 14, 2) - 0.5) * 2) * 0.5, 0.2)
             T.contact(KERB[0], KERB[3], KERB[2], KERB[3] + FACE, reach=9, strength=1.5)
             sh = pk & ndimage.binary_dilation(self.inside, iterations=16)
             T.tone[sh] -= 0.9
@@ -224,8 +222,9 @@ class Ship(Floor):
         T.tone[show] -= 1.2
         wet = over & (self.depth > SHALLOW)
         # ---- the dream's: the same deck dry, with what forty nights under the sea leave on wood; and the bed, a long way down
-        self._dry(Bd, over, sd, kind='deck')
-        wet = over
+        dry = (fl | (whole & self.inside & (d_in < 7))) & (self.depth > -6) & ~self.isles      # (a little further up than the sea: the foam's edge is the waking world's)
+        self._dry(Bd, (fl | (whole & self.inside & (d_in < 7))) & (self.depth > -16), sd, kind='deck')
+        wet = dry
         far = sea
         Bd.seabed(far, seed=sd + 7, base=1.8, weed=0.3)
         Bd.tone[far] = np.clip(Bd.tone[far] - 0.4, 0, 9)
@@ -237,21 +236,26 @@ class Ship(Floor):
         self.bedmask |= wet | far
 
     def _dry(self, Bd, mask, sd, kind='deck'):
-        """A floor of hers that the sea has been over, with the sea gone: dark, drifted with sand, weed lying on it."""
+        """The same floor in the dream, where she has not shipped a drop: her boards, laid exactly as they are where she is dry, and nothing on them."""
         if not mask.any():
             return
         H, W = self.H, self.W
         xx, yy = self.xx, self.yy
-        Bd.planks(mask, seed=sd, w=7, along='x', base=3.0 if kind == 'deck' else 2.5, ramp='plank')
-        butt = mask & ((yy + (xx // 7) * 37) % 61 == 0)
-        Bd.tone[butt] -= 1.4
-        drift = mask & (fbm(xx / 30.0, yy / 20.0, sd + 21, 2) > 0.7)
-        Bd.put(drift, 'bedsand', 3.6 + np.round((fbm(xx / 9.0, yy / 6.0, sd + 22, 2) - 0.5) * 3) * 0.5, 0.6)
-        lane = hash2(np.floor_divide(xx + (yy // 5), 3), np.floor_divide(yy, 14), sd + 23) < 0.5
-        weed = mask & ~drift & (fbm(xx / 30.0, yy / 26.0, sd + 24, 2) > 0.68) & lane & (((xx + (yy // 5)) % 3) != 0)
-        Bd.put(weed, 'kelp', 3.0 + hash2(np.floor_divide(xx, 3), np.floor_divide(yy, 14), sd + 25) * 1.4, 0.8)
-        barn = mask & ~drift & ~weed & (fbm(xx / 11.0, yy / 9.0, sd + 27, 2) > 0.7) & (hash2(xx // 2, yy // 2, sd + 26) < 0.16)
-        Bd.put(barn, 'shell', 2.2, 0.9)
+        deck = kind == 'deck'
+        Bd.planks(mask, seed=sd, w=7 if deck else 8, along='x', base=3.9 if deck else 3.0, ramp='plank')
+        d_in = ndimage.distance_transform_edt(self.inside if deck else self.inside & (xx // CW == 1))
+        if deck:
+            Bd.tone[mask & ((yy + (xx // 7) * 37) % 61 == 0)] -= 1.6
+            Bd.put(mask & (d_in < 7), 'plank', np.full((H, W), 3.1) + (hash2(xx // 3, yy // 9, sd + 5) - 0.5) * 0.7, 1.4)
+            Bd.tone[mask & (np.abs(d_in - 7) < 0.6)] -= 1.5
+            Bd.put(mask & (d_in < 3), 'plank', np.full((H, W), 4.6), 3.2)
+        else:
+            Bd.put(mask & (d_in < 30) & ((yy % 26) < 5), 'plank', np.full((H, W), 2.4) + 0.7 * ((yy % 26) == 0), 1.8)
+            Bd.tone[mask & (d_in < 30) & ((yy % 26) == 5)] -= 1.2
+            keel = mask & (np.abs(self.dx) < 6)
+            Bd.put(keel, 'plank', np.full((H, W), 3.7) + (hash2(xx // 2, yy // 11, sd + 3) - 0.5) * 0.6, 2.2)
+            Bd.tone[mask & (np.abs(np.abs(self.dx) - 6) < 0.6)] -= 1.6
+            Bd.tone[keel & ((yy % 26) == 2) & (np.abs(self.dx) < 2)] -= 2.0
 
     def hold_look(self, T, Bd, rm, sd, whole, fl):
         H, W = self.H, self.W
@@ -293,12 +297,14 @@ class Ship(Floor):
             edge = br & ~ndimage.binary_erosion(br, iterations=2)
             T.tone[edge] += 0.8
         # ---- the dream's
-        self._dry(Bd, over, sd, kind='hold')
+        self._dry(Bd, fl & (self.depth > -40), sd, kind='hold')
         if br.any():
             Bd.seabed(br & ~self.inside, seed=sd + 61, base=3.0, weed=0.4)
             spill = br | (fl & (((xx - (HOLD_CX - half(801, BELOW))) / 40.0) ** 2 + ((yy - 801) / 26.0) ** 2 <= 1))
-            Bd.put(spill & (fbm(xx / 7.0, yy / 5.0, sd + 62, 2) > 0.42), 'straw', 3.6 + np.round((fbm(xx / 4.0, yy / 4.0, sd + 63, 2) - 0.5) * 3) * 0.5, 0.9)
-        self.bedmask |= over
+            # (the barley that ran out by the hole: one heap of it, in three steps, the light on top)
+            deep_ = ndimage.distance_transform_edt(spill)
+            Bd.put(spill, 'straw', 3.0 + 0.8 * (deep_ > 3) + 0.8 * (deep_ > 9), 0.6 + np.minimum(deep_, 9) * 0.3)
+        self.bedmask |= over | damp
 
     def bunk_look(self, T):
         xx, yy = self.xx, self.yy

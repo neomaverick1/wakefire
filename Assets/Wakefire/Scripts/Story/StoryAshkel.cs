@@ -234,7 +234,7 @@ namespace Wakefire
                 yield return AzarSays("That's a bush.");
                 yield return Say("Fishmonger", "In here it's a palace. Out there, I gut fish.|\n...Don't wake me.", "man", true);
             }
-            else yield return Say("Fishmonger", "Mind the moat. It's very deep.| It's a puddle.| Mind it anyway.", "man", true);
+            else yield return Say("Fishmonger", "Mind the moat. It's very deep.| It's the gap between two paving stones.| Mind it anyway.", "man", true);
         }
 
         IEnumerator TalkWidow()

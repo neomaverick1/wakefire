@@ -75,6 +75,22 @@ namespace Wakefire
             return white / (float)Mathf.Max(1, n);
         }
 
+        /// <summary>How much of a piece of the map (in map pixels) is not what it was.</summary>
+        static float ChangedIn(Color32[] a, Color32[] b, RenderTexture rt, int x0, int y0, int x1, int y1)
+        {
+            var c = Shader.GetGlobalVector("_WF_RTWorld");
+            int n = 0, other = 0;
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                {
+                    var p = Map.ToWorld(x + 0.5f, y + 0.5f);
+                    int px = Mathf.FloorToInt((p.x - c.x) * 16f + rt.width * 0.5f), py = Mathf.FloorToInt((p.y - c.y) * 16f + rt.height * 0.5f);
+                    if (px < 0 || py < 0 || px >= rt.width || py >= rt.height) continue;
+                    n++; if (Mathf.Abs(Lum(a[py * rt.width + px]) - Lum(b[py * rt.width + px])) > 0.06f) other++;
+                }
+            return other / (float)Mathf.Max(1, n);
+        }
+
         /// <summary>He goes that way on his own legs for so long (the stick held over).</summary>
         static IEnumerator Walk(Vector2 way, float seconds)
         {
@@ -226,6 +242,22 @@ namespace Wakefire
             Check($"the king's floor gives back what stands on it ({stone * 100:0}% of the picture is polished stone, {seen * 100:0.0}% of it has something in it)", stone > 0.12f && seen > 0.01f);
             yield return Go("crypt", 208, 130);
             Check($"and the crypt's does not ({Share(Read(v.worldRT), c => c.a > 146 && c.a < 160) * 100:0.0}%)", Share(Read(v.worldRT), c => c.a > 146 && c.a < 160) < 0.001f);
+            // ---------------------------------------------------------------- the grass
+            foreach (var place in new[] { "ashkel", "lowtown", "terraces", "cliffs", "necropolis", "necro_road" }) if (!Resources.Load<Texture2D>($"Maps/{place}_blades")) Check($"{place} has its grass", false);
+            yield return Go("terraces", 382, 130);
+            foreach (var e in Enemy.All.ToArray()) if (e) Object.Destroy(e.gameObject);
+            v = PixelView.I;
+            float most = 0; int moved = 0, looks = 0;
+            Color32[] prior = null;
+            for (int i = 0; i < 14; i++)
+            {
+                yield return new WaitForSeconds(0.4f); yield return new WaitForEndOfFrame();
+                var pic = Read(v.worldRT);
+                if (prior != null) { float share = ChangedIn(prior, pic, v.worldRT, 312, 108, 360, 148); most = Mathf.Max(most, share); looks++; if (share > 0f) moved++; }
+                prior = pic;
+            }
+            yield return t.Shot("grass", 0f);
+            Check($"the wind goes through the grass: on a piece of lawn with nobody on it something had moved at {moved} of {looks} looks, at most {most * 100:0.0}% of it", moved >= 3 && most < 0.12f);
             t.Note(bad == 0 ? "WEATHER OK" : $"WEATHER FAILED: {bad}");
         }
 

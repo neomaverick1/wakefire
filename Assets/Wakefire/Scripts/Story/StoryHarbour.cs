@@ -127,7 +127,7 @@ namespace Wakefire
                 else SetCount("saw_no_sea", 0);
             }
             else if (map == "harbour" && Bump("saw_no_harbour") == 0)
-                RunWhenFree(One(Narrate("The harbour is not there.^Every ship in Ashkel is hanging in the air where the water held her, with her cable going straight down to her anchor.| "
+                RunWhenFree(One(Narrate("The harbour is not there.^Every ship in Ashkel is hanging in the air where the water held her. The one out at her anchor has her cable going straight down to it.| "
                     + "The goat is on one of them. Do not ask.")));
         }
 
@@ -302,7 +302,7 @@ namespace Wakefire
                         () => One(Narrate("Ur-Kesh's daughter, asleep over the temple's new mainsail with the needle through and the thread not pulled.^The sign outside says {t}AND DAUGHTER.{/} It ought to say {t}AND FATHER.{/}")));
                     Self("sailmaker", at + new Vector2(0.2f, 1.6f), "sailmaker", "woman",
                         () => Twice("sailmaker", "Sailmaker", "woman",
-                            "The temple wants the sun on it. Big, in red. I am a quarter of the way round.| I stopped when the real one did. Going on seemed like tempting something.",
+                            "The temple wants the sun on it. Big, in red. I am half way round.| I stopped when the real one did. Going on seemed like tempting something.",
                             "My father will tell you the ship is not finished. The ship was finished at the new moon.| He is on his fortieth night of not hammering in one plank. I have known him do sixty."));
                     return true;
                 // ---- the keeper of the Harbour Fire
@@ -400,7 +400,7 @@ namespace Wakefire
                     yield return Say("Keeper", "That is my fire.", "potter", true);
                     yield return Say("Keeper", "...It is drawing well. I laid that. You only LIT it.| Any fool with a light can light.", "potter", true);
                 }
-                else yield return Say("Keeper", "She will want raking at dawn. If there is one.| If there is not, she will want feeding. The stack on the right. Do not touch the stack on the left, that is tonight's.", "potter", true);
+                else yield return Say("Keeper", "She will want raking at dawn. If there is one.| If there is not, she will want feeding. The big stack. Do not touch the small one, that is tonight's.", "potter", true);
                 yield break;
             }
             if (Bump("keeper") == 0)

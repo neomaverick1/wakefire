@@ -163,7 +163,7 @@ def plot(T, x, y, w, h, seed=0):
 
 # ------------------------------------------------------------------ the houses of the dead
 IN_ROAD, IN_HILL = "necro_road_in", "necropolis_in"
-THORN = 'bone'                  # what the hedges up here are made of: thorn, dead, white as a bone, and clipped all the same
+THORN = 'yew'                   # what the hedges up here are made of: yew, that nobody planted for the living, and clipped all the same
 
 # the stone by each door, that says who is behind it: (how far from the door it stands, the words)
 STONES = {
@@ -225,7 +225,7 @@ def ways(T, road, paths, seed=7):
 def yard(T, x0, y0, x1, y1, seed=0):
     """The ground a house of the dead stands on: gravel, raked, pale, a line of stones round it."""
     area = T.rect(x0, y0, x1 - x0, y1 - y0)
-    hkit.calm(T, area, 'ash', base=4.7, seed=seed, amp=0.15, pebbles=0.0)
+    hkit.calm(T, area, 'ash', base=4.7, seed=seed, amp=0.0, pebbles=0.0)
     X, Y = T.xx, T.yy
     T.add(area & ((Y % 4) == 1), -0.35)                       # the rake
     T.border(area, ramp='pale', tone=4.6, width=1, hgt=0.8)
@@ -307,7 +307,7 @@ def necro_road():
     kit.stele(m, 532, 146, 2, text="{g}THE ASSESSOR OF THE DEAD.{/}^{t}DEBTS ARE WEIGHED HERE. THE VAULT OPENS TO WHAT IS OWED, WHEN IT COMES TO BE WEIGHED, "
                                    "OR TO THE NEWS THAT IT IS PAID.{/}| Scratched under it: {t}I STOOD ON THE PLATE. I AM OWED PLENTY. NOTHING.{/}")
     # what he had cut so as never to be without them, in a pen of their own beside his door
-    for k, (x, y) in enumerate(((532, 676), (552, 688), (516, 692))):
+    for k, (x, y) in enumerate(((534, 675), (558, 681), (512, 681))):
         kit.say(m, "tb_sheep", tombs.stone_sheep(1), x, y, (-6, -5, 8, 0),
                 "A sheep, cut in stone, the size of a sheep.^He had six made, so that he would never be without them. People leave them a little grass, to be kind."
                 "~~In the dream it is a stone, and has never looked like anything.")
@@ -325,7 +325,7 @@ def necro_road():
     # stones with things to say
     kit.stele(m, 112, 244, 0, uid="stele_kur", text="stele")
     kit.standard(m, 88, 250)
-    for i, (x, y) in enumerate(((270, 620), (368, 530), (160, 420), (476, 290), (364, 150), (270, 104))):
+    for i, (x, y) in enumerate(((270, 620), (368, 530), (160, 420), (476, 275), (364, 150), (270, 104))):
         kit.stele(m, x, y, i + 1, text=epitaph(i))
     for (x, y) in ((286, 650), (350, 566), (226, 476), (252, 336), (474, 232), (372, 126)):
         kit.spirit_lamp(m, x, y)
@@ -338,10 +338,9 @@ def necro_road():
         for dx in (0, 14, 28):
             for dy in (0, 12):
                 kit.thorn(m, x0 + dx, y0 + dy, 0); k += 1
-    for i, (x, y) in enumerate(((184, 664), (444, 664), (90, 500), (300, 470), (510, 200), (246, 160), (450, 140))):
+    for i, (x, y) in enumerate(((184, 664), (444, 664), (90, 500), (300, 470), (510, 200), (266, 168), (450, 140))):
         kit.urn(m, x, y, i)
     m.model("offer_a", town.offering_table(1), 156, 500, box=(-12, -10, 12, 0))
-    m.model("offer_b", town.offering_table(2, food=False), 420, 462, box=(-12, -10, 12, 0))
     # what the living have left up here, and what is being got ready
     kit.say(m, "open_grave", wild.open_grave(), 322, 512, (-10, -22, 22, 0),
             "A grave, dug, with the spade still standing in the earth.^It is exactly your length.| You stand beside it a moment longer than you need to. It is a coincidence. It is a very good fit.")
@@ -357,7 +356,7 @@ def necro_road():
     m.solid(0, H - 12, 296, H); m.solid(344, H - 12, W, H)
     m.marker("npc", 350, 640, who="namtar")
     m.marker("npc", 148, 512, who="gran_dur")
-    m.marker("npc", 438, 474, who="belu")
+    m.marker("npc", 420, 474, who="belu")
     m.marker("npc", 520, 300, who="goat_tomb")
     for i, x in enumerate((402, 414, 426, 438)):
         m.marker("npc", x, 296, who=f"queue_{i}")
@@ -495,12 +494,11 @@ def necropolis():
         else: kit.stele(m, x, y, i, text=epitaph((6, 10, 11, 9)[i // 2]))
     # the court of the game: four columns that held a roof once, the board, two seats
     for i, (x, y) in enumerate(((484, 416), (606, 416), (484, 488), (606, 488))):
-        m.model(f"col_{i % 2}", necro.broken_column(1.4 - 0.5 * (i % 2), i, fallen=(i == 1)), x, y, box=(-5, -9, 5, -1))
+        m.model(f"col_{i % 2}", necro.broken_column(1.4 - 0.5 * (i % 2), i, fallen=False), x, y, box=(-5, -9, 5, -1))
     m.model("game_board", town.game_board(), 546, 452, box=(-8, -10, 8, 0), kind="look", data={"id": "game_board"})
     m.model("stone_seat", necro.stone_seat(), 520, 452, box=(-5, -8, 5, 0))
     m.model("stone_seat", necro.stone_seat(), 572, 452, box=(-5, -8, 5, 0))
     m.model("offer_c", town.offering_table(3), 300, 404, box=(-12, -10, 12, 0))
-    m.model("offer_d", town.offering_table(4, food=False), 640, 624, box=(-12, -10, 12, 0))
     # the hill's trees, in rows: along the west edge, either side of the gate, behind the court of the game
     for (x, y) in ((60, 480), (60, 556), (60, 620), (320, 622), (448, 600), (704, 560), (704, 620), (640, 380), (560, 172), (620, 172), (300, 300), (444, 300)):
         thorn_tree(m, x, y)
@@ -508,7 +506,7 @@ def necropolis():
         for dx in (0, 14, 28):
             for dy in (0, 12):
                 kit.thorn(m, x0 + dx, y0 + dy, 0)
-    for i, (x, y) in enumerate(((286, 398), (84, 590), (452, 344), (620, 624), (340, 624), (712, 500), (512, 512))):
+    for i, (x, y) in enumerate(((286, 398), (84, 590), (452, 344), (620, 624), (292, 606), (712, 500), (512, 512))):
         kit.urn(m, x, y, i)
     m.marker("npc", 527, 453, who="general_a")
     m.marker("npc", 565, 453, who="general_b")

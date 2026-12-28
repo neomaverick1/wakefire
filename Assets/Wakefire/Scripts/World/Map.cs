@@ -154,7 +154,8 @@ namespace Wakefire
                 bsr.sprite = GetSprite(data.bed, 0, 0);
                 bsr.material = new Material(SpriteMat);
                 bsr.material.SetFloat("_Layer", (float)WorldLayer.Dream);
-                bsr.material.SetFloat("_DreamKeep", 0.4f);        // wet sand keeps some of its own gold, for the light that comes along it
+                bsr.material.SetFloat("_DreamKeep", name == "prompt" ? 0f : 0.4f);        // wet sand keeps some of its own gold, for the light that comes along it; the wreck's boards are one with the rest of her deck
+                bsr.material.SetFloat("_Ground", 1f);             // (a floor like the other one: the light that comes down through the water lies on it too)
                 bsr.sortingOrder = -31999;
                 Normals(bsr, data.bed + "_lin");
             }

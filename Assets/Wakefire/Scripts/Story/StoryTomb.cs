@@ -40,7 +40,7 @@ namespace Wakefire
                 case "tomb_1/hall":
                     line = "The king's guard, in fired clay, a man to a niche all down the hall.^Two of the niches are empty."; break;
                 case "tomb_1/treasury":
-                    line = "The treasury. What the thieves have not got to, behind a grille they could not get through.^Not for want of trying. There is a bent spoon on the floor."; break;
+                    line = "The treasury. What the thieves have not got to, behind a grille they could not get through.^Not for want of trying. There is a bent spoon in what they left behind."; break;
                 case "tomb_1/lampwalk":
                     if (!Has("chapter2_done")) line = "Lamps, coming and going down the walk at the height a man would carry them.^Somebody is carrying them.";
                     break;

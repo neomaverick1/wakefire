@@ -27,13 +27,13 @@ def _foot(m, x0, x1, d, h=0.62):
 
 
 # every town has a colour, and it is the colour of its roofs: red up in Ashkel, lapis in the Lower Town, green bronze on the hill, and down here gold
-TILES = lambda: M('gold', 3.0, town.m_glazed(8, 8))
+TILES = lambda: M('gold', 2.0, town.m_glazed(8, 8, 0))
 
 
 def _tally(m, x, z, w=0.8, h=0.56):
     """A board by a door with the day's reckoning chalked on it."""
     m.part(); m.box(x - w / 2 - 0.04, -0.05, z - 0.04, x + w / 2 + 0.04, 0, z + h + 0.04, M('wood', 3.4, m_planks(3, 'h')))
-    m.part(); m.box(x - w / 2, -0.06, z, x + w / 2, -0.05, z + h, M('dark', 3.4, town.m_cuneiform(4)), )
+    m.part(); m.box(x - w / 2, -0.06, z, x + w / 2, -0.05, z + h, M('clay', 5.0, town.m_cuneiform(4)), )      # (a tablet, and not a hole in the wall)
 
 
 def harbour_office():
@@ -62,10 +62,11 @@ def harbour_office():
     for bx in (dx - 1.12, dx - 0.56, dx, dx + 0.56, dx + 1.12):
         m.box(bx - 0.6 * PX, -0.85, bz + 0.07, bx + 0.6 * PX, -0.79, bz + 0.5, mt.beam)
     m.box(dx - 1.15, -0.87, bz + 0.5, dx + 1.15, -0.78, bz + 0.56, mt.beam)
-    m.part(); m.quad((dx - 0.3, -0.02, bz + 0.07), (dx + 0.3, -0.02, bz + 0.07), (dx + 0.3, -0.02, bz + 0.85), (dx - 0.3, -0.02, bz + 0.85), mt.dark)
+    m.part(); m.box(dx - 0.42, -0.05, bz + 0.07, dx + 0.42, 0, bz + 1.0, mt.beam)
+    m.part(); m.box(dx - 0.32, -0.07, bz + 0.07, dx + 0.32, -0.04, bz + 0.9, M('verdigris', 4.2, m_planks(3, 'v', knots=False)))
     # windows, shuttered with boat paint
-    for wx in (-2.6, 1.5, 2.6):
-        shutters(m, wx, 0, 1.2, w=0.5, h=0.6, colour='verdigris', shut=(wx != 1.5))
+    for wx in (-2.6, 2.75):
+        shutters(m, wx, 0, 1.2, w=0.5, h=0.6, colour='verdigris', shut=True)
     # the bell on its bracket under the eaves, and the rope down to where a hand can reach it
     bx = 2.05
     m.part(); m.box(bx - PX, -0.5, h - 0.72, bx + PX, 0, h - 0.62, mt.beam)
@@ -111,7 +112,8 @@ def customs_house():
     m.part(); m.box(x0, 0, 0, x0 + 0.3, d, h, SALT(4.3), top=mt.roof)
     m.part(); m.quad((x0 + 0.3, d - 0.32, 0), (split, d - 0.32, 0), (split, d - 0.32, h - 0.3), (x0 + 0.3, d - 0.32, h - 0.3), M('dark', 2.2))
     m.part(); m.box(x0 + 0.3, 0.2, 0, split, d - 0.3, 0.04, M('stone', 3.3, m_ashlar(12, 8)), top=M('stone', 3.6, m_ashlar(12, 8)))
-    m.part(); m.box(x0 - 0.1, -0.2, h - 0.26, split + 0.04, d, h, M('reed', 4.0, m_reeds(3)), top=M('reed', 4.6, m_reeds(4)))
+    m.part(); m.box(x0 - 0.1, -0.2, h - 0.26, split + 0.04, d, h + 0.02, mt.roof, top=mt.roof)      # (one roof of one tile, and the strong room with a wall round its own)
+    parapet(m, mt, split, 0, x1, d, h, h=0.24, mat=M('stone', 5.2, m_mottle(12, 0.0)))
     m.part(); m.box(x0 - 0.12, -0.24, h - 0.34, split + 0.04, -0.14, h - 0.2, mt.beam)
     for k in range(4):
         px = x0 + 0.16 + (split - x0 - 0.5) * k / 3.0
@@ -158,7 +160,7 @@ def slack_tide():
     for wx in (-3.4, 1.4, 2.6):
         window(m, mt, wx, 0, 1.56, 0.46, 0.4, lit=True, bars=False)
     bracket_sign(m, mt, dx + 1.35, 0, 2.36, 'cup', out=0.6)
-    # the porch: four posts of driftwood, a sail for a roof, patched
+    # the porch: posts of driftwood, a striped sail for a roof
     px0, px1, out = 0.5, 3.9, 1.7
     grey = M('roof', 4.5, town.m_rings(5))
     m.part()
@@ -171,9 +173,10 @@ def slack_tide():
         for q in range(9):
             s = q / 8.0
             g[i, q] = (px0 - 0.1 + (px1 - px0 + 0.2) * s, -out * t, 2.14 - 0.24 * t - 0.14 * math.sin(math.pi * s) * math.sin(math.pi * t) - 0.03 * math.sin(s * 11))
-    m.part(); m.sheet(g, M('linen', 4.3, m_mottle(7, 0.5, specks=0.01, speck_t=-1.4), soft=True), two=True)
+    for q in range(8):      # (striped, a stripe to a fold)
+        m.sheet(g[:, q:q + 2], M('ochre' if q % 2 else 'cream', 4.8 if q % 2 else 4.9, soft=True), two=True)
     # benches under it, a table, cups, a big jar with the dipper still in it
-    m.part(); m.box(px0 + 0.2, -0.42, 0, px1 - 0.2, -0.14, 0.34, M('cream', 4.2, m_mottle(9, 0.3)), top=M('cream', 4.9))
+    town.bench(m, mt, px0 + 0.2, px1 - 0.2, -0.42, -0.14)
     m.part(); m.box(px0 + 0.7, -1.3, 0.34, px0 + 2.3, -0.8, 0.4, mt.wood_h, top=M('wood', 4.8))
     m.part()
     for lx in (px0 + 0.9, px0 + 2.1):
@@ -183,10 +186,7 @@ def slack_tide():
         m.turned(cx, -1.05, [(0.035, 0.4), (0.06, 0.52)], mt.pot, n=6, cap=mt.dark)
     jar(m, mt, px1 - 0.5, -1.1, 0, s=1.0, kind=3)
     m.part(); m.beam((px1 - 0.5, -1.1, 0.96), (px1 - 0.18, -1.26, 1.4), 0.6 * PX, M('wood', 4.4))
-    # the roof: benches along the parapet, and the mast with its lantern
-    m.part(); m.box(x0 + 0.5, 0.5, h, x0 + 3.4, 0.74, h + 0.3, mt.wood_h, top=M('wood', 4.8))
-    m.part(); m.box(x0 + 0.5, 3.0, h, x0 + 3.4, 3.24, h + 0.3, mt.wood_h, top=M('wood', 4.8))
-    jar(m, mt, x0 + 4.1, 1.9, h, s=0.9, kind=3)
+    # the roof: the mast with its lantern
     mx, my = 1.6, 2.0
     post = M('wood', 4.3, town.m_rings(4))
     m.part(); m.limb([(mx, my, h), (mx, my, h + 2.9)], [0.1, 0.06], post, n=7)
@@ -198,7 +198,7 @@ def slack_tide():
     # the ladder up, at the east end
     ladder(m, mt, x1 - 0.44, 0, h, lean=0.5, w=0.4)
     return Building('hb_tavern', m, w, d, h, doors=[(dx, 'open')], ladders=[x1 - 0.44], walk=(x0, x1), door_w=1.4,
-                    blocks=[(x0 + 0.4, 0.4, x0 + 3.5, 0.84), (x0 + 0.4, 2.9, x0 + 3.5, 3.34), (x0 + 3.7, 1.5, x0 + 4.5, 2.3), (mx - 0.2, my - 0.2, mx + 0.2, my + 0.2)],
+                    blocks=[(x0 + 0.4, 0.4, x0 + 3.5, 0.84), (x0 + 0.4, 2.9, x0 + 3.5, 3.34), (mx - 0.2, my - 0.2, mx + 0.2, my + 0.2)],
                     extra=[(px0 + 0.2, -0.45, px1 - 0.2, 0), (px0 + 0.6, -1.36, px0 + 2.4, -0.74), (px1 - 0.86, -1.4, px1 - 0.14, -0.8),
                            (px0 - 0.08, -out - 0.08, px0 + 0.1, -out + 0.06), (px1 - 0.08, -out - 0.08, px1 + 0.1, -out + 0.06)])
 
@@ -240,17 +240,11 @@ def ship_shed():
     m.part(); m.box(dx - PX, -0.9, 3.12, dx + PX, 0, 3.24, mt.beam)
     m.part(); m.box(dx - 0.07, -0.86, 2.86, dx + 0.07, -0.74, 3.1, M('wood', 3.6))
     m.part(); m.box(dx - 0.3 * PX, -0.81, 1.0, dx + 0.3 * PX, -0.79, 2.86, mt.rope)
-    # the sail hung down the front to dry: off a spar under the eaves, patched, its foot in a heap
+    # the sail hung down the front to dry: off a spar under the eaves, clear of the ground
     sx0, sx1 = 0.6, 3.3
     m.part(); m.limb([(sx0 - 0.15, -0.16, h - 0.24), (sx1 + 0.15, -0.16, h - 0.24)], 0.045, M('wood', 4.4, town.m_rings(4)), n=5)
-    g = np.zeros((8, 9, 3))
-    for i in range(8):
-        t = i / 7.0
-        for q in range(9):
-            s = q / 8.0
-            g[i, q] = (sx0 + (sx1 - sx0) * s + 0.06 * math.sin(t * 3 + s), -0.18 - 0.1 * t - 0.07 * math.sin(s * 9) * t, h - 0.28 - (h - 0.5) * t + 0.05 * math.sin(s * 6) * t)
-    m.part(); m.sheet(g, M('linen', 4.4, m_mottle(8, 0.5, specks=0.012, speck_t=-1.3), soft=True), two=True)
-    m.part(); m.blob((sx0 + sx1) / 2, -0.42, 0.12, 1.2, 0.26, 0.14, M('linen', 4.1, soft=True), seed=3, bump=0.25, n=9, rings=3)
+    import quayside
+    quayside.sail(m, sx0, sx1, h - 0.28, -0.18, 0.30)
     # the tools on the wall at the west end, where a hand finds them without looking
     tx = x0 + 0.8
     m.part(); m.box(tx - 0.5, -0.05, 1.2, tx + 0.5, -0.03, 1.26, mt.beam)

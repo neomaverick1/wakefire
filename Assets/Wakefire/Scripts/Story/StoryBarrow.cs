@@ -34,7 +34,7 @@ namespace Wakefire
             {
                 case "door":
                     if (Bump("bw_door_seen") == 0)
-                        RunWhenFree(One(Narrate("Mud brick, and two of everything: two drums, two colours of shield, two sets of footprints in the dust.^One door. You are standing in it.")));
+                        RunWhenFree(One(Narrate("Mud brick, and two of everything: two drums, two colours of shield, two opinions.^One door. You are standing in it.")));
                     break;
                 case "red":
                     if (!Has(Mech.ClearFlag("barrow", "red")) && Bump("bw_red_seen") == 0)

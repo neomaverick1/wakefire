@@ -108,7 +108,7 @@ def rock(T, rm, tops, gaps, style, seed):
     cope = tp & (d <= COPE)
     run = np.where(ns, P.Y, P.X)
     stone = np.floor_divide(run + 7 * ns, L)
-    tone = base + (P.rnd(stone, ns.astype(int) * 3 + 1, seed) - 0.5) * 0.9 + np.round((P.noise(9.0, 9.0, seed + 3) - 0.5) * 2.0) * 0.35
+    tone = base + (P.rnd(stone, ns.astype(int) * 3 + 1, seed) - 0.5) * 0.9
     P.put(cope, ramp, tone, 2.6)
     joint = cope & (np.mod(run + 7 * ns, L) == L - 1)
     P.put(joint, ramp, base - 1.7, 1.2)
@@ -153,7 +153,7 @@ def _course(P, band, ramp, base, L, seed, jitter=0.8, ns=None, hgt=1.2, joint=-1
     """A run of long stones round the edge of a floor."""
     run = np.where(ns, P.Y, P.X)
     stone = np.floor_divide(run + 5 * ns, L)
-    tone = base + (P.rnd(stone, ns.astype(int) + 4, seed) - 0.5) * jitter + np.round((P.noise(10.0, 10.0, seed + 2) - 0.5) * 2.0) * 0.3
+    tone = base + (P.rnd(stone, ns.astype(int) + 4, seed) - 0.5) * jitter
     P.put(band, ramp, tone, hgt)
     P.put(band & (np.mod(run + 5 * ns, L) == L - 1), ramp, base + joint, 0.3)
 
@@ -208,8 +208,8 @@ def floor(T, rm, style, seed, plain=False):
             # a gutter inside it, for the damp to run in
             P.put(fm & (e > n) & (e <= n + 2), 'basalt', 0.7, -0.2)
             P.put(fm & (e == n + 3), 'flag', 4.3, 1.4)
-            wet = fm & (e > n) & (e <= n + 2) & (P.noise(16.0, 16.0, seed + 6) > 0.56)
-            P.put(wet, 'water', 1.6 + 1.4 * (P.rnd(X // 2, Y, seed + 7) > 0.85), 0.0)
+            wet = fm & (e > n) & (e <= n + 2)
+            P.put(wet, 'water', 2.4 + 1.2 * (np.mod(np.where(ns, Y, X), 18) < 4), 0.0)
     elif style == 'barrow':
         n = 8 if some else 5
         run = np.where(ns, Y, X)
@@ -267,28 +267,24 @@ def field_crypt(P, m, seed, wide):
     b = (Y - P.y0 + 5) - top
     w = 18 + (P.rnd(ri, 3, seed) * 10).astype(int)
     xx = X + (P.rnd(ri, 5, seed) * 30).astype(int); col = xx // w; a = np.mod(xx, w)
-    tone = np.where(P.rnd(col, ri, seed + 1) > 0.74, 4.0, np.where(P.rnd(col, ri, seed + 1) < 0.16, 2.2, 3.1))
+    tone = np.where(P.rnd(col, ri, seed + 1) > 0.80, 3.9, np.where(P.rnd(col, ri, seed + 1) < 0.10, 2.4, 3.1))
     tilt = 0.0
     P.put(m, 'flag', tone + tilt * (a / w - 0.5), 1.0 + (P.rnd(col, ri, seed + 4) - 0.5) * 0.7)
     j = (a == w - 1) | (b == h - 1)
-    P.put(m & j, 'flag', 1.4, 0.0)
+    P.put(m & j, 'flag', 1.9, 0.0)
     P.add(m & ~j & ((a == 0) | (b == 0)), 0.9)                              # (each has the light along its near edge)
-    moss = j & (P.noise(15.0, 15.0, seed + 6) > 0.66)
-    P.put(m & moss, 'moss', 2.4, 0.3)
-    creep = (np.minimum(a, w - 1 - a) + np.minimum(b, h - 1 - b) < 4) & (P.noise(11.0, 11.0, seed + 7) > 0.74)
-    P.put(m & creep, 'moss', 2.9 + (P.rnd(X, Y, seed + 9) > 0.7), 0.6)
 
 
 def field_barrow(P, m, seed, wide):
     """Brick laid in a herringbone by two crews of masons, one to each general, who did not speak."""
     X, Y = P.X, P.Y
-    s = 5
+    s = 7
     k = np.mod(X // s + Y // s, 4); lying = k < 2
     col = np.where(lying, (X // s - Y // s) // 2 * 7 + Y // s, (X // s - Y // s) // 2 * 13 + X // s)
     j = np.where(lying, (Y % s == s - 1) | ((X // s + Y // s) % 2 == 1) & (X % s == s - 1), (X % s == s - 1) | ((X // s + Y // s) % 2 == 1) & (Y % s == s - 1))
     tone = np.where(P.rnd(col, lying.astype(int), seed) > 0.80, 4.0, 3.2)
     P.put(m, 'tile', tone, 1.0)
-    P.put(m & j, 'tile', 2.0, 0.0)
+    P.put(m & j, 'tile', 2.3, 0.0)
 
 
 POLISHED = ('tomb', 'temple')           # (the king's black stone and the god's fired tiles; nobody ever polished a crypt)
@@ -317,7 +313,8 @@ def top(T, rm, mask, style, seed):
 
 # ------------------------------------------------------------------ what has happened to it since
 def way(F, rm, pts, width=26, seed=3, lift=0.5):
-    """The way worn across a floor by everybody who ever crossed it: pts, from the room's corner."""
+    """The way worn across a floor by everybody who ever crossed it: pts, from the room's corner. (Swept and polished since: a slab is one colour from edge to edge.)"""
+    return
     P = room_patch(F.T, rm)
     fm = floor_of(P, rm)
     d = np.full((P.H, P.W), 1e9)
@@ -337,6 +334,7 @@ def way(F, rm, pts, width=26, seed=3, lift=0.5):
 
 def drift(F, rm, x, y, rx, ry, seed=1, ramp='sand', tone=2.7):
     """Sand (or dust, or earth) that has blown in and stayed: a low heap with a wandering edge, its middle at (x, y)."""
+    return      # (swept)
     P = Patch(F.T, rm.ox + x - rx - 8, rm.oy + y - ry - 8, rm.ox + x + rx + 8, rm.oy + y + ry + 8)
     fm = floor_of(P, rm)
     r = np.hypot((P.X - rm.ox - x) / float(rx), (P.Y - rm.oy - y) / float(ry)) + (P.noise(15.0, 9.0, seed) - 0.5) * 1.15 + (P.noise(4.0, 3.0, seed + 7) - 0.5) * 0.3
@@ -353,6 +351,13 @@ def damp(F, rm, x, y, rx, ry, seed=1, water=True, ramp='water'):
     """Where the wet has come up: dark stone, and a skin of water in the low of it that takes the light."""
     P = Patch(F.T, rm.ox + x - rx - 10, rm.oy + y - ry - 10, rm.ox + x + rx + 10, rm.oy + y + ry + 10)
     fm = floor_of(P, rm)
+    if ramp == 'gold':                       # oil: a pool of it, with an edge, and the light on the far side of it
+        r = np.hypot((P.X - rm.ox - x) / float(rx), (P.Y - rm.oy - y) / float(ry)) + (P.noise(14.0, 11.0, seed) - 0.5) * 0.35
+        w = fm & (r < 0.95); rim = w & ~(np.roll(w, 1, 0) & np.roll(w, -1, 0) & np.roll(w, 1, 1) & np.roll(w, -1, 1))
+        P.put(w, 'gold', 2.3 + 0.9 * (r < 0.6), 0.4)
+        P.put(w & (r > 0.42) & (r < 0.62) & (P.Y < rm.oy + y), 'gold', 4.7, 0.5)
+        P.put(rim, 'gold', 0.8, 0.2)
+        return
     r = np.hypot((P.X - rm.ox - x) / float(rx), (P.Y - rm.oy - y) / float(ry)) + (P.noise(12.0, 9.0, seed) - 0.5) * 0.8
     P.add(fm & (r < 1.25), -0.7)
     if water:
@@ -365,16 +370,16 @@ def damp(F, rm, x, y, rx, ry, seed=1, water=True, ramp='water'):
 
 
 def stripe(F, rm, pts, ramp, w=3, seed=1, keep=0.62):
-    """A painted line down a floor, most of it still there: pts, from the room's corner."""
+    """A line of glazed brick let into a floor: pts, from the room's corner."""
     P = room_patch(F.T, rm)
     fm = floor_of(P, rm)
     on = np.zeros((P.H, P.W), bool)
     for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
         x0, x1 = sorted((ax, bx)); y0, y1 = sorted((ay, by))
         on |= P.rect(rm.ox + x0 - w // 2, rm.oy + y0 - w // 2, rm.ox + x1 + (w + 1) // 2, rm.oy + y1 + (w + 1) // 2)
-    here = fm & on & (P.noise(9.0, 9.0, seed) + (P.rnd(P.X, P.Y, seed + 1) - 0.5) * 0.35 < keep)
-    old = P.T.tone[P.s]
-    P.put(here, ramp, np.clip(old * 0.75 + 0.3, 0.8, 3.6))
+    here = fm & on
+    along = P.X if abs(pts[-1][0] - pts[0][0]) >= abs(pts[-1][1] - pts[0][1]) else P.Y
+    P.put(here, ramp, 3.2 - 1.0 * (np.mod(along, 10) == 9), 1.2)
 
 
 def board(F, rm, x, y, seed=1):
@@ -394,15 +399,21 @@ def board(F, rm, x, y, seed=1):
 
 
 def burn(F, rm, x, y0, y1, w=34, seed=1):
-    """What a mouth that breathes fire has done to the floor in front of it: black at the lips, brown further out, in tongues."""
-    P = Patch(F.T, rm.ox + x - w, rm.oy + y0 - 2, rm.ox + x + w, rm.oy + y1 + 8)
+    """Where a mouth breathes fire the floor is laid in black stone between two lines of gold, as far as the fire comes, and
+    pointed at the end of it: whoever built the hall wanted it known where not to stand."""
+    half = max(9, int(round(w * 0.42)))
+    P = Patch(F.T, rm.ox + x - half - 3, rm.oy + y0 - 2, rm.ox + x + half + 4, rm.oy + y1 + 4)
     fm = floor_of(P, rm)
-    v = (P.Y - rm.oy - y0) / float(y1 - y0)
-    half = w * (0.42 + 0.42 * v)
-    u = np.abs(P.X - rm.ox - x) / half
-    k = (1 - u) * 1.6 + (P.noise(4.5, 15.0, seed) - 0.5) * 1.5 - np.clip(v, 0, 1) * 1.25
-    lev = np.round(np.clip(k, 0, 1) * 4) / 4.0
-    P.add(fm & (lev > 0), -lev * 1.9)
+    dx = np.abs(P.X - rm.ox - x); yy = P.Y - rm.oy
+    tip = y1 - half                                          # (from here on it draws in to a point)
+    edge = np.where(yy <= tip, half, half - (yy - tip))
+    on = fm & (dx <= edge)
+    P.put(on, 'basalt', 2.0, 1.0)
+    P.add(on & ((yy - y0) % 14 == 0), -0.8)
+    P.put(on & (dx >= edge - 2) & (dx < edge), 'gold', 3.0, 1.5)
+    for fy in range(y0 + 16, tip + 1, 28):                   # a tongue of fire to every other stone
+        d = dx + np.abs(yy - fy) * 0.7
+        P.put(on & (d <= 4), 'carpet', 3.2, 1.3); P.put(on & (d <= 2), 'gold', 4.0, 1.5)
 
 
 def rut(F, rm, pts, w=6, seed=1):
@@ -500,5 +511,3 @@ def medal(F, rm, x, y, r, kind, seed=1):
         P.put(d < r * 0.36, 'lapis', 3.2 - (d / (r * 0.36)) * 1.0, 1.7)
         P.put(d < r * 0.17, 'basalt', 0.4, 1.8)
         P.put(np.hypot(dx + r * 0.10, dy + r * 0.12) < max(1.6, r * 0.05), 'marble', 6.0, 2.0)
-    # worn: whoever crosses the room crosses it
-    P.add(disc & (P.noise(9.0, 8.0, seed + 5) > 0.64), -0.7)

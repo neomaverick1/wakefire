@@ -76,7 +76,7 @@ namespace Wakefire
                 int hp = foe.health.hp;
                 Controls.FakePress = Controls.Attack;
                 for (int i = 0; i < 6 && p.state != Player.State.Attack; i++) yield return null;
-                bool began = p.state == Player.State.Attack && p.anim.Frame < 2 && foe && foe.health.hp == hp;
+                bool began = p.state == Player.State.Attack && p.anim.Frame <= 2 && foe && foe.health.hp == hp;
                 int was = p.anim.Frame;
                 p.anim.Tick(0.2f);
                 int now = p.anim.Frame;

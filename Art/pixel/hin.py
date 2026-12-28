@@ -2,6 +2,7 @@
 room is its own screen: a north wall with its face showing, plastered and painted the way that
 house does it, the tops of the other three, and the dark of the rest of the building round it.
 No two rooms get the same wall, the same floor or the same furniture."""
+import dlook
 import things
 import math
 import sys
@@ -30,9 +31,9 @@ def house_wall(length, doors=(), clear=(), plaster=('limewash', 4.4), dado=('red
     lit), 'shelf' / 'bread' / 'tablets' / 'cloth' / 'cups' (a shelf of them), 'herbs', 'net', 'rug', 'tools', 'shield'."""
     m = Model()
     r = rnd(seed)
-    body = M(plaster[0], plaster[1], m_plaster(bricks=True, crack=True), ramp2='brick')
+    body = M(plaster[0], plaster[1], m_plaster(), ramp2='brick')
     if fresh:                       # a wall somebody keeps: no brick showing, not a crack in it
-        body = M(plaster[0], plaster[1], m_mottle(24, 0.3))
+        body = M(plaster[0], plaster[1])
     top = M(plaster[0], plaster[1] + 0.5, m_mottle(14, 0.3))
     m.part(); m.box(0, 0, 0, length, d, h, body, top=top)
     if foot == 'stone':
@@ -41,7 +42,7 @@ def house_wall(length, doors=(), clear=(), plaster=('limewash', 4.4), dado=('red
         m.part(); m.box(0, -PX, 0, length, d, 0.34, M('brick', 3.5, m_brick(8, 4, -1.0, 0.8)), top=M('brick', 4.3))
     z0 = 0.5 if foot == 'stone' else 0.34
     if dado:
-        m.part(); m.quad((0, -0.5 * PX, z0), (length, -0.5 * PX, z0), (length, -0.5 * PX, 1.2), (0, -0.5 * PX, 1.2), M(dado[0], dado[1], m_mottle(12, 0.45)))
+        m.part(); m.quad((0, -0.5 * PX, z0), (length, -0.5 * PX, z0), (length, -0.5 * PX, 1.2), (0, -0.5 * PX, 1.2), M(dado[0], dado[1]))
         m.part(); m.box(0, -0.7 * PX, 1.2, length, 0, 1.2 + PX, M(dado[0], dado[1] - 1.2))
     if band:
         mark = {'zigzag': houses.m_zigzag(8, 3, 2), 'cones': houses.m_cones(6, 3), 'lines': houses.m_band(((1, 1), (4, 1))), 'writing': town.m_cuneiform(5),
@@ -150,7 +151,7 @@ def house_wall(length, doors=(), clear=(), plaster=('limewash', 4.4), dado=('red
     # doorways: a frame of cedar, a dark way through
     for dx in doors:
         a, b = dx - DW / 2, dx + DW / 2
-        m.part(); m.box(a - 0.2, -0.2, 0, b + 0.2, 0, DH + 0.28, M(plaster[0], plaster[1] - 0.5, m_mottle(12, 0.4)), top=top)
+        m.part(); m.box(a - 0.2, -0.2, 0, b + 0.2, 0, DH + 0.28, M(plaster[0], plaster[1] - 0.5), top=top)
         m.part(); m.quad((a, -0.21, 0), (b, -0.21, 0), (b, -0.21, DH), (a, -0.21, DH), M('dark', 1.1))
         m.part()
         for sx in (a - 0.1, b):
@@ -389,12 +390,15 @@ def door_bar(w=2.6):
 
 
 def money_pile(seed=0):
-    m = Model(); r = rnd(seed)
-    g = M('gold', 4.2, gloss=0.03)
-    m.part()
-    for k in range(9):
-        cx, cy = float(r.uniform(-0.3, 0.3)), 0.3 + float(r.uniform(-0.18, 0.18))
-        m.cyl(cx, cy, 0, 0.05 + 0.04 * int(r.integers(1, 5)), 0.07, g, n=7, cap=M('gold', 5.0, gloss=0.04))
+    """Counted money: a tray of cedar, and shekels laid in it in rows."""
+    def coins(u, v, P, sd):
+        i, j = (u + 1) % 4, (v + 3) % 4
+        t = np.where((i == 3) | (j == 0), -2.6, 0.6)
+        t = np.where(((i == 0) | (i == 2)) & ((j == 1) | (j == 3)), -1.3, t)
+        return np.where((i == 1) & (j == 3), 2.0, t), None
+    m = Model()
+    m.part(); m.box(-0.48, 0.04, 0, 0.48, 0.60, 0.17, M('cedar', 3.5), top=M('cedar', 4.4))
+    m.part(); m.box(-0.40, 0.12, 0.15, 0.40, 0.53, 0.20, M('gold', 3.3), top=M('gold', 3.6, coins))
     return m
 
 
@@ -696,17 +700,23 @@ class House(Floor):
         kind = rm.look.get('floor', 'earth')
         H, W = self.H, self.W
         if kind == 'earth':
-            hkit.calm(T, whole, 'dust', base=3.7, seed=sd, amp=0.2, pebbles=0.0006)
+            T.bricks(whole, seed=sd, bw=16, bh=8, ramp='dust', base=3.7, jitter=0.0)      # (mud brick, laid flat)
         elif kind == 'plank':
             T.planks(whole, seed=sd, w=7, along='x', base=3.5, ramp='plank')
         elif kind == 'flag':
-            T.slabs(whole, seed=sd, rows=(12, 14, 11), wmin=13, wmax=22, ramp='flag', base=3.3, jitter=1.0, whole=False, wear=0.6, moss=0.05)
+            T.slabs(whole, seed=sd, rows=(14,), wmin=16, wmax=22, ramp='flag', base=4.0, jitter=0.0, whole=False, wear=0.0)      # (one dark slab by itself looked like a stain)
         elif kind == 'tile':
             T.tiles(whole, seed=sd, size=16, ramp='tile', base=3.7, inlay='lapis', every=3)
         elif kind == 'brick':
-            T.bricks(whole, seed=sd, bw=8, bh=4, ramp='tile', base=3.3, jitter=0.9, herring=True)
+            T.bricks(whole, seed=sd, bw=12, bh=6, ramp='tile', base=3.9, jitter=0.5)
         elif kind == 'sand':
-            hkit.calm(T, whole, 'sand', base=3.2, seed=sd, amp=0.2, pebbles=0.0004)
+            hkit.calm(T, whole, 'sand', base=3.2, seed=sd, amp=0.0)
+        # and round the edge of it one course of its own, the way a mason leaves a room
+        E = dlook.room_patch(T, rm); fm = dlook.floor_of(E, rm); e = dlook.inside(fm)
+        if int(e.max()) >= 22:
+            ramp, tone = {'earth': ('pale', 2.7), 'plank': ('plank', 2.4), 'flag': ('pale', 3.0), 'tile': ('lapis', 2.4), 'brick': ('pale', 2.9), 'sand': ('pale', 3.0)}[kind]
+            dlook._course(E, fm & (e <= 6), ramp, tone, 20, sd + 1, ns=dlook._runs(E, fm), jitter=0.4, joint=-1.0)
+            E.put(fm & (e == 7), ramp, tone - 1.3, 0.2)
         return True
 
     def tops_look(self, T, rm, sd, tops, gaps):

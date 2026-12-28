@@ -88,6 +88,14 @@ namespace Wakefire
                         if (Story.I && Story.I.Running) { Story.Abort(); p.SetState(Player.State.Free, "idle"); }
                         yield return new WaitForSeconds(0.25f);
                     }
+                // -wfMapPage: the page with the map, and not the place
+                if (Boot.Flag("-wfMapPage"))
+                {
+                    Pause.TestDo = "open"; yield return AutoTest.Real(0.6f);
+                    Pause.TestDo = "page 2"; yield return AutoTest.Real(1.2f);
+                    yield return t.Shot($"{n:00}-map-page", 0.2f);
+                    Pause.TestDo = "close"; yield return AutoTest.Real(0.4f);
+                }
                 // -wfBoltAt 0.12: the bolt stands still at that moment of its life
                 if (float.TryParse(Boot.Arg("-wfBoltAt") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float stopped)) Sky.BoltAt = stopped;
                 // -wfStrike 0.1: a bolt that near (0 overhead, 1 far off), a moment before the picture; -wfFrames 6: that many pictures a tenth of a second apart

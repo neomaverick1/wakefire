@@ -109,7 +109,6 @@ def build():
     # ---- the tower room
     F.chest(tower, 164, 150, "ak_wt_tower", "shekels:30")
     F.hatch(tower, 250, 146, "wt_tower_hatch", NAME, "wt_guard_up", "wt_tower_dn", w=24, d=18)
-    F.put("lt_sacks", town.sacks(40), tower, 256, 84)
     F.say("in_stool_look", hin.stool(4), tower, 176, 82, (-3, -4, 3, 0),
           "The lookout's stool, under the window.^From here a man can see the whole of Ashkel, and nothing in it moving.| It is the dullest watch anybody ever stood, and you have stood most of them.")
     F.lights(tower)

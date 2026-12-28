@@ -189,7 +189,7 @@ def crypt():
 
     # ---------------------------------------------------------------- the watch walk, and the crawl
     F.torch(walk, 60, 100); F.torch(walk, 356, 100)
-    rack(F, walk, 208, "The spare spears, in the niche where the watch kept what it was not using.^Also in the niche: a stool, a gaming board scratched on the floor, and four hundred years of somebody else's turn.")
+    rack(F, walk, 208, "The spare spears, in the niche where the watch kept what it was not using.^Also in the niche: a gaming board scratched on the floor, and four hundred years of somebody else's turn.")
     for (x, y) in ((182, 70), (234, 72)):
         kit.pot(m, *walk.p(x, y))
     F.set(walk, 'hanging', 112, 93, None, 'red', 'bars'); F.set(walk, 'hanging', 304, 93, None, 'red', 'bars')

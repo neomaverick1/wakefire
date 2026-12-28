@@ -336,8 +336,7 @@ def great_bed(k=0):
             for j in range(2):
                 x = -0.95 + i * 0.47; y = 0.3 + j * 0.44
                 m.part(); m.blob(x, y, 0.62 - drop * i / 4 + 0.05 * (j % 2), 0.31, 0.29, 0.22, puff[(i + j) % 2 if i != 2 else 2], n=9, rings=6, seed=i * 3 + j, bump=0.08)
-        for (x, y, z) in ((1.32, 0.3, 0.02), (1.2, 0.02, 0.02), (-0.3, -0.06, 0.02), (0.5, -0.04, 0.02)):
-            m.part(); m.blob(x, y, z, 0.07, 0.03, 0.02, puff[1], n=5, rings=3)
+        # (and no feathers on the floor)
     return m
 
 

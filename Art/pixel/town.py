@@ -149,19 +149,39 @@ def parapet(m, mt, x0, y0, x1, y1, z, h=0.25, t=3 * PX, gap=None, mat=None):
     m.box(x0, y1 - t, z, x1, y1, z + h, mat)
     m.box(x0, y0 + t, z, x0 + t, y1 - t, z + h, mat)
     m.box(x1 - t, y0 + t, z, x1, y1 - t, z + h, mat)
+    if getattr(mt.roof.marks, 'tiles', False) and x1 - x0 > 1.6 and y1 - y0 > 1.4:
+        lid = Mat(mt.roof.ramp, mt.roof.base, m_border(mt.roof.marks, x0 + t, y0 + t, x1 - t, y1 - t))
+        m.part(); m.box(x0 + t, y0 + t, z, x1 - t, y1 - t, z + 0.01, lid, top=lid)
+
+
+def m_border(tiles, x0, y0, x1, y1, w=5 * PX):
+    """The tiles of a flat roof with a border to them: a darker row all the way round, and a pale line along its inner edge."""
+    def f(u, v, P, seed):
+        t, on = tiles(u, v, P, seed)
+        far = np.minimum(np.minimum(P[..., 0] - x0, x1 - P[..., 0]), np.minimum(P[..., 1] - y0, y1 - P[..., 1]))      # how far in from the parapet
+        t = np.where(far < w, t - 0.8, np.where(far < w + PX, 0.9, t))
+        return t, on
+    return f
 
 
 import things
 from things import JAR, jar
 
 
-def stairs(m, mt, x0, x1, y, z1, depth=0.55):
+def stairs(m, mt, x0, x1, y, z1, depth=0.55, side=None):
     """Steps climbing along a south wall (at y) from the ground at x0 up to z1 at x1."""
-    m.part()
-    n = max(2, int(round(z1 / 0.25)))
+    n = max(2, int(round(z1 / 0.375)))                 # (a step is six pixels high: fewer, and each of them seen)
+    side = side or M('brick', 3.9, m_brick(8, 4, -1.0, 0.0, keep=1.0))
     for i in range(n):
-        xa = x0 + (x1 - x0) * i / n; xb = x0 + (x1 - x0) * (i + 1) / n
-        m.box(min(xa, xb), y - depth, 0, max(xa, xb), y, z1 * (i + 1) / n, mt.wall_plain, top=mt.trim)
+        xa, xb = sorted((x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n)); z = z1 * (i + 1) / n
+        m.part(); m.box(xa, y - depth, 0, xb, y, z - 2.6 * PX, side)
+        m.part(); m.box(xa - (0 if x1 > x0 else 0.6 * PX), y - depth - 0.6 * PX, z - 2.6 * PX, xb + (0.6 * PX if x1 > x0 else 0), y, z, mt.trim, top=mt.trim)
+
+
+def bench(m, mt, x0, x1, y0=-0.44, y1=-0.1, h=0.36):
+    """A seat of brick along a wall, with a pale slab to sit on."""
+    m.part(); m.box(x0 + PX, y0 + PX, 0, x1 - PX, y1, h - 1.6 * PX, M('brick', 3.7, m_brick(8, 4, -1.0, 0.0, keep=1.0)))
+    m.part(); m.box(x0, y0, h - 1.6 * PX, x1, y1, h, mt.trim, top=mt.trim)
 
 
 def ladder(m, mt, x, y, z1, lean=0.5, w=0.36):

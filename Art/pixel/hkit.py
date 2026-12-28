@@ -67,11 +67,6 @@ def hedge(length, seed=0, h=0.62, d=0.55, flowers=None, leaf='green'):
     for i in range(n):
         cx = (i + 0.5) * length / n + float(r.uniform(-0.04, 0.04))
         m.blob(cx, d / 2, h - 0.12, length / n * 0.62, d / 2 + 0.02, 0.2, top, seed=seed * 5 + i, bump=0.14, n=8, rings=4)
-    if flowers:
-        fl = Mat(RAMPS[flowers], 4.8, soft=True)
-        m.part()
-        for i in range(int(length * 2.2)):
-            m.blob(float(r.uniform(0.1, length - 0.1)), float(r.uniform(0.02, d - 0.05)), h + float(r.uniform(-0.02, 0.06)), 0.045, 0.045, 0.04, fl, n=4, rings=2)
     return m
 
 
@@ -85,11 +80,6 @@ def hedge_ns(depth, seed=0, h=0.62, wd=0.55, flowers=None, leaf='green'):
     for i in range(n):
         cy = (i + 0.5) * depth / n + float(r.uniform(-0.04, 0.04))
         m.blob(wd / 2, cy, h - 0.12, wd / 2 + 0.02, depth / n * 0.62, 0.2, top, seed=seed * 5 + i, bump=0.14, n=8, rings=4)
-    if flowers:
-        fl = Mat(RAMPS[flowers], 4.8, soft=True)
-        m.part()
-        for i in range(int(depth * 2.2)):
-            m.blob(float(r.uniform(0.05, wd - 0.05)), float(r.uniform(0.1, depth - 0.1)), h + float(r.uniform(-0.02, 0.06)), 0.045, 0.045, 0.04, fl, n=4, rings=2)
     return m
 
 
@@ -146,9 +136,12 @@ def tub_tree(seed=0, kind='palm'):
 def trough(seed=0, w=1.4):
     """A stone trough, with water in it that nothing has drunk."""
     m = Model(); mt = Mats(seed, 0)
-    m.part(); m.box(0, 0, 0, w, 0.5, 0.36, M('stone', 3.9, m_mottle(8, 0.4)), top=M('water', 2.8, m_mottle(4, 0.6)))
-    m.part(); m.box(-PX, -PX, 0.3, w + PX, 0.5 + PX, 0.4, M('stone', 4.4))
-    m.part(); m.box(0.08, 0.08, 0.34, w - 0.08, 0.42, 0.36, M('water', 2.8, m_mottle(4, 0.6)))
+    d, t, h = 0.62, 0.1, 0.42
+    m.part(); m.box(0, 0, 0, w, d, h - 0.08, M('stone', 3.9, m_mottle(12, 0.0)), top=M('water', 4.0))
+    rim, lip = M('stone', 4.4), M('stone', 5.6)
+    for a in ((0, 0, w, t), (0, d - t, w, d), (0, t, t, d - t), (w - t, t, w, d - t)):       # (four sides, and the water between them)
+        m.part(); m.box(a[0], a[1], h - 0.14, a[2], a[3], h, rim, top=lip)
+    m.part(); m.box(t + 0.12, d - t - 0.16, h - 0.08, t + 0.62, d - t - 0.10, h - 0.075, M('water', 5.6))      # (where the sky lies on it)
     return m
 
 
@@ -329,17 +322,15 @@ def calm(T, mask, ramp='dust', base=4.2, seed=1, amp=0.5, pebbles=0.0015):
     s = T.seed + seed
     big = fbm(X / 74.0, Y / 52.0, s, 2)
     dith = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5)[Y % 4, X % 4] / 16.0
-    lev = (big - 0.5) * 4.0 * amp / 0.2 * 0.5 + (dith - 0.5) * 0.8
+    lev = (big - 0.5) * 4.0 * amp / 0.2 * 0.5 + (fbm(X / 7.0, Y / 5.0, s + 3, 1) - 0.5) * 0.35      # (an edge, and no dots along it)
     tone = np.round(base) - (lev < -0.62) * 1.0
     # one stroke to a cell, long and nearly level, bowed the way an arm goes
     col, row = X // 23, Y // 6
     k = forge.hash2(col, row, s + 5); at = (X - col * 23) - np.floor(k * 9)
     bow = np.floor((at - 6) ** 2 / 26.0)
-    stroke = (at >= 0) & (at < 13) & ((Y - row * 6) == 1 + bow) & (k > 0.66)
+    stroke = (at >= 0) & (at < 13) & ((Y - row * 6) == 1 + bow) & (k > 0.94)
     tone = tone - stroke * 1.0
     T.put(mask, ramp, tone, -0.12 * stroke)
-    if pebbles:
-        T.pebbles(mask, pebbles * 0.3, seed + 11)
 
 
 def paved(T, mask, seed=2, kerb='pale', rows=(8,), wmin=10, wmax=16, ramp='flag', base=3.8, kerb_tone=4.2):
@@ -354,16 +345,9 @@ def paved(T, mask, seed=2, kerb='pale', rows=(8,), wmin=10, wmax=16, ramp='flag'
 
 
 def bed(T, x, y, w, h, seed=0, crop='grass'):
-    """A garden bed: turned earth in rows, something green coming up in it, a row of stones round it."""
-    area = T.rect(x, y, w, h)
-    T.put(area, 'rock', np.full((T.H, T.W), 3.4), 1.0)
-    X, Y = T.xx, T.yy
-    T.add(area & (((X + Y * 3) % 5) == 0), -1.0)
-    inner = T.rect(x + 2, y + 2, w - 4, h - 4)
-    T.soil(inner, seed=seed)
-    rows = inner & ((Y - y) % 5 == 3) & (((X + (Y // 5) * 3) % 4) < 3)
-    T.put(rows, crop if crop in ('grass', 'dry', 'moss') else 'grass', np.where(((X * 7 + Y * 3) % 5) < 2, 4.6, 3.6), 0.8)
-    return area
+    """A garden bed: earth in ridges and something you could name in rows on them (veg.py)."""
+    import veg
+    return veg.bed(T, x, y, w, h, seed, crop)
 
 
 def lawn(T, mask, seed=5, flowers=0.01):
@@ -374,12 +358,12 @@ def green(T, mask, seed=5, base=3.05, ramp='lawn', flowers='wy'):
     """The grass a town stands in, kept: three greens running into one another in long soft drifts, blades and tufts thicker where it
     has the water, and the flowers nobody had the heart to pull. Nothing bare in it, nothing gone yellow, no stones."""
     import wild
-    wild.meadow(T, mask, seed, ramp=ramp, base=base, thick=0.46, flowers=flowers, bloom=0.665)
+    wild.meadow(T, mask, seed, ramp=ramp, base=base, thick=0.30, flowers=flowers, bloom=0.665)
 
 
 def track(T, mask, seed=3):
     """A way that nobody paved: earth trodden pale, with a darker lip where the grass begins."""
-    calm(T, mask, 'dust', base=4.3, seed=seed, amp=0.2, pebbles=0.004)
+    calm(T, mask, 'dust', base=4.3, seed=seed, amp=0.0, pebbles=0.0)
     T.border(mask, ramp='earth', tone=2.9, width=1, hgt=0.6)
     return mask
 
@@ -410,6 +394,9 @@ def street(T, mask, seed=2, rows=(8,), wmin=10, wmax=16):
     return streets(T, [(mask, seed, wmin, wmax)])
 
 
+PAVED = {'flag', 'pale', 'brick', 'cobble', 'tile', 'marble', 'lapis', 'gold', 'path', 'earth', 'dust', 'clay', 'wall', 'basalt', 'rock', 'sand', 'water', 'plank', 'carpet', 'night'}
+
+
 def flowers(T, x, y, kind='w', n=3, leaf='lawn'):
     """Flowers somebody planted: three of them, close together, at (x, y). Four petals round an eye, and a leaf."""
     nm = {'w': 'flower_w', 'y': 'flower_y', 'r': 'flower_r'}[kind]
@@ -417,6 +404,7 @@ def flowers(T, x, y, kind='w', n=3, leaf='lawn'):
     for (dx, dy) in ((0, 0), (7, 3), (2, 8))[:n]:
         px, py = int(x + dx), int(y + dy)
         if not (2 <= px < T.W - 5 and 2 <= py < T.H - 7): continue
+        if T.names[T.rid[py + 5, px + 1]] in PAVED: continue        # (they grow in something)
         for j, row in enumerate((" pp ", "peep", "peep", " qq ", "s  s", " ll ")):
             for i, ch in enumerate(row):
                 if ch == ' ': continue

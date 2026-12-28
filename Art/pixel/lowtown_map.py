@@ -36,14 +36,33 @@ STREET = (384, 448)                 # the market street, north and south kerb
 LANE = (216, 240)                   # the lane behind the market row
 
 # The town's own look: every house in the same lime wash, under a roof of blue-glazed tile.
-LOOK = {'plaster': ('limewash', 5.1), 'clean': True, 'roof': lambda: M('lapis', 3.0, m_glazed(8, 8))}
+LOOK = {'plaster': ('limewash', 5.1), 'clean': True, 'roof': lambda: M('lapis', 3.0, m_glazed(8, 8, 0))}
+
+def fish_stairs(m):
+    """Three steps cut into the face of the quay, down to the water, and as many again under it, each fainter than the last."""
+    import forge
+    st, G, N = forge.RAMPS['stone'], m.ground.a, m.ground_n
+    x0, x1 = STAIR; top = QUAY - 15
+    flat = N[top - 1, x0 + 4].copy()
+    for k in range(6):
+        for j in range(5):                                   # (a tread of three rows, its front edge worn bright, and a riser of two)
+            y = top + 5 * k + j; tone = (5 - (k > 1) - (k > 3) + (j == 2)) if j < 3 else 2 - (k > 2) * (j == 4)
+            for x in range(x0, x1):
+                c = np.array(st[max(0, min(6, tone - (x < x0 + 2) * (j < 3) - (x == x0)))][:3], float)
+                if y >= QUAY: c = c * (0.62, 0.42, 0.24)[k - 3] + G[y, x, :3].astype(float) * (0.38, 0.58, 0.76)[k - 3]
+                G[y, x, :3] = c.astype(np.uint8)
+                if y < QUAY and N is not None: N[y, x] = flat if j < 3 else (128, 52, 168, flat[3])
+    for y in range(top - 1, QUAY):
+        for x in (x0 - 1, x1): G[y, x, :3] = st[0][:3]
+    G[top - 1, x0 - 1:x1 + 1, :3] = st[0][:3]
+
 
 # what the board by each door says: (how far from the door it stands, the words)
 NAMES = {
     'lt_bakery': (-18, "{g}HESHA. BREAD.{/}^Under it, in chalk: {t}BACK WHEN IT HAS RISEN.{/}| It has had forty nights. It has risen."),
     'lt_beer': (20, "{g}THE SEVEN JARS.{/}^There are six on the board. The seventh was the landlord's own, and he drank it."),
     'lt_weavers': (18, "{g}THE SISTERS. CLOTH.{/}^Two names under it have been painted out and painted in again, in the other order, more than once."),
-    'lt_tax': (-22, "{g}THE COUNTING HOUSE.{/}^{t}STRIKE THE GONG. HAVE IT READY.{/}"),
+    'lt_tax': (24, "{g}THE COUNTING HOUSE.{/}^{t}STRIKE THE GONG. HAVE IT READY.{/}"),
     'lt_oracle': (20, "{g}UMMI. SHE KNOWS.{/}^Smaller, underneath: {t}SHE KNEW YOU WOULD READ THIS.{/}"),
     'lt_pottery': (18, "{g}KESH. POTS.{/}^{t}YOU BREAK IT, YOU HAVE BOUGHT IT.{/}| You look at the yard full of pots, and keep your elbows in."),
     'lt_netloft': (18, "{g}NETS MENDED.{/}^{t}FISH NOT INCLUDED.{/}"),
@@ -76,9 +95,8 @@ def build():
     # ================================================================ the ground
     # the town stands in grass, kept; where work is done the ground is beaten earth with a line of stones round it
     hkit.green(T, T.all(), seed=5)
-    yards = T.rect(264, 544, 176, 118) | T.rect(528, 536, 232, 126) | T.rect(680, 256, 256, 122) | T.rect(264, 56, 168, 148)
-    hkit.calm(T, yards, 'dust', base=3.7, seed=3, amp=0.25, pebbles=0.001)
-    T.border(yards, ramp='pale', tone=4.0, width=1, hgt=0.8)
+    import yard
+    for k, q in enumerate((T.rect(264, 544, 180, 118), T.rect(524, 536, 236, 126), T.rect(676, 250, 260, 128), T.rect(264, 56, 168, 150))): yard.yard(T, q, seed=3 + k)
     # the streets
     main = T.rect(MAIN[0], 0, MAIN[1] - MAIN[0], STREET[0])
     street = T.rect(0, STREET[0], W, STREET[1] - STREET[0])
@@ -122,17 +140,19 @@ def build():
     T.water(T.rect(0, QUAY, W, H - QUAY), seed=19, deep=30.0)
     m.bake()
     m.set_into_ground(town.quay(W / 16.0), 0, QUAY, seed=20)
-    m.sink(hb.quay_stairs((STAIR[1] - STAIR[0]) / 16.0), STAIR[0], QUAY + D + 48, QUAY, seed=13)      # the fish stairs, as far as the water shows them
+    fish_stairs(m)
     m.solid(0, QUAY - 8, W, H, kind="sea")          # a wall of water to everybody, until the sea stops sleeping
 
     # ================================================================ under the sea (the dream's own ground, once the sea is awake)
     Bd = m.lay_bed(seed=57)
-    Bd.seabed(Bd.all(), seed=5)
+    Bd.seabed(Bd.all(), seed=5, weed=0)
     import forge
-    mud = (Bd.yy < QUAY + D + 26) & (forge.fbm(Bd.xx / 24.0, Bd.yy / 9.0, 77, 2) > 0.42)
-    Bd.put(mud, 'bedmud', 2.8 + np.round((forge.fbm(Bd.xx / 11.0, Bd.yy / 7.0, 78, 2) - 0.5) * 3.0) * 0.5, 0.2)
+    mud = Bd.yy < QUAY + D + 9 + 10 * forge.fbm(Bd.xx / 60.0, Bd.xx * 0.0, 77, 2)      # (one long low shape along the foot of the wall)
+    Bd.put(mud, 'bedmud', 3.0, 0.2); free = ~Bd.grow(mud, 3)
     for (cx, cy, rx, ry, sd) in ((420, 790, 40, 18, 1), (820, 770, 34, 20, 2)):
-        Bd.rock(Bd.ragged(Bd.disc(cx, cy, rx, ry), 4, 9, seed=sd), seed=10 + sd, base=2.9, ramp='basalt')
+        stone = Bd.ragged(Bd.disc(cx, cy, rx, ry), 4, 9, seed=sd); free &= ~Bd.grow(stone, 3)
+        Bd.rock(stone, seed=10 + sd, base=2.9, ramp='basalt')
+    Bd.weed(free, seed=8, much=0.9)
     Bd.contact(0, QUAY + D - 4, STAIR[0], QUAY + D, reach=22, strength=1.6)
     Bd.contact(STAIR[1], QUAY + D - 4, W, QUAY + D, reach=22, strength=1.6)
     m.bake_bed(Bd.rect(0, QUAY, W, H - QUAY))
@@ -147,13 +167,11 @@ def build():
         m.solid(x, QUAY - 4, x + 2, QUAY + D + 40, 2, None, need=SEA)
     # what the bottom has on it, off a fishing quay: an anchor or two, jars, weed, the stone the boys dive for
     bedprop = lambda key, model, x, y, box=None, **kw: m.model(key, model, x, y, box=box, layer=2, data=dict(kw.pop('data', {}), need=SEA), **kw)
-    for i, (x, y, rp) in enumerate(((240, 772, 1.4), (560, 790, 0.0), (760, 760, 0.8))):
+    for i, (x, y, rp) in enumerate(((240, 772, 1.4),)):
         bedprop(f"lt_bed_anchor_{i}", hb.stone_anchor(i, rope=rp), x, y, box=(-6, -8, 6, 0))
-    for i, (x, y) in enumerate(((330, 756), (640, 780))):
-        bedprop(f"lt_bed_jars_{i}", hb.jars_lost(i, n=3 + i), x, y, box=(-12, -10, 12, 0))
     for i, (x, y, r_, hgt) in enumerate(((470, 770, 0.7, 0.8), (880, 790, 0.8, 0.9), (310, 806, 0.6, 0.7))):
         bedprop(f"lt_bed_rock_{i}", hb.sea_rock(i, r_, hgt), x, y, box='foot')
-    for i, (x, y) in enumerate(((190, 790), (520, 752), (700, 800), (860, 750))):
+    for i, (x, y) in enumerate(((494, 776), (858, 796))):
         bedprop(f"bed_weed_{i % 3}", hb.weed_heap(i % 3, 0.5 + 0.1 * (i % 3)), x, y)
     # the light that comes along the bottom from the west and south, where the harbour is
     m.light(40, 806, 15.0, (1.0, 0.78, 0.36), 0.6, flicker=False, h=0.4, layer=2, need=SEA)
@@ -195,7 +213,6 @@ def build():
         hkit.fruit(m, x, y, i)
     hkit.hedge_ew(m, 24, 104, 204, 1, flowers='red'); hkit.hedge_ew(m, 136, 240, 204, 2, flowers='red')
     hkit.hedge_sn(m, 24, 56, 196, 3)
-    m.model("bench_0", hkit.bench(1.5, 0), 108, 108, box=(0, -6, 24, 0))
     # ---- the goat's house: a trough, a fence it has eaten a hole in
     m.model("trough_0", hkit.trough(0), 392, 204, box=(0, -8, 22, 0))
     hkit.fence_ew(m, 264, 304, 164, 1)
@@ -208,26 +225,20 @@ def build():
     m.model("bench_1", hkit.bench(1.5, 1), 660, 76, box=(0, -6, 24, 0))
     # ---- the oracle's: figs in flower along the wall, a tub either side of her door
     hkit.hedge_ew(m, 760, 836, 204, 5, flowers='fig'); hkit.hedge_ew(m, 868, 944, 204, 6, flowers='fig')
-    for k, x in enumerate((822, 882)):
+    for k, x in enumerate((810, 894)):
         m.model(f"tub_olive_{k}", hkit.tub_tree(k, 'olive'), x, FN + 10, box=(-5, -8, 5, 0))
     hkit.tree(m, 776, 128, 1); hkit.tree(m, 930, 128, 2)
     # ---- the market: three stalls in a row before the caravan yard, and what the caravan left in it
     for (x, sd) in ((716, 4), (796, 5), (876, 6)):
         m.stall(f"stall_{sd}", sd, x, FM + 14, town)
     m.model("cart", town.cart(3), 730, 300, box=(-16, -16, 30, 0))
-    for k, x in enumerate((790, 822, 854)):
-        m.model("crates" if k != 1 else "crates_b", town.crates(k % 2), x, 276)
-    for k, x in enumerate((790, 822, 854, 886)):
-        m.model("lt_amph" if k % 2 == 0 else "lt_amph_w", town.amphorae(41 + k % 2), x, 318)
+    m.model("crates", town.crates(0), 822, 276)
     m.model("trough_0", hkit.trough(0), 900, 290, box=(0, -8, 22, 0))
     kit.palm(m, 924, 356, 2)
     # ---- the Seven Jars and the weavers: what the houses have not already got in front of them
     m.model("washing_0", hkit.washing(0, 2.2), 222, 300, box=(0, -3, 3, 0))
     m.model("tub_palm_0", hkit.tub_tree(0, 'palm'), 232, FM + 8, box=(-5, -8, 5, 0))            # a palm in a tub at the mouth of the alley
-    m.model("bench_0", hkit.bench(1.5, 0), 532, 398, box=(0, -6, 24, 0))                 # where people wait to pay; nobody is waiting
-    for k, (x, y) in enumerate(((444, 376), (516, 376), (444, 456), (516, 456))):         # the four stones at the crossing
-        m.model("lt_bollard", town.post(0.7), x, y, box=(-2, -3, 2, 0))
-    kit.pot(m, 228, 372, True); kit.pot(m, 252, 262, False)
+    kit.pot(m, 252, 262, False)
     kit.sign(m, 520, FM + 12, "sign_lt", "sign_lowtown")
     # the cellar door of the Seven Jars, in the alley: two leaves let into the ground, one of them up
     import hin
@@ -240,10 +251,9 @@ def build():
     # ---- the bakery: the oven and its yard, herbs, the hen house, the washing
     m.model("oven", town.oven, 296, 600, box=(-14, -22, 14, 0), frames=3)
     m.model("lt_sacks", town.sacks(40), 344, 612, kind=None)
-    m.model("lt_sacks_b", town.sacks(41), 370, 600)
     m.model("coop_0", hkit.coop(0), 30, 612, box=(0, -11, 16, 0))
     hkit.fence_sn(m, 72, 560, 628, 2)
-    m.model("washing_1", hkit.washing(1, 2.6, ('cream', 'linen', 'cream', 'red')), 384, 540, box=(0, -3, 3, 0))
+    m.model("washing_1", hkit.washing(1, 2.6, ('cream', 'linen', 'cream', 'red')), 336, 540, box=(0, -3, 3, 0))
     for k, x in enumerate((264, 280)):
         kit.pot(m, x, 660, k == 0)
     kit.palm(m, 420, 560, 3)
@@ -281,14 +291,13 @@ def build():
             "The fish stairs: where the catch comes up, when there is one.^You can see three steps. The fourth is the sea's.~~"
             "The fish stairs, all of them. There are a great many more than three.")
     m.model("washing_2", hkit.washing(2, 2.6, ('straw', 'straw', 'linen')), 800, 534, box=(0, -3, 3, 0))
-    m.model("crates", town.crates(0), 800, 668); m.model("lt_amph", town.amphorae(41), 760, 664)
     for j, y in enumerate((496, 512)):                                              # a small green at the east end: bushes in a block, a tree either side
         for i, x in enumerate((828, 844, 860, 876)):
             kit.bush(m, x, y, 1)
     hkit.tree(m, 796, 520, 0); hkit.tree(m, 912, 520, 2)
     kit.chest(m, 936, 640, "lt_alley", "shekels:20")
     # ---- light: a torch at every corner where two ways meet, and down the main street in pairs
-    for (x, y) in ((440, FM - 2), (520, FM - 2), (440, STREET[1] + 6), (520, STREET[1] + 6), (440, 100), (520, 100), (440, LANE[0] - 2), (520, LANE[1] + 6),
+    for (x, y) in ((440, FM - 2), (520, FM - 2), (440, STREET[1] + 6), (520, STREET[1] + 6), (455, 100), (505, 100), (440, LANE[0] - 2), (520, LANE[1] + 6),
                    (168, STREET[1] + 6), (812, STREET[1] + 6), (40, LANE[1] + 6), (920, LANE[1] + 6)):
         kit.torch(m, x, y)
     for (x, y, sd) in ((434, 62, 0), (526, 62, 1)):

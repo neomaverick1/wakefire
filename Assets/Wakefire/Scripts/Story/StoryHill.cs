@@ -257,10 +257,10 @@ namespace Wakefire
                     break;
                 // ---- the tomb
                 case "robber_a":
-                    Robber(who, at, "robber", () => One(Narrate("A tomb robber, asleep on a sack of somebody else's gold.^Alive. Snoring. Forty nights into the job.")), TalkZimu, new Vector2(0.4f, -0.9f));
+                    Robber(who, at, "robber", () => One(Narrate("A tomb robber, asleep beside a heap of somebody else's gold.^Alive. Snoring. Forty nights into the job.")), TalkZimu, new Vector2(0.4f, -0.9f));
                     break;
                 case "robber_b":
-                    Robber(who, at, "robber_b", () => One(Narrate("Another one, face down in a heap of cups. He is smiling.")), TalkKuri, new Vector2(0.9f, -0.5f));
+                    Robber(who, at, "robber_b", () => One(Narrate("Another one, on the king's second-best rug. He is smiling.")), TalkKuri, new Vector2(0.9f, -0.5f));
                     break;
                 case "robber_c":
                     Robber(who, at, "robber", () => One(Narrate("A third robber, asleep with both arms round the foot of a golden lyre that is not his.")), TalkLyreThief, new Vector2(-0.9f, 0.3f));

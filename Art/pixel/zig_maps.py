@@ -205,7 +205,7 @@ def zig_2():
     F.dais(herd, 164, 52, 88, 50, seed=92)
     F.carpet(gate, 196, 152, 24, 56, seed=3)
     F.carpet(climb, 196, 146, 24, 62, seed=5)
-    # the bulls' floor: the ruts they were walked in, the straw they were bedded on, and the black in front of every mouth
+    # the bulls' floor: the ruts they were walked in, the straw they were bedded on, and a lane of black stone in front of every mouth
     L.medal(F, land, 208, 136, 34, 'star', 5); L.way(F, land, [(16, 128), (172, 128)], 26, 5); L.way(F, land, [(244, 128), (400, 128)], 26, 6)
     L.way(F, walk, [(16, 150), (816, 150)], 34, 5)
     for y in (142, 160):
@@ -219,7 +219,6 @@ def zig_2():
     L.medal(F, herd, 208, 144, 30, 'star', 5); L.burn(F, herd, 88, 57, 138, 28, 6); L.burn(F, herd, 328, 57, 138, 28, 7)
     L.rut(F, herd, [(40, 176), (376, 176)], 4, 8)
     L.burn(F, gate, 208, 151, 206, 40, 5)
-    L.damp(F, oil, 250, 156, 34, 14, 5, True, 'gold'); L.damp(F, oil, 140, 104, 20, 9, 6, True, 'gold')
     F.bake()
     m = F.m
     # the Herdsman's stair: his own way up, and his own opinion of visitors cut over the door at the top

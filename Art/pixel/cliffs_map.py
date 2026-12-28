@@ -71,11 +71,11 @@ def build():
     sea = big(water)
     # the clifftop
     # wind-cut grass, thin toward the edge, and the ways across it that feet have made
-    wild.meadow(T, T.all(), 1, thick=0.5, flowers='wyr')
+    wild.meadow(T, T.all(), 1, thick=0.32, flowers='wyr')
     wild.track(T, T.stroke([(0, 320), (120, 318), (200, 350), (258, 372), (262, 400)], 20) | T.stroke([(120, 318), (300, 250), (440, 150), (470, 120)], 14)
                | T.stroke([(300, 250), (282, 170), (266, 92)], 8) | T.stroke([(270, 366), (350, 356), (424, 364)], 8), 3, eat=4.0)
     # the beekeeper's two beds of thyme, by the hives
-    hkit.bed(T, 300, 44, 60, 22, seed=3); hkit.bed(T, 300, 74, 60, 22, seed=4)
+    hkit.bed(T, 300, 44, 60, 22, seed=3, crop='thyme'); hkit.bed(T, 300, 74, 60, 22, seed=4, crop='thyme')
     # the rocky rim where the clifftop ends above the sea: the grass gives out in pieces, and what is left is stone
     rim = T.ragged(T.rect(500, 96, 64, 322), 13, 17, seed=4) | T.rect(520, 96, 40, 318)
     # the beach, the cove across the water
@@ -90,12 +90,10 @@ def build():
     for i, (x, y) in enumerate(((80, 120), (200, 96), (320, 150), (120, 284), (380, 330), (60, 220), (250, 190), (150, 60))):
         wild.shade_under(T, x + 2, y, 22, 10, 1.0)
     wild.tufts(T, T.rect(0, 26, 520, 9), 0.55, 71, cw=11, ch=8); wild.tufts(T, T.rect(0, 366, 500, 14), 0.5, 72, cw=11, ch=8)
-    # flowers on the clifftop, where somebody planted them; and on the sand, what the sea leaves, in threes
+    # flowers on the clifftop, where somebody planted them
     for (x, y) in ((30, 290), (30, 350), (150, 290), (232, 340), (330, 226), (420, 130), (60, 60), (480, 300), (200, 200),
                    (222, 50), (236, 84), (214, 104), (372, 52), (378, 86), (250, 120), (400, 342), (470, 340), (404, 372), (160, 180), (100, 180), (350, 290), (40, 150)):
         hkit.flowers(T, x, y, 'wyr'[(x + y) % 3])
-    for (x, y) in ((60, 500), (150, 440), (300, 506), (420, 450), (500, 506), (830, 240), (850, 300)):
-        hkit.flowers(T, x, y, 'w', leaf='sand')
     # the pier
     pier = T.rect(496, 440, 144, 32)
     T.planks(pier, seed=8, w=6, along='x')
@@ -163,26 +161,22 @@ def build():
     # and what a boat needs. The open sand below stays open.
     say = kit.say
     say(m, "reed_hut", shore.reed_hut(), 384, 462, (-24, -38, 24, 0),
-        "Abu-Nur's hut. Arches of bundled reed, mats laced over them, and a stone on a rope each side to keep the roof on in a blow.^"
-        "The door mat is rolled up. He was only going out to bring the nets in.~~In the dream the hut is full to the roof with fish.^It is the best night's catch of his life. He is asleep in the boat and missing it.")
+        "Abu-Nur's hut: arches of bundled reed, with mats laced over them.^"
+        "The door stands open. He was only going out to bring the nets in.~~In the dream the hut is full to the roof with fish.^It is the best night's catch of his life. He is asleep in the boat and missing it.")
     say(m, "net_rack_0", shore.net_rack(0), 168, 450, (-26, -5, 26, 0),
         "Nets, hung up to dry forty nights ago.^They are dry.| These are only nets. You checked. Twice.")
     say(m, "net_rack_1", shore.net_rack(1, 2.4, 1.35), 60, 518, (-21, -5, 21, 0),
-        "A net on a rack, with its floats along the top and its stones along the bottom.^It is the right way up. Out here that is worth saying.")
+        "A net on a rack, and the right way up.^Out here that is worth saying.")
     say(m, "skiff_up", shore.skiff_up(), 306, 454, (-26, -14, 26, 0),
-        "A skiff, keel up on two logs, tarred as far as the middle.^The brush is still in the pot, and the pot has set.| He was going to finish it in the morning.")
-    say(m, "shore_traps", shore.traps(), 346, 474, (-8, -7, 10, 0),
-        "Fish traps. The way in is wide and the way out is narrow.^The fish think it is a tavern.")
+        "A skiff, keel up on two logs, tarred as far as the middle.^It stops half way through a stroke.| He was going to finish it in the morning.")
     say(m, "shore_oars", shore.oars(), 430, 438, (-14, -6, 14, 0),
         "Two oars and a boathook.^The hook is for things that have gone over the side: hats, nets, brothers-in-law.")
     say(m, "fish_line", shore.fish_line(), 472, 446, (-21, -5, 21, 0),
         "The catch, split and hung by the tail to dry.^It has had forty nights. It is now more of a roof tile.| The goat has been to look at it, and gone away again.")
-    say(m, "shore_anchors", shore.anchors(), 506, 490, (-9, -8, 16, 0),
+    say(m, "shore_anchors", shore.anchors(), 500, 498, (-12, -10, 20, 0),
         "Anchor stones. A slab, a hole, a rope.^It is the simplest machine in Ashkel: you throw it in, and it does not want to move.| The tax collector works on the same principle.")
     say(m, "shore_coil", shore.coil(), 548, 464, None,
         "Rope, coiled down flat, the way a man coils it who expects to need it in a hurry.^He has not needed it in forty nights.")
-    for (x, y, k) in ((252, 514, 0),):
-        say(m, f"driftwood_{k}", shore.driftwood(k), x, y, None, "A branch the sea had for a year and gave back.^It gives most things back. It kept Abu-Nur's hat.")
     # ---------------------------------------------------------------- the clifftop: a beacon, a bench, and bees
     say(m, "beacon", shore.beacon(), 488, 104, (-11, -20, 11, -2),
         "The coast watch's beacon: a drum of stone and an iron basket, laid ready.^It is lit on the written order of the captain of the watch.| "

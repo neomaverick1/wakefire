@@ -15,7 +15,7 @@ import necro
 GHOST = necro.GHOST
 
 # The look of the dead town: every house in the same bone white, under the same green roof.
-LOOK = {'plaster': ('bone', 5.0), 'clean': True, 'roof': lambda: M('verdigris', 3.3, m_glazed(8, 8))}
+LOOK = {'plaster': ('bone', 5.0), 'clean': True, 'roof': lambda: M('verdigris', 3.3, m_glazed(8, 8, 0))}
 
 
 # ------------------------------------------------------------------ surfaces
@@ -46,7 +46,7 @@ def stone():
 
 
 def tile():
-    return M('verdigris', 3.3, m_glazed(8, 4))
+    return M('verdigris', 3.3, m_glazed(8, 4, 0))
 
 
 def moon(m, x, y, z, r=0.2):
@@ -159,7 +159,7 @@ def proud():
     # the doorway he had closed: a frame, and nothing in it but brick (the map hangs the brick in it)
     dx = -1.3
     door(m, mt, dx, glow=False, ajar=0)
-    stairs(m, mt, 2.4, 0.5, 0, h)
+    stairs(m, mt, 2.4, 0.5, 0, h, side=stone())
     trapdoor(m, mt, 1.7, 2.6, h, open_=True)
     ghost_lamp(m, dx + 0.95, -0.3)
     return Building('nr_proud', m, w, d, h, doors=[(dx, 'locked')], stair=(2.4, 0.5), walk=(x0, x1), hatch=(1.7, 2.6),

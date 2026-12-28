@@ -62,12 +62,12 @@ def meadow(T, mask, seed=1, ramp='mead', base=3, thick=1.0, flowers='wy', keep=N
                 g = GLY['big' if k == 0 else ('tuft', 'v', 'tuft', 'w', 'v')[int(rng.integers(0, 5))]]
                 stamp(T, ok, x, y, g, ramp, 6.0 if k % 3 == 0 else 5.0, t - 1.4)
     if flowers:
-        for _ in range(int(area * 0.045 * thick)):
+        for _ in range(int(area * 0.030 * thick)):
             cx, cy = rng.integers(0, T.W), rng.integers(0, T.H)
             if not ok[cy, cx]: continue
             f = 'flower_' + flowers[int(rng.integers(0, len(flowers)))]
             for k in range(int(rng.integers(3, 7))):
-                x, y = int(cx + rng.normal(0, 9)), int(cy + rng.normal(0, 6))
+                x, y = int(cx + rng.normal(0, 6)), int(cy + rng.normal(0, 4))
                 if 1 <= x < T.W - 2 and 1 <= y < T.H - 2 and ok[y, x]:
                     for (i, j, c) in ((0, -1, 2), (-1, 0, 2), (1, 0, 1), (0, 1, 1), (0, 0, 0)):
                         T.rid[y + j, x + i] = T.ramp(f); T.tone[y + j, x + i] = c; T.hgt[y + j, x + i] = 0.8

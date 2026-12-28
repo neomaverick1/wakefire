@@ -111,8 +111,8 @@ def shield_rack(side, n=3):
         m.part(); _disc(m, x, 0.05, 0.36, 0.25, M(side, 3.5, m_mottle(4, 0.3)))
         m.part(); _disc(m, x, 0.04, 0.36, 0.07, M(EMBLEM[side], 4.2), n=8)
     for sx in (-0.25, 0.25):
-        m.part(); m.limb([(sx, 0.26, 0.0), (sx, 0.26, 1.5)], [0.028, 0.026], M('wood', 3.9), n=5)
-        m.part(); m.limb([(sx, 0.26, 1.5), (sx, 0.26, 1.74)], [0.045, 0.004], M('bronze', 3.9), n=4)
+        m.part(); m.limb([(sx, 0.30, 0.0), (sx, 0.30, 1.42)], [0.055, 0.055], M('cedar', 4.2), n=6)
+        m.part(); m.limb([(sx, 0.30, 1.40), (sx, 0.30, 1.52), (sx, 0.30, 1.78)], [0.05, 0.105, 0.015], M('bronze', 4.4), n=6)
     return m
 
 

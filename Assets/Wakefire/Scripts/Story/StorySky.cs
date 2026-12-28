@@ -303,7 +303,7 @@ namespace Wakefire
         static string ColdLine(string map) => map switch
         {
             "ashkel" => "Snow on the Temple Gate square.^Captain Dur has a small hat of it on top of his helmet. He is asleep at attention and blue to the knuckles.| It is the quietest cold snap in the city's history. Nobody is awake to say so.",
-            "lowtown" => "Snow in the Lower Town.^The fishmonger's slab has frozen with the fish on it, which is the best thing to happen to those fish in forty nights.",
+            "lowtown" => "Snow in the Lower Town.^The cabbages in the market have frozen on their stall, which is the best thing to happen to those cabbages in forty nights.",
             "cliffs" => "The spray has frozen on the cliffs.^The nets on the beach are as stiff as boards. A Dragnet in this stands where it was hung, and cannot so much as flap.",
             "temple_yard" => "The temple yard is white.^The Seal goes on rolling, and prints nothing: the ground is too hard to take it. It has not noticed. It is very thorough.",
             "necro_road" => "Snow on the Road of the Dead.^The dead do not feel the cold. They would like it known that they are not gloating.",

@@ -43,14 +43,11 @@ def m_sea_wall(zw, bw=18, bh=6, seed2=3):
         below = z < line
         deep = np.clip((line - z) / max(zw, 0.1), 0, 1)
         t = np.where(below, t - 1.0 - 0.7 * deep, t)
-        barn = below & (hash2(u, v, seed + 7) < 0.22 * (1 - deep) ** 2 + 0.015)
-        t = np.where(barn, t + 2.3, t)
-        col = np.floor_divide(u, 2)
-        streak = hash2(col, 0, seed + 11)
-        length = 0.25 + streak * 1.5
-        weed = below & (streak > 0.42) & ((line - z) < length) & ((u % 2) == 0)
-        weed |= np.abs(z - line) < 0.07
-        t = np.where(weed, 1.6 + streak * 1.4 - 1.2 * ((line - z) / np.maximum(length, 0.1)), t)
+        # (a beard of weed under the line: strands three wide in clumps, light on their left, and nothing else on the stone)
+        streak = hash2(np.floor_divide(u, 3), 0, seed + 11) * (0.35 + 0.65 * (hash2(np.floor_divide(u, 21), 1, seed + 12) > 0.45))
+        length = 0.18 + streak * 1.15
+        weed = below & ((line - z) < length)
+        t = np.where(weed, np.where((u % 3) == 0, 3.0, np.where((u % 3) == 1, 2.2, 1.2)), t)
         return t, weed
     return f
 
@@ -67,9 +64,7 @@ def m_hull(zw, w=3):
         below = z < zw
         t = np.where(below, t - 2.4, t)
         t = np.where(np.abs(z - zw) < 0.045, t + 1.6, t)
-        barn = below & (hash2(u, v, seed + 7) < 0.045)
-        t = np.where(barn, t + 2.6, t)
-        weed = below & (z > zw - 0.5) & (hash2(np.floor_divide(u, 2), np.floor_divide(v, 3), seed + 9) > 0.72)
+        weed = below & (z > zw - 0.17)      # (one green line where the water stood, and clean strakes under it)
         return np.where(weed, 1.9, t), weed
     return f
 
@@ -82,9 +77,7 @@ def m_pile(zw):
         z = P[..., 2]
         below = z < zw
         t = np.where(below, t - 1.4, t)
-        barn = below & (z > zw - 0.8) & (hash2(u, v, seed + 3) < 0.2)
-        t = np.where(barn, t + 2.2, t)
-        weed = below & (hash2(np.floor_divide(u, 2), 0, seed + 5) > 0.5) & ((zw - z) < 0.9) & ((u % 2) == 0)
+        weed = below & ((zw - z) < 0.25 + 0.6 * hash2(np.floor_divide(u, 3), 0, seed + 5))      # (a beard of it, and bare tarred wood below)
         return np.where(weed, 2.4, t), weed
     return f
 

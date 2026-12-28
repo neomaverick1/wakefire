@@ -142,7 +142,7 @@ namespace Wakefire
         {
             yield return Wait(0.25f);
             if (first)
-                yield return Narrate("The first bed of the First Watch, in a room by itself, with everything the watch ever lost round it.^Nobody is in the bed.| Something under it is breathing. It is longer than the bed.");
+                yield return Narrate("The first bed of the First Watch, in a room by itself.^Nobody is in the bed.| Something under it is breathing. It is longer than the bed.");
             yield return WayIn("bed", first);
         }
 

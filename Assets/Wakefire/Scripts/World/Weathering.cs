@@ -15,7 +15,7 @@ namespace Wakefire
         string map;
         int laid;                                   // 1 = the snow is loaded, 2 = the wet is
         Color32[] quarter; int qw, qh;              // both at a quarter of the size: r = white, g = puddle, b = water, a = hard
-        Texture2D snow, snowShape, wet;             // (held on to here: a picture only a renderer's own properties point at is not "in use", and is tidied away)
+        Texture2D snow, snowShape, wet, blades;             // (held on to here: a picture only a renderer's own properties point at is not "in use", and is tidied away)
         static MaterialPropertyBlock block;
 
         public static void Setup(Map m, string name, SpriteRenderer ground)
@@ -25,6 +25,15 @@ namespace Wakefire
             var w = m.gameObject.AddComponent<Weathering>();
             w.ground = ground; w.map = name;
             I = w;
+            // (the tufts and the flowers, that the wind goes through)
+            w.blades = Resources.Load<Texture2D>($"Maps/{name}_blades");
+            if (w.blades && ground)
+            {
+                if (block == null) block = new MaterialPropertyBlock();
+                ground.GetPropertyBlock(block);
+                block.SetTexture("_BladeTex", w.blades); block.SetFloat("_Blades", 1f);
+                ground.SetPropertyBlock(block);
+            }
             w.Lay();
         }
 

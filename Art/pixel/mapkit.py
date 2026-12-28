@@ -62,6 +62,22 @@ def normal_from_luma(rgba, k=2.6):
     return out
 
 
+def whole(d, least=30):
+    """A thing is one thing: a bit of a few pixels that hangs in the air beside it and touches nothing of it is left out, and so is its shadow."""
+    from scipy import ndimage
+    on = d.rgba[..., 3] > 100
+    l, n = ndimage.label(on, np.ones((3, 3)))
+    if n < 2: return
+    size = np.r_[0, ndimage.sum(on, l, range(1, n + 1))]
+    if size.max() < 150: return
+    off = on & (size[l] < least)
+    if not off.any(): return
+    d.rgba[off] = 0; d.normal[off] = (128, 128, 255, 1)
+    if d.shade is not None:
+        l, n = ndimage.label(d.shade, np.ones((3, 3)))
+        if n > 1: size = np.r_[0, ndimage.sum(d.shade, l, range(1, n + 1))]; d.shade[(size[l] < least) & d.shade] = False
+
+
 class MapBuilder:
     def __init__(self, name, w_tiles, h_tiles, ground_fill, music="town"):
         self.name = name
@@ -190,6 +206,8 @@ class MapBuilder:
         if key not in self.sprite_cache:
             n = frames or 1
             ds = [forge.draw(build(fi) if callable(build) else build, seed=seed, shadow=shadow and fi == 0) for fi in range(n)]
+            if not frames and 'crack' not in key:
+                for d in ds: whole(d, 400 if key.startswith('wreck') else 30)
             left = max(d.ax for d in ds); top = max(d.ay for d in ds)
             right = max(d.rgba.shape[1] - d.ax for d in ds); bot = max(d.rgba.shape[0] - d.ay for d in ds)
             out_names = []
@@ -337,7 +355,7 @@ class MapBuilder:
             objs.append(o)
         import refuse
         objs, gone = refuse.swept(self.name, objs)      # (what only lies about is not there)
-        refuse.unpaint(RES, gone)
+        refuse.unpaint(RES, set(gone) - {o['s'] for o in objs})      # (not a picture something that stays has too)
         surface = self.terrain.surface(SURF_CELL) if self.terrain is not None else surface_grid(self.ground)
         if self.ground_n is None:
             self.ground_n = normal_from_luma(self.ground.a)

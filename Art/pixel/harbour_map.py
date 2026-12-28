@@ -86,9 +86,9 @@ def build():
 
     # ================================================================ the ground the waking town has
     # the quay: big worn flags, laid in courses along the water, with the tracks of four hundred years of carts in them
-    T.slabs(land, seed=3, rows=(12, 14, 11, 13), wmin=16, wmax=28, ramp='flag', base=3.8, jitter=0.9, wear=0.3, whole=False)
+    T.slabs(land, seed=3, rows=(12, 14, 11, 13), wmin=16, wmax=28, ramp='flag', base=4.5, jitter=0.6, wear=0.3, whole=False)
     back = T.rect(0, WALL, EAST, ROW - WALL)
-    hkit.calm(T, back, 'dust', base=3.6, seed=5, amp=0.25, pebbles=0.002)
+    hkit.calm(T, back, 'dust', base=3.6, seed=5, amp=0.0, pebbles=0.0)
     for (b, x, y) in B:
         hkit.contact(T, b, x, y)
     # the way down from the gate, and the lane behind the row
@@ -121,17 +121,18 @@ def build():
     Bd = m.lay_bed(seed=91)
     yy, xx = Bd.yy, Bd.xx
     bedmask = sea & ~deck
-    Bd.seabed(Bd.all(), seed=3)
+    Bd.seabed(Bd.all(), seed=3, weed=0); free = bedmask.copy()          # (where weed may stand: on sand, whole)
     # rock, where the pilots say there is rock
     for (cx, cy, rx, ry, sd) in ((250, 520, 46, 26, 1), (560, 470, 34, 22, 2), (740, 560, 50, 30, 3), (776, 150, 30, 20, 4), (130, 700, 60, 26, 5)):
-        Bd.rock(Bd.ragged(Bd.disc(cx, cy, rx, ry), 4, 9, seed=sd), seed=10 + sd, base=2.9, ramp='basalt')
+        stone = Bd.ragged(Bd.disc(cx, cy, rx, ry), 4, 9, seed=sd); free &= ~Bd.grow(stone, 3)
+        Bd.rock(stone, seed=10 + sd, base=2.9, ramp='basalt')
     # the scour hole: the ebb comes round the head of the mole and has dug the bottom out, twice a man's height, steep-to all round
     sx0, sy0, sx1, sy1 = SCOUR
     hole = Bd.ragged(Bd.disc((sx0 + sx1) // 2, (sy0 + sy1) // 2, (sx1 - sx0) // 2 + 3, (sy1 - sy0) // 2 + 3), 2, 6, seed=47)
     top = np.where(hole.any(axis=0), hole.argmax(axis=0), 10 ** 6)                  # (the lip of it, column by column)
     wall = hole & (yy < top[None, :] + SCOUR_D)
     floor = hole & ~wall
-    Bd.seabed(floor, seed=41, base=2.0, weed=0.5)
+    Bd.seabed(floor, seed=41, base=2.0, weed=0)
     Bd.tone[floor] = np.clip(Bd.tone[floor] - 0.5, 0, 9)
     depth = yy - top[None, :]
     Bd.put(wall, 'bedmud', 2.5 - 0.2 * np.floor_divide(depth, 4) + 0.5 * (hash_mask(np.floor_divide(xx, 6), np.floor_divide(depth, 4), 43) > 0.6), 0.0)
@@ -148,6 +149,7 @@ def build():
     # four hundred years of the Harbour Fire, raked down a shaft and out at the foot of the mole: a fan of it, pale, on the sand
     fan = Bd.ragged(Bd.disc(ASH[0], ASH[1] + 14, 40, 22), 3, 7, seed=31) & (yy > ASH[1] - 6)
     Bd.put(fan, 'ash', np.clip(4.7 - 1.3 * (((xx - ASH[0]) / 40.0) ** 2 + ((yy - ASH[1] - 14) / 22.0) ** 2), 3.3, 4.7), 0.25)
+    Bd.weed(free & ~Bd.grow(hole, 4) & ~Bd.grow(fan, 3) & (yy < SHELF - 3), seed=6, much=0.5)
     # shade: what stands over the bed keeps the moon off it. South of every wall that faces south; east of the east wall.
     for (x0, x1, y) in ((ARM[1], STAIR[0], QUAY + D), (STAIR[1], EAST, QUAY + D), (EAST, W, WALL + DQ), (ARM[0], HEAD[0] - HRX + 14, MOLE[1] + D)):
         Bd.contact(x0, y - 4, x1, y, reach=22, strength=1.6)
@@ -253,15 +255,13 @@ def build():
 
     # ================================================================ what the bottom has on it (only the dream has these)
     bedprop = lambda key, model, x, y, box=None, **kw: m.model(key, model, x, y, box=box, layer=2, data=dict(kw.pop('data', {}), need=SEA), **kw)
-    for i, (x, y, rp) in enumerate(((360, 470, 1.6), (500, 600, 0.0), (610, 440, 2.2), (220, 610, 0.0), (780, 430, 0.9))):
+    for i, (x, y, rp) in enumerate(((360, 470, 1.6),)):
         bedprop(f"hb_bed_anchor_{i}", hb.stone_anchor(i, rope=rp), x, y, box=(-6, -8, 6, 0))
-    for i, (x, y) in enumerate(((300, 420), (470, 440), (680, 520), (760, 250))):
-        bedprop(f"hb_bed_jars_{i}", hb.jars_lost(i, n=4 + i % 3), x, y, box=(-12, -10, 12, 0))
     bedprop("bed_ingots", hb.ingots(3), 566, 560, box=(-8, -8, 8, 0))
     bedprop("bed_ribs", hb.old_ribs(4, n=8), 250, 560, box=(-30, -14, 30, -4))
-    for i, (x, y, r_, hgt) in enumerate(((180, 480, 0.8, 0.9), (520, 500, 0.6, 0.6), (700, 600, 0.9, 1.0), (800, 330, 0.7, 0.8), (640, 720, 0.7, 0.7), (330, 720, 0.8, 0.8))):
+    for i, (x, y, r_, hgt) in enumerate(((180, 480, 0.8, 0.9), (700, 600, 0.9, 1.0), (330, 720, 0.8, 0.8))):
         bedprop(f"hb_bed_rock_{i}", hb.sea_rock(i, r_, hgt), x, y, box='foot')
-    for i, (x, y) in enumerate(((440, 600), (150, 560), (600, 380), (740, 480), (280, 470), (560, 700), (800, 640))):
+    for i, (x, y) in enumerate(((206, 486), (724, 612), (356, 728))):
         bedprop(f"bed_weed_{i % 3}", hb.weed_heap(i % 3, 0.5 + 0.1 * (i % 3)), x, y)
     # the drain from the bonded store, and the one from the harbour office
     kit.say(m, "bed_wine", hb.jars_lost(7, n=3), DRAIN + 22, QUAY + D + 18, (-9, -6, 9, 0),
@@ -293,11 +293,10 @@ def build():
         m.model("hb_bollard", hb.bollard(), x, QUAY - 9, box=(-3, -4, 3, 0))
     kit.say(m, "sheer_legs", hb.sheer_legs(), 372, QUAY - 22, (-18, -6, 18, 0),
             "The quay's lifting gear, with a jar in the sling, half way between the ship and the shore.^It has been half way for forty nights. Whoever was hauling let go of everything but the rope.")
-    for k, (x, y) in enumerate(((250, 250), (276, 262), (470, 240), (500, 256), (610, 250))):
+    for k, (x, y) in enumerate(((300, 246),)):
         m.model("lt_amph" if k % 2 == 0 else "lt_amph_w", town.amphorae(41 + k % 2), x, y)
-    for k, (x, y) in enumerate(((344, 232), (330, 250), (520, 232))):
+    for k, (x, y) in enumerate(((336, 246),)):
         m.model("crates" if k != 1 else "crates_b", town.crates(k % 2), x, y)
-    m.model("lt_sacks", town.sacks(40), 440, 262); m.model("lt_sacks_b", town.sacks(41), 232, 232)
     kit.say(m, "hb_coil", shore.coil(), 468, QUAY - 14, (-7, -5, 7, 0), "A coil of mooring line as thick as your wrist.^Somebody coiled it properly before he fell asleep. Sailors do.")
     kit.say(m, "hb_anchors", shore.anchors(), 596, QUAY - 24, (-10, -6, 10, 0), "Stone anchors, waiting for a ship that has lost hers.^Every one has an owner's mark cut in it, and a price chalked over the mark.")
     kit.chest(m, 617, 110, "hb_tavern_roof", "shekels:30")
@@ -323,9 +322,9 @@ def build():
     m.marker("npc", 316, QUAY + 58, who="sailor")
     m.marker("npc", 404, 524, who="goat_ship")
     # the fish market, at the east end of the quay: two slabs under an awning, and a jar that snores
-    kit.say(m, "fish_slab", fish_slab(0), 600, 226, (-14, -8, 14, 0),
+    kit.say(m, "fish_slab", fish_slab(0), 600, 226, (-15, -12, 15, 0),
             "The fish market. Nothing on the slab has gone off.^The fish are asleep. Fish sleep with their eyes open.| It is unnerving at this distance.")
-    kit.say(m, "fish_slab_b", fish_slab(1), 640, 226, (-14, -8, 14, 0),
+    kit.say(m, "fish_slab_b", fish_slab(1), 640, 226, (-15, -12, 15, 0),
             "A slab of something flat with both eyes on one side.^It was caught asleep. It is hard to say how anybody knew.")
     kit.say(m, "snoring_jar", hin_jar(1.1), 676, 236, (-5, -4, 5, 0),
             "A jar on the quay that snores.^You knock. It snores in a foreign language.~~"
@@ -361,8 +360,6 @@ def build():
     kit.say(m, "bed_ash_0", hb.ash_heap(0, 1.0), ASH[0] - 26, ASH[1] + 14, (-9, -5, 9, 0),
             "Ash, and the black glass of old fires, in a heap as long as a ship.^Four hundred years of the Harbour Fire have been raked down a shaft through the mole and out here, a night at a time.| "
             "The shaft is over your head: a hole in the wall a man could get up, on his hands and knees. Nobody ever thought to put a door on the bottom of the sea.", need=SEA, layer=2)
-    bedprop("bed_ash_1", hb.ash_heap(1, 0.8), ASH[0] + 28, ASH[1] + 20, box=(-7, -4, 7, 0))
-    bedprop("bed_ash_2", hb.ash_heap(2, 0.6), ASH[0] + 6, ASH[1] + 34, box=None)
     m.exit(ASH[0] - 5, ASH[1] - 12, ASH[0] + 5, ASH[1] - 6, IN, "hf_ash_in", need=SEA)
     m.markers.append({"kind": "doorway", "x": ASH[0] - 8, "y": ASH[1] - 15, "w": 16, "h": 17, "who": "up"})
     m.spawn("hf_ash", ASH[0], ASH[1] + 10, "down", dry="hf_door")
@@ -382,10 +379,10 @@ def build():
     kit.say(m, "bed_grain", hb.grain_spill(1), wx - 6, wy - 22, (-14, -7, 16, 0),
             "Barley, where it ran out of her, in a heap as long as a cart. It has gone as hard as the sand.^Nothing has touched it in forty nights. There is nothing awake down here to.| "
             "Over your head, on her stern, under the weed, in letters a hand high: {g}THE PROMPT.{/} {t}OF DILMUN.{/}", need=SEA, layer=2)
-    kit.say(m, "wreck_flotsam", hb.flotsam(1), wx + 70, MOLE[1] - 14, (-10, -5, 12, 0),
-            "Timber, flung up on to the top of the mole: a length of rail, a hatch board, half an oar.^Below the kerb, in the dark, something very big is leaning on the breakwater.", need="!" + FIRE)
-    kit.say(m, "wreck_flotsam", hb.flotsam(1), wx + 70, MOLE[1] - 14, (-10, -5, 12, 0),
-            "What came up over the kerb when the Prompt struck.^She is right under you, bow up on the stones, with the Harbour Fire on her at last.| "
+    kit.say(m, "sign_hb_wreck", town.sign(), wx + 70, MOLE[1] - 14, (-2, -4, 2, 0),
+            "A board, nailed up in a hurry: {g}'MIND THE SHIP.'{/}^Below the kerb, in the dark, something very big is leaning on the breakwater.", need="!" + FIRE)
+    kit.say(m, "sign_hb_wreck", town.sign(), wx + 70, MOLE[1] - 14, (-2, -4, 2, 0),
+            "{g}'MIND THE SHIP.'{/}^She is right under you, bow up on the stones, with the Harbour Fire on her at last.| "
             "There is no way down to her from here that a man would live through with his eyes open.", need=FIRE)
     m.marker("wreck", wx + 30, wy - 70)
     # the way into her: the hole in her quarter, over the barley that ran out of it. Only a dreamer can get to it; when she
@@ -550,19 +547,9 @@ def hin_jar(s=1.0):
     return mm
 
 
-def fish_slab(seed=0):
-    """A fishmonger's slab: a block of stone, wet, with the catch laid out on it in a row."""
-    from forge import Model
-    r = np.random.default_rng(seed)
-    mm = Model()
-    mm.part(); mm.box(-0.8, 0.0, 0, 0.8, 0.6, 0.5, M('stone', 3.8, m_ashlar(12, 6)), top=M('stone', 4.6, m_mottle(6, 0.4)))
-    silver = M('iron', 4.2, gloss=0.05)
-    for k in range(5 if seed == 0 else 2):
-        x = -0.6 + k * 0.3 if seed == 0 else -0.3 + k * 0.6
-        ln = 0.2 if seed == 0 else 0.3
-        mm.part(); mm.blob(x, 0.3, 0.54, 0.06 if seed == 0 else 0.2, ln, 0.03, silver, seed=k, n=7, rings=3)
-        mm.part(); mm.tri([(x, 0.3 - ln, 0.54), (x - 0.06, 0.3 - ln - 0.1, 0.54), (x + 0.06, 0.3 - ln - 0.1, 0.54)], M('iron', 3.6), two=True)
-    return mm
+def fish_slab(kind=0):
+    import quayside
+    return quayside.fish_slab(kind)
 
 
 def rope_post():

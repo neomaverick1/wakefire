@@ -106,10 +106,7 @@ def net_rack(seed=0, w=3.0, h=1.5):
     for k in range(6):
         x = x0 + 0.3 + (w - 0.6) * k / 5.0
         m.blob(x, y - 0.07, h + 0.05 - 0.10 * 4 * (k / 5.0) * (1 - k / 5.0), 0.07, 0.06, 0.055, cork, n=6, rings=3)
-    m.part()
-    for k in range(4):
-        x = x0 + 0.45 + (w - 0.9) * k / 3.0 + float(r.uniform(-0.08, 0.08))
-        m.blob(x, y - 0.34, 0.07, 0.085, 0.07, 0.06, STONE, seed=seed + k, bump=0.2, n=6, rings=3, facet=True)
+    # (the stones along its foot lie in the bag of it, and not about on the sand)
     return m
 
 
@@ -132,7 +129,7 @@ def net_heap(seed=0):
 # ------------------------------------------------------------------ boats and what they need
 def skiff_up(seed=0):
     """A skiff turned keel-up on two logs for its bottom to be tarred. The tar goes from the stem as far as the
-    middle, where the work stopped: black planks, then bare ones. The pot and the brush are where he put them down."""
+    middle, where the work stopped: black planks, then bare ones."""
     m = Model()
     bare = M('wood', 4.4, m_planks(3, 'v'))
     tar = M('dark', 3.9, m_planks(3, 'v'))
@@ -159,10 +156,6 @@ def skiff_up(seed=0):
     # the keel, proud of the planks, and the rubbing strake along the gunwale that faces us
     m.part(); m.limb([tuple(g[i, 4] + np.array([0, 0, 0.025])) for i in range(n)], 0.04, M('wood', 3.4), n=5)
     m.part(); m.limb([tuple(g[i, 8] + np.array([0, -0.02, 0.0])) for i in range(n)], 0.03, M('wood', 3.2), n=5)
-    # the tar pot and its brush
-    m.part(); m.turned(1.3, -0.12, [(0.0, 0.0), (0.14, 0.02), (0.16, 0.16), (0.12, 0.22)], M('clay', 3.4), n=8, cap=M('dark', 1.6))
-    m.part(); m.limb([(1.34, -0.1, 0.2), (1.56, -0.2, 0.42)], 0.025, POLE, n=5)
-    m.part(); m.blob(1.58, -0.21, 0.45, 0.05, 0.05, 0.06, M('dark', 2.2), n=5, rings=3)
     return m
 
 

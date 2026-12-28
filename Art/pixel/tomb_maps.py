@@ -15,6 +15,7 @@ import dprops
 import bprops
 import tprops
 import necro_maps as NM
+import hin
 import dlook as L
 from forge import Model, M, m_mottle
 from dkit import Floor, NW
@@ -168,7 +169,7 @@ def tomb_1():
     F.plaque(door, 306, "{g}'LEAVE NOTHING. TAKE NOTHING. DISTURB NOTHING.'{/}^Under it, the same charcoal: {g}'1 goat (gold). 40 cups. rings, lots.'{/}| {g}'Kuri owes me a cup.'{/}")
     X, Y = door.p(124, 150)
     m.model("loot", necro.treasure(1), X, Y, box=(-12, -8, 12, 0), kind="look",
-            data={"id": "say", "text": "Grave goods, bagged and ready to go.^They got this far forty nights ago. They have not got any further."})
+            data={"id": "say", "text": "Grave goods, sorted and ready to go.^They got this far forty nights ago. They have not got any further."})
     m.marker("npc", *door.p(96, 176), who="robber_a")
     m.marker("npc", *door.p(156, 186), who="robber_b")
     # what Zimu is dreaming about: there is always another one
@@ -248,7 +249,7 @@ def tomb_1():
     heap(F, tre, 220, 192, 2)
     X, Y = tre.p(60, 190)
     m.model("spoon", necro.treasure(1), X, Y, box=(-12, -8, 12, 0), kind="look",
-            data={"id": "say", "text": "A thief's sack, and beside it a bronze spoon bent double.^Somebody tried the lock with it. The lock won."})
+            data={"id": "say", "text": "A thief's takings, in a heap, and somewhere in it a bronze spoon bent double.^Somebody tried the lock with it. The lock won."})
     F.torch(tre, 160, 196); F.torch(tre, 372, 130)
     F.set(tre, 'great_bed', 318, 68, "The king's bed. The first of them: a slab, a carpet, and a block of alabaster for his head.^He gave it one night.| The complaint runs to three tablets.", 0)
     F.set(tre, 'barque', 280, 200, "A boat as long as your arm, with a crew of twelve, all of them asleep over their oars.^It was carved to show the king how it is done.")
@@ -308,8 +309,9 @@ def tomb_1():
     m.model("well_low", town.well(), X, Y, box=(-13, -12, 13, 0), kind="look",
             data={"id": "say", "text": "Under the well, a cistern. In the cistern, a well.^Nobody on the staff has had the nerve to look down it."})
     X, Y = cist.p(140, 150)
-    m.model("offering_table_c", town.offering_table(2, food=False), X, Y, box=(-12, -7, 12, 0), kind="look",
-            data={"id": "say", "text": "A stool, a cup, and a bucket on a rope.^Somebody has been coming down here to drink. In a tomb. For four hundred years.| "
+    m.model("in_stool", hin.stool(0), X + 19, Y + 1, box=(-4, -5, 4, 0))
+    m.model("tomb_cup_table", hin.table(1.5, 0.8, things='cups', seed=3), X - 12, Y, box=(0, -12, 24, 0), kind="look",
+            data={"id": "say", "text": "A table, a stool, and a cup that is still wet.^Somebody has been coming down here to drink. In a tomb. For four hundred years.| "
                                        "The dead do not drink. The staff, it turns out, were never told they had died."})
     F.chest(cist, 270, 160, "t1_cistern", "shekels:60")
     F.torch(cist, 128, 84); F.torch(cist, 290, 130)
@@ -405,7 +407,7 @@ def tomb_2():
     F.brazier(lyre, 316, 340, "lyre_0")
     F.chest(lyre, 84, 400, "t2_coins", "shekels:40")
     F.look("stele_t2", town.stele(1.25, 1), lyre, 260, 300, (-5, -5, 5, 0),
-           "{g}'THE CUT. THE DEAD FILLED IT WITH DARK, SO THAT NOBODY LIVING SHOULD CROSS.'{/}^{g}'NOBODY LIVING HAS.'{/}| There is a thief's sack on the far side.")
+           "{g}'THE CUT. THE DEAD FILLED IT WITH DARK, SO THAT NOBODY LIVING SHOULD CROSS.'{/}^{g}'NOBODY LIVING HAS.'{/}| Under it, in a thief's charcoal: {g}'not awake, no.'{/}")
     F.enemy(lyre, "ushabti", 150, 360, "t2_g1", once=True)
     F.torch(lyre, 44, 300); F.torch(lyre, 372, 300); F.torch(lyre, 44, 410); F.torch(lyre, 372, 410)
     coffin(F, lyre, 330, 414)
@@ -510,7 +512,7 @@ def tomb_2():
     F.plaque(far, 170, "{g}'THE QUEEN IS NOT IN.'{/}^Under it, smaller, in her own hand: {g}'TO THE KING, ESPECIALLY.'{/}")
     X, Y = far.p(256, 86)
     m.model("couch_far", dprops.stone_bed(False, 1), X, Y, box=(-8, -26, 8, 0), kind="look",
-            data={"id": "say", "text": "A couch, a lamp, and a board set up for a game for one.^She had this room walled off the week she was buried, and paid the mason twice: once to build the wall, and once to forget where.| "
+            data={"id": "say", "text": "A couch, a rug, two lamps, and not one thing in the room that was his.^She had this room walled off the week she was buried, and paid the mason twice: once to build the wall, and once to forget where.| "
                                        "It is the only room in the tomb that anybody chose."})
     F.pool(far, 150, 120, r=9)
     X, Y = far.p(140, 84)
@@ -724,7 +726,8 @@ def tomb_hi():
         m.model(f"tablet_shelf_{k}", tablet_shelf(k), X, Y + 6, box=(-15, -6, 15, 0), kind="look",
                 data={"id": "say", "text": "Four hundred years of requests for the key, filed in order of receipt.^The one on top is from the king.| It is marked {g}'PENDING'{/}."})
     X, Y = dead.p(150, 140)
-    m.model("offering_table_d", town.offering_table(5, food=False), X, Y, box=(-12, -7, 12, 0), kind="look",
+    m.model("in_stool", hin.stool(0), X + 21, Y + 1, box=(-4, -5, 4, 0))
+    m.model("tomb_desk", hin.table(1.6, 0.9, things='tablets', seed=8), X - 13, Y, box=(0, -13, 26, 0), kind="look",
             data={"id": "say", "text": "A clerk's desk. The clerk is not at it.^He went to hand a tablet to the steward, four hundred years ago, and the steward was not to be disturbed.| "
                                        "He is presumably still waiting. You did not pass him on the way in. You try not to think about that."})
     for k, (x, y) in enumerate(((120, 190), (200, 160), (290, 190), (60, 160))):

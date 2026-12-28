@@ -34,7 +34,7 @@ def build():
     m = MapBuilder("terraces", TW, TH, (30, 60, 40, 255), music="hills")
     T = m.lay(seed=31)
     # nobody has cut it since the pickers lay down in it: long at the foot of the walls, thick everywhere
-    wild.meadow(T, T.all(), 1, thick=0.55)
+    wild.meadow(T, T.all(), 1, thick=0.34)
     # a path along each terrace, and up to each stair
     paths = T.none()
     for (y0, y1) in ((540, 600), (420, 500), (300, 380), (180, 260), (40, 140)):
@@ -72,7 +72,7 @@ def build():
     # (one tree, the same in every row)
     for (x, y) in TREES:
         kit.olive(m, x, y, 0)
-    for (x0, y0) in ((120, 330), (560, 210), (700, 470), (300, 600)):                # myrtle, in blocks of four
+    for (x0, y0) in ((120, 330), (528, 210), (540, 470), (776, 596)):                # myrtle, in blocks of four
         for dx in (0, 16):
             for dy in (0, 12):
                 kit.bush(m, x0 + dx, y0 + dy, 1)
@@ -80,7 +80,7 @@ def build():
     say = kit.say
     for i, (x, y) in enumerate(((346, 496), (206, 256), (526, 376))):
         say(m, "harvest_ladder", grove.ladder(), x, y, (-5, -3, 5, 0),
-            "A ladder, left standing in the tree.^Whoever was up it came down the quick way, asleep.| There is a dent in the grass the shape of a picker.")
+            "A ladder, left standing in the tree.^Whoever was up it came down the quick way, asleep.| The tree is holding the ladder for him.")
     say(m, "baskets_0", grove.baskets(0), 430, 502, (-10, -7, 10, 0),
         "Olives, picked forty nights ago, and a basket that went over.^The board says the temple counts them. You count them. There are a great many. You stop.")
     say(m, "baskets_1", grove.baskets(1), 372, 262, (-10, -7, 8, 0),
@@ -100,7 +100,7 @@ def build():
     # where the oil is made: the mill, the press and the jars, along the lowest terrace from the store
     say(m, "oil_mill", grove.oil_mill(), 232, 620, (-16, -28, 16, -2),
         "The mill: a stone on edge that runs round a stone trough on a beam.^The far end of the beam is where the donkey goes. The temple sold the donkey.| "
-        "There is a ring of sandal prints round it instead, worn a hand deep.")
+        "It uses novices now. They eat less.")
     say(m, "oil_press", grove.press(), 372, 618, (-25, -14, 27, -2),
         "The press: mats of crushed olive under a beam, and a boulder slung from the end of it to do the pressing while everybody does something else.^"
         "It has been pressing for forty nights. The oil stopped coming on the second.| Nobody has told the boulder.")
@@ -112,7 +112,7 @@ def build():
             "An incense stand, cold.^The First Watch burned cedar here every night for four hundred years, and then one night nobody did.| The ash is still in the bowl. It has kept its shape.")
     # what the boards say
     hkit.name_post(m, 790, 290, "tr_name", "{g}THE OLIVE TERRACES.{/}^{t}PICK NOTHING. THE TEMPLE COUNTS THEM.{/}| Under it, in chalk: {t}THE TEMPLE IS ASLEEP.{/}")
-    hkit.name_post(m, HILL - 44, 104, "tr_hill", "{g}THE HILL OF SLEEPERS.{/}^{t}DO NOT WAKE THE DEAD.{/}| Somebody has. It was not you. It is a comfort, of a kind.")
+    hkit.name_post(m, HILL - 20, 66, "tr_hill", "{g}THE HILL OF SLEEPERS.{/}^{t}DO NOT WAKE THE DEAD.{/}| Somebody has. It was not you. It is a comfort, of a kind.")
     # ---------------------------------------------------------------- where the hillside stops
     # north: the hill goes on up as bare rock. West and east: cypress windbreaks, terrace by terrace.
     # South: the lowest terrace's own wall.
@@ -162,7 +162,7 @@ def build():
     kit.brazier(m, 58, 622, False, "tr_bowl")
     kit.brazier_frames(m)
     kit.chest(m, 102, 608, "terrace_vessel", "vessel")
-    hkit.name_post(m, 138, 600, "tr_store_name", "{g}OIL STORE.{/}^{t}THE GRILLE STAYS UP WHILE THE BOWL IS LIT. KEEP THE BOWL LIT.{/}| Under it, in chalk: {t}IT WENT OUT. THE BOWL IS INSIDE. WHO BUILT THIS.{/}")
+    hkit.name_post(m, 94, 575, "tr_store_name", "{g}OIL STORE.{/}^{t}THE GRILLE STAYS UP WHILE THE BOWL IS LIT. KEEP THE BOWL LIT.{/}| Under it, in chalk: {t}IT WENT OUT. THE BOWL IS INSIDE. WHO BUILT THIS.{/}")
     # the jackals, who hunt in pairs
     for i, (x, y) in enumerate(((300, 340), (520, 350), (180, 220), (620, 230), (500, 100), (240, 470), (420, 600))):
         m.enemy("jackal", x, y, f"tr_j{i}")
