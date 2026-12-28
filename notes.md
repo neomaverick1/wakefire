@@ -2,6 +2,29 @@
 
 The god of the sky fell asleep, and the city of Ashkel went with him. Azar, the night watchman, is the only one still awake. Find the blade and the flame the first watch kept for this night, nod off to cross into the dream, wake the people who matter, and climb the ziggurat to find out why the god won't wake up.
 
+**New in 3.1.11: swept, and the floors laid again.**
+
+A test build. Nothing in the story, the puzzles or the fights has changed.
+
+- **Swept again,** the ground itself this time. No stains, no cracks, no specks, no ash, no pebbles, no lost cargo on the bed of the sea, no posts that hold nothing.
+- **Calmer floors.** The joint between two stones is a line now and not a gap, a stone is one colour from edge to edge, the market is laid in a lighter brick and the quay in a lighter stone. In the dungeons no way is worn across the slabs any more and no sand has blown in.
+- **In front of the brazen bulls** the floor is black stone between two lines of gold, as far as the fire comes, and pointed at the end. There used to be soot.
+- **The temple garden** has flower beds full of flowers, and a trough in the street has water in it.
+- **On the quay** the fish look like fish, a striped sail hangs drying on the shipwrights' shed, and there is a striped awning over the tavern's benches.
+- **The floor of the sea,** which only the dream shows: clean wet sand with weed standing on it in clumps, black rock, the foot of the quay without a crust on it, and the ships' bottoms clean. The light that comes down through the water lies on it now, as it does on every other floor of the dream. And on board the wreck the boards are boards: the dream says she never shipped a drop, and now it looks like it.
+- **The houses.** An outside stair is a stair now, red brick with a pale edge to every step, and not one white shape against a white wall; the benches by the doors have a seat. The roofs are one clean colour of tile with a darker border and a pale line all the way round, the harbour's are the colour of old gold now, and nothing is left lying on them: no old mats, no odd jars, no sacks, no tubs. The tablet house has its tablets out to dry in three straight rows, and the harbour master a green door on his balcony.
+- **Kitchen gardens.** What grows behind the houses can be told apart from across the street: cabbages, lettuces, the tablet house's leeks, the beekeeper's thyme, and what the goat has left of his neighbour's. They used to look like the lids of drains.
+- **Yards** have a grown edge: the grass stands up over the near side and hangs over the far one, and no ruler was near it. And there are water lilies on the merchant's pool.
+- **What is there to be read can be seen.** Two boards on the olive terraces stood behind a tree, and one of them is the one that says how the oil store's grille works. Ummi's stood behind her own. A drum stood on a chest, two of the shepherd's sheep behind a wall. All of them have stepped out. So has old Belu, who has the figs and stood half in a hedge, and so have two torches of the Lower Town: one burned inside a hedge and one behind a wall, and there was light in the street and no flame to it. And some thirty lines that still spoke of what the broom has had by now (a stool, a heap of net, footprints in the dust, a thief's sack) say what is really there.
+- **Small things put right.** Counted money lies in a tray, in rows. The spears in the camp's racks have shafts. The fish stairs go down into the water a step at a time, and the clerk's desk is a desk. On the mole, where the ship's timber lay about, there is a board now, and it says to mind the ship. The gutter in the crypt runs all the way round its room.
+- **Walls and roofs** are one colour in the light and one in the shade. The faint patches that lay over all of them are gone.
+- **Up on the hill** the hedges are yew, dark and green. White thorn clipped into round heads looked like heaps of boulders.
+- **Every room in every house** has a course of its own round the edge of its floor, the way a mason leaves a room, and clean walls: no damp, no cracks, no brick showing through. Where the floor was bare earth it is laid in mud brick.
+- **The Game of Twenty Squares,** down in the barrow: every square of it is one clean stone with a sign on it.
+- **The wind goes through the grass.** Tufts and flowers lean over while a gust comes by, and out of his way when he walks through them. In the dream there is no wind: they swing all together, slowly, like weed on the floor of the sea.
+- **The city behind the title** is the city in the game: white walls, red roofs near him and blue ones below.
+- **On the map page** the quarters nobody has walked are houses with a roof and a door, the rock of the Hill lies in ledges, and the sea is calm.
+
 **New in 3.1.10: fire that throws shadows, better weather, and a dream with a sky of its own.**
 
 A test build. Nothing in the story, the puzzles or the fights has changed.
