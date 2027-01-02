@@ -20,6 +20,7 @@ namespace Wakefire
 
         IEnumerator Twice(string key, string name, string voice, string first, string then)
         {
+            if (ClockHeard(key, out string word) || NewsHeard(key, name, out word)) { yield return Say(name, word, voice, true); yield break; }
             yield return Say(name, Bump(key) == 0 ? first : then, voice, true);
         }
 
@@ -37,10 +38,11 @@ namespace Wakefire
                     return true;
                 case "granny":
                     Abed("granny", at, "baker", "idle", "baker",
-                        () => One(Narrate("Hesha's grandmother, asleep under a blanket she wove before the town had walls.^She went to bed forty nights ago and has missed nothing she had not seen before.")),
+                        () => One(Narrate("Hesha's grandmother, asleep under a blanket she wove before there was a tax on wool.^She went to bed forty nights ago and has missed nothing she had not seen before.")),
                         () => Twice("granny", "Grandmother", "baker",
                             "Don't stand in the door, boy, you'll let the night in.| Forty nights? I have slept through three kings. I was about due.",
-                            "Tell my granddaughter the oven is too hot.| It has been too hot since she was nine."), 0.42f);
+                            Has("oven_told") ? "She has turned it down. I can smell it from here.| She won't have said so. They never do."
+                                : "Tell my granddaughter the oven is too hot.| It has been too hot since she was nine."), 0.42f);
                     return true;
                 case "cat_bed":
                 {
@@ -59,7 +61,8 @@ namespace Wakefire
                         () => One(Narrate("The alewife of the Seven Jars, asleep with her chin on the counter and one hand still on a drinking reed.^She has not spilled a drop in forty nights.")),
                         () => Twice("alewife", "Alewife", "baker",
                             "Seven jars, seven beers, and I've forgotten what is in three of them.| Nobody has complained. Nobody who drank from those three has said anything at all.",
-                            "The cellar? Bolted from underneath. My husband's idea, rest him.| It keeps the sea out of the hall. It keeps me out of the cellar. He thought of everything."));
+                            Has("open_beer_hatch") ? "Somebody has been up through my cellar. From UNDERNEATH.| My husband thought of everything, and he never once thought of you."
+                                : "The cellar? Bolted from underneath. My husband's idea, rest him.| It keeps the sea out of the hall. It keeps me out of the cellar. He thought of everything."));
                     return true;
                 case "drinker_a":
                     Pair("drinker_a", at, "sleeper_a", "lie", "idle", "man",
@@ -83,17 +86,19 @@ namespace Wakefire
                         () => One(Narrate("Kesh's apprentice, asleep on his feet with a jar handle in his hand.^Only the handle.")),
                         () => Twice("potboy", "Apprentice", "child",
                             "It was like that when I picked it up.| ...Is Kesh asleep? Really asleep? Then it was the goat.",
-                            "He has a room back there with no door. He goes in through the roof and thinks nobody knows.| Everybody knows. The plaster is still soft in one place, if you hit it hard enough."));
+                            "He has a room back there with no door. He goes in through the roof and thinks nobody knows.| "
+                                + (Has("door_pt_crack") ? "Now it has got a door. He is going to be so surprised." : "Everybody knows. The plaster is still soft in one place, if you hit it hard enough.")));
                     return true;
                 case "sister_a":
                     Pair("sister_a", at, "baker", "sleep", "idle", "baker",
-                        () => One(Narrate("The elder sister, asleep at her loom with her back to the room.^She is half way through a red cloth. She has been half way through it for forty nights and nine years.")),
-                        () => One(Say("Elder Sister", "Tell my sister her selvedge is crooked.| No. Don't tell her anything. We don't speak.", "baker", true)), Facing.Up);
+                        () => One(Narrate(Has("sisters_heard") ? "The elder sister, asleep at her loom with her back to the room.^One foot is still working the treadle. Across the room, so is her sister's. They go down together."
+                                                               : "The elder sister, asleep at her loom with her back to the room.^She is halfway through a red cloth. She has been halfway through it for forty nights and nine years.")),
+                        ElderSister, Facing.Up);
                     return true;
                 case "sister_b":
                     Pair("sister_b", at, "oracle", "sleep", "idle", "oracle",
                         () => One(Narrate("The younger sister, asleep at her loom with her back to the room, and to her sister, in that order of importance.")),
-                        () => One(Say("Younger Sister", "Tell my sister I said nothing.| Use those words. She'll know what I mean.", "oracle", true)), Facing.Up);
+                        YoungerSister, Facing.Up);
                     return true;
                 case "clerk":
                     Pair("clerk", at, "sleeper_b", "lean", "idle", "man",
@@ -109,7 +114,8 @@ namespace Wakefire
                     return true;
                 case "roof_drinker":
                     Pair("roof_drinker", at, "sleeper_c", "lie", "idle", "man",
-                        () => One(Narrate("A man asleep on the roof of the Seven Jars, where they sit when the weather is good.^The weather has been good for forty nights. He has not wasted a minute of it.")),
+                        () => One(Narrate("A man asleep on the roof of the Seven Jars, where they sit when the weather is good.^"
+                                          + (Sky.Raining || Sky.Cold || Sky.Foggy ? "It was good when he sat down." : "The weather has been good for forty nights. He has not wasted a minute of it."))),
                         () => One(Say("Regular", "Best seat in the house. You can see the whole town from up here, and none of it is moving.| I used to think that would be restful.", "man", true)));
                     return true;
                 case "oldfisher":

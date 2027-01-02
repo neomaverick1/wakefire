@@ -316,6 +316,30 @@ class Ship(Floor):
         foot = ndimage.binary_dilation(b, iterations=5) & ~b & self.inside & (yy >= BUNK[3])
         T.put(foot, 'plank', np.full((self.H, self.W), 1.6) + 0.5 * ((xx % 6) == 0), 0.0)
 
+    def _through(self, l):
+        """What is seen in a doorway is the floor in front of it, carried on (Floor._through). In front of hers stands the sea: it stood on its head in the opening, and was there in the dream as well.
+        So her boards go on through, dry, which is the dream's picture; and the sea is on them only as far as the sea comes."""
+        m = self.m
+        if l["side"] != 'n' or l["kind"] in dkit.SECRET or l["kind"] == 'wall' or self.cells.get((l["c"], l["r"])) is None or self.cells.get((l["c"], l["r"] - 1)) is None or m.bed_rgba is None:
+            return Floor._through(self, l)
+        a, n = m.ground.a, m.ground_n
+        dx, end = self.door_x(l), l["r"] * CH + NW + 3
+        box = (slice(end - int(round(dkit.DH * 16)), end + 2), slice(dx - dkit.DOOR // 2, dx + dkit.DOOR // 2))
+        wet_a, wet_n = a.copy(), n.copy()
+        on = m.bed_rgba[..., 3] > 0
+        a[on] = m.bed_rgba[on]; n[on] = m.bed_n[on]                      # (the dream's floor in front of it ...)
+        Floor._through(self, l)
+        dry_a, dry_n = a[box].copy(), n[box].copy()
+        a[...] = wet_a; n[...] = wet_n
+        Floor._through(self, l)                                           # (... and the waking one)
+        d = self.depth[box]; sea = d > 0
+        m.bed_rgba[box][sea] = dry_a[sea]; m.bed_n[box][sea] = dry_n[sea]
+        m.bed.rid[box[0].start:box[0].stop, box[1].start - 8:box[1].stop + 8] = m.bed.names.index('plank')      # (and wood to walk on; the picture is made already)
+        boards = (d <= SHALLOW) | (BAYER[self.yy[box] % 4, self.xx[box] % 4] > ((d - SHALLOW) / 13.0) * 1.05)
+        damp = (boards & (d > 0))[..., None]
+        show = np.where(damp, (dry_a * 0.8).astype(np.uint8), dry_a); show[..., 3] = 255
+        a[box] = np.where(boards[..., None], show, a[box]); n[box] = np.where(boards[..., None], dry_n, n[box])
+
     # ---- her walls, after the bake
     def _bake_shaped(self, rm, holes):
         m = self.m
@@ -520,7 +544,7 @@ def prompt():
         data={"id": "pr_brow", "who": "brow", "text": f"{int(east(GAP_Y[0])) - 2},{GAP_Y[0] - 1},{KERB[0] + 1},{GAP_Y[1] + 1}"}, lights=False, shadow=False)
     put(fore, "pr_port_look", sp.port_posts(), gx - 5, gy + 12, box=None, kind="look", shadow=False,
         data={"id": "say", "need": "!on_pr_brow",
-              "text": "The gangway: a gap in her rail, and two bronze shoes for the brow to ride in.^The mole is three paces off, across a crack that goes down to the stones.| "
+              "text": "The gangway: a gap in her rail, and two bronze shoes for the brow to ride in: the plank a crew walks ashore on.^The mole is three paces off, across a crack that goes down to the stones.| "
                       "The mate put the brow out at this port every night for thirty years. He put it out forty nights ago, on to a quay that was not there.~~"
                       "In the dream the gangway is as it always is at dusk: open, and waiting for a plank.^Three paces off, the top of the mole. A long way down between, something pale is lying on the stones."})
     # off her on to the mole, and so to the harbour

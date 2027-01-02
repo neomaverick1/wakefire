@@ -157,6 +157,7 @@ namespace Wakefire
             yield return SeaTest.Scene(1.0f, 60f);
             Check($"the Wakefire lights it ({(fire ? fire.lit : false)}; the story knows: {Story.Has("on_harbour_fire")}, {Story.Has("harbour_fire_lit")}; its picture: {(fire ? fire.sr.sprite.texture.name : "none")})",
                 fire && fire.lit && Story.Has("on_harbour_fire") && Story.Has("harbour_fire_lit") && fire.sr.sprite.texture.name.StartsWith("cresset_lit"));
+            string fireSaved = $"{Save.Read()?.map}/{Save.Read()?.spawn}", cameIn = $"{Game.I.CurrentMap}/{Game.I.CurrentSpawn}";
             yield return t.Shot("h7-the-fire-lit", 0.4f);
             // down, and out by the door
             yield return SeaTest.Put(3 * Cw + 172, 2 * Ch + 170, Facing.Up);
@@ -196,6 +197,8 @@ namespace Wakefire
             yield return SeaTest.Walk(Vector2.up, 3f, () => Game.I.CurrentMap != "harbour" || Game.Busy);
             yield return SeaTest.Scene(0.8f);
             Check($"and its door is a door now ({Game.I.CurrentMap}/{Game.I.CurrentSpawn})", In("harbour_in", "hf_door_in"));
+            // (the save made as it was lit says this room, and not the office at the map's first door)
+            Check($"the journey saved as the fire was lit picks up where he came in ({fireSaved})", fireSaved == cameIn && !fireSaved.EndsWith("/"));
             // the fire is still burning when the room is come back to
             yield return SeaTest.Enter("harbour_in", "hf_top_dn");
             fire = null;

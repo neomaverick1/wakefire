@@ -123,7 +123,7 @@ namespace Wakefire
             yield return Pick(Fallen.ToTitle, 0.8f);
             Check("5. the title is up", Title.I != null);
             var lines = Title.I ? string.Join(" | ", Title.I.Lines) : "";
-            Check("5. title offers: " + lines, lines.Contains("1 The Temple Gate") && lines.Contains("2 The Lower Town") && lines.Contains("3 Begin a new journey") && lines.Contains("Rub one out"));
+            Check("5. title offers: " + lines, lines.Contains("1 The Temple Gate") && lines.Contains("2 The Lower Town") && lines.Contains("3 Begin a new journey") && lines.Contains("Erase a journey"));
             yield return t.Shot("d6-title");
             Title.TestPick = "erase 1";
             yield return AutoTest.Real(0.4f);

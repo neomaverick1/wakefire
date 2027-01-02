@@ -82,12 +82,19 @@ namespace Wakefire
             Check($"there are never more than four ({most})", most >= 3 && most <= Seal.Most);
 
             // ---------------------------------------------------------------- a Print: a line, and then a man
-            var man = seal.prints.Where(q => q && (q.s == Print.S.March || q.s == Print.S.Edge)).OrderBy(q => Vector2.Distance(q.pos, p.pos)).FirstOrDefault();
+            // (one the Seal is not about to roll over: it takes back whoever stands in its way, and then the blow meant for him goes into it)
+            System.Func<Print, bool> clear = q => Mathf.Abs(q.pos.x - seal.pos.x) > 1.3f || Vector2.Distance(q.pos, seal.pos) > 4f;
+            System.Func<Print> pick = () => seal.prints.Where(q => q && (q.s == Print.S.March || q.s == Print.S.Edge)).OrderBy(q => clear(q) ? 0 : 1).ThenBy(q => Vector2.Distance(q.pos, p.pos)).FirstOrDefault();
+            var man = pick();
             Check("one of them is on his feet", man);
             if (man)
             {
                 // not in his row: he turns to get there, and turned he is a line
-                yield return Hold(() => man ? man.pos + new Vector2(0, 2.2f) : p.pos, Facing.Down, 5f, () => !man || (man.s == Print.S.Edge && man.EdgeOn));
+                for (int go = 0; go < 4 && !(man && man.s == Print.S.Edge && man.EdgeOn && clear(man)); go++)
+                {
+                    if (!man || !clear(man)) man = pick();
+                    yield return Hold(() => man ? man.pos + new Vector2(0, 2.2f) : p.pos, Facing.Down, 5f, () => !man || (man.s == Print.S.Edge && man.EdgeOn && clear(man)));
+                }
                 Check($"out of his row he turns to come ({(man ? man.s.ToString() : "gone")}), and turned he is a line ({(man ? man.HitBox.width : 0):0.00} tiles wide)", man && man.EdgeOn && man.HitBox.width < 0.3f);
                 yield return t.Shot("s2-edge-on", 0.05f);
                 if (man)

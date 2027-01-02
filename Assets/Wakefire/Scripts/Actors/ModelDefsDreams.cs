@@ -44,10 +44,10 @@ namespace Wakefire
             }
 
             // a Stay-Up: somebody's shadow. It goes low, the way a shadow lies, and it reaches.
-            var stay = Human(1.6f, Cast.Person("sleeper_a"));
+            var stay = Human(1.6f, m => { Cast.Person("sleeper_a")(m); Cast.Slits(m); });
             stay.Own("idle", "Zombie_Idle_Loop", speed: 0.6f, fade: 0.25f);
             var creep = stay.Fit("walk", "Zombie_Walk_Fwd_Loop", loop: true, fade: 0.18f);
-            creep.fps = 8f / 1.333f; creep.frames = 8; creep.stride = 0.62f * 1.6f; creep.paceMax = 3.5f;
+            creep.fps = 8f / 1.333f; creep.frames = 8; creep.stride = 0.62f * stay.scale; creep.paceMax = 3.5f;
             stay.Own("grip", "Zombie_Scratch", 0.20f, 1.10f, speed: 0.8f, fade: 0.08f);
             Add("stayup", stay);
 

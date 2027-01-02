@@ -11,7 +11,7 @@ namespace Wakefire
         partial void SetupRegion(string map, Map m)
         {
             foreach (var mk in m.data.markers)
-                if (mk.kind == "npc") SpawnRegion(mk.who, Map.ToWorld(mk.x, mk.y));
+                if (mk.kind == "npc" && Map.Wanted(mk.need)) SpawnRegion(mk.who, Map.ToWorld(mk.x, mk.y));
             propHandler = RegionProp;
             switch (map)
             {
@@ -53,48 +53,51 @@ namespace Wakefire
             if (SpawnSky(who, at)) return;
             if (SpawnHarbour(who, at)) return;
             if (SpawnPrompt(who, at)) return;
+            if (SpawnVell(who, at)) return;
+            if (SpawnTock(who, at)) return;
+            if (SpawnRook(who, at)) return;
             switch (who)
             {
                 case "hesha":
                     Pair("hesha", at, "baker", "knead", "idle", "baker",
-                        () => One(Narrate("Hesha the baker, kneading dough that isn't there.^Forty nights of it. Her arms are enormous.")), TalkHesha);
+                        () => One(Narrate("Hesha the baker, kneading dough that isn't there.^Forty nights of it. Her arms are enormous.")), () => Or("hesha", "Hesha", "baker", TalkHesha));
                     break;
                 case "kesh":
                     Pair("kesh", at, "potter", "sleep", "idle", "potter",
-                        () => One(Say("Kesh", "Mmm... spin... spin... don't crack...| don't crack...", "potter")), TalkKesh);
+                        () => One(Say("Kesh", "Mmm... spin... spin... don't crack...| don't crack...", "potter")), () => Or("kesh", "Kesh", "potter", TalkKesh));
                     break;
                 case "ummi":
                     Pair("ummi", at, "oracle", "sleep", "idle", "oracle", TalkUmmiAsleep, TalkUmmi);
                     break;
                 case "abunur":
                     Pair("abunur", at, "fisher", "lie", "idle", "fisher",
-                        () => One(Narrate("Abu-Nur the fisherman, asleep in his boat, smiling at a fish only he can see.")), TalkAbuNur);
+                        () => One(Narrate("Abu-Nur the fisherman, asleep in his boat, smiling at a fish only he can see.")), () => Or("abunur", "Abu-Nur", "fisher", TalkAbuNur));
                     break;
                 case "taxman":
                     Pair("taxman", at, "sleeper_b", "lie", "idle", "man",
                         () => One(Narrate("The tax collector, asleep in the middle of the road.^Nobody has stepped over him in forty nights. Some have stepped on him.")),
-                        () => Bump("taxman") == 0
+                        () => Or("taxman", "Tax Collector", "man", () => Bump("taxman") == 0
                             ? One(Say("Tax Collector", "Forty nights without taxes. The city has never been happier.| I have never been sadder.", "man", true))
-                            : One(Say("Tax Collector", "If you see the goat, tell it it owes eleven years of grazing fees.", "man", true)));
+                            : One(Say("Tax Collector", "If you see the goat, tell it it owes eleven years of grazing fees.", "man", true))));
                     break;
                 case "flourboy":
                     Pair("flourboy", at, "captain_child", "cower", "idle", "child",
                         () => One(Narrate("The baker's boy, asleep on his feet, white to the eyebrows.")),
-                        () => Bump("flourboy") == 0
+                        () => Or("flourboy", "Baker's Boy", "child", () => Bump("flourboy") == 0
                             ? One(Say("Baker's Boy", "I'm not asleep. I'm guarding the flour.| From the goat.", "child", true))
-                            : One(Say("Baker's Boy", "It came back. It ate a whole sack.| It looked at me the entire time.", "child", true)));
+                            : One(Say("Baker's Boy", "It came back. It ate a whole sack.| It looked at me the entire time.", "child", true))));
                     break;
                 case "lover":
                     Pair("lover", at, "sleeper_c", "sleep", "idle", "man",
                         () => One(Narrate("A young man asleep under a window, lyre in hand, mid-serenade.")),
-                        () => One(Say("Young Man", "Forty nights I've been singing to her. She's asleep too.| It's the best relationship I've ever had.", "man", true)));
+                        () => Or("lover", "Young Man", "man", () => One(Say("Young Man", "Forty nights I've been singing to her. She's asleep too.| It's the best relationship I've ever had.", "man", true))));
                     break;
                 case "dog":
                     Pair("dog", at, "dog", "sleep", "idle", "dog",
                         () => One(Narrate("A dog, asleep by the well, paws twitching. Chasing something.^Probably the goat.")),
-                        () => Bump("dog") == 0
+                        () => Or("dog", "Dog", "dog", () => Bump("dog") == 0
                             ? One(Say("Dog", "In here, I'm a lion.| Well.| A big dog.| A medium dog.", "dog", true))
-                            : One(Say("Dog", "If you see the goat, tell it I said nothing. I'm a lion. Lions don't talk to goats.", "dog", true)), Facing.Left);
+                            : One(Say("Dog", "If you see the goat, tell it I said nothing. I'm a lion. Lions don't talk to goats.", "dog", true))), Facing.Left);
                     break;
                 case "goat_roof":
                 {
@@ -128,6 +131,7 @@ namespace Wakefire
         // ------------------------------------------------------------------ lower town
         IEnumerator TalkHesha()
         {
+            if (Count("hesha") > 0 && Count("granny") > 1 && !Has("oven_told")) { yield return OvenTold(); yield break; }     // (what she knows about the oil comes first)
             int n = Bump("hesha");
             if (n == 0)
             {
@@ -158,9 +162,9 @@ namespace Wakefire
 
         IEnumerator TalkUmmiAsleep()
         {
-            string[] lines =
+            string[] lines = News > 0 ? UmmiMumbles : new[]
             {
-                "The bull...| the bull is lonely...| bring snacks...",
+                "The bull...| the bull breathes fire...| bring something shiny...| and snacks...",
                 "A man who will not sleep...| a goat who cannot...| one of them is the key...",
                 "Five more minutes...| that's what he said...| five more minutes...",
             };
@@ -170,11 +174,29 @@ namespace Wakefire
 
         IEnumerator TalkUmmi()
         {
+            yield return UmmiSays();
+            if (UmmiPoints() is string where && Bump("ummi_points") % 2 == 1) yield return Say("Ummi", where, "oracle", true);
+        }
+
+        /// <summary>Where somebody lives whom he has not met yet: the three peoples, one after the other. Nothing (null) once he has been to all of them.</summary>
+        public static string UmmiPoints() =>
+            !Has("seen_vell_in") ? "I see a door in the {g}old wall{/}, in the far corner of this town. It comes up to your belt.| Nobody has ever seen it, because nobody looks down. There is a biscuit on the other side of it. It's a small one."
+            : !Has("seen_tock_in") ? (Has("on_tk_door") ? "The door in the cliff by the {g}beach{/} stands open, and you are standing here.| One of you is doing it right."
+                : Has("wound_tock_bobbin") ? "The small one on the {g}beach{/} can talk again. He is doing forty nights of it at once.| There is a door beside him that wants the same. Three turns, and no stopping in the middle. It laughs at you."
+                : "Something on the {g}beach{/} under the cliffs stopped in the middle of a word, forty nights ago.| It wants turning. Not the word.")
+            : !Has("seen_roofs") ? "There are more people on the {g}roofs{/} than there are under them, and they are not asleep.| They are being patient. The way up is in the wall, where the bells hang."
+            : null;
+
+        IEnumerator UmmiSays()
+        {
+            if (News > 0) { foreach (var s in UmmiSees(Bump(News == 2 ? "ummi_ten" : "ummi_five"))) yield return Say("Ummi", s, "oracle", true); yield break; }
             int n = Bump("ummi");
             if (Has("item_oil"))
             {
                 yield return Say("Ummi", "The oil. Good. Now dream long, watchman, and climb.", "oracle", true);
-                yield return Say("Ummi", "The road of moonlight starts in the temple yard. It's longer than your old naps.| Your new naps will do.", "oracle", true);
+                yield return Say("Ummi", Has("yard_bridge") ? "You let the bridge down. So it's only stairs now.| "
+                                                              + (Has("item_shield") ? "And you have something shiny. Good. Let the bull look at it.| Bring snacks." : "Bring something shiny. The bull breathes fire, and it has never had any back.| And snacks.")
+                                                            : "The road of moonlight starts in the temple yard. It's longer than your old naps.| Your new naps will do.", "oracle", true);
                 yield break;
             }
             if (n == 0)
@@ -183,9 +205,11 @@ namespace Wakefire
                 yield return Say("Ummi", "Ninhal sleeps on the summit, and the city sleeps with him. Something keeps him down.| Something heavy.| Something bronze.", "oracle", true);
                 yield return Say("Ummi", "The way up is a road of moonlight across the chasm in the temple yard. But it's long, and you nod off in short naps.", "oracle", true);
                 yield return Say("Ummi", "Find Abu-Nur's {g}Night Oil{/}. His own net has it, on the {g}cliffs to the east{/}. He left it out.", "oracle", true);
-                yield return Say("Ummi", "And on the {g}terraces to the west{/}, an old shrine keeps a lamp for anyone who looks twice.", "oracle", true);
+                yield return Say("Ummi", Has("item_lamp") ? "And you have the lamp from the old shrine. So you looked twice.| Most people look once, and go home."
+                                                          : "And on the {g}terraces to the west{/}, an old shrine keeps a lamp for anyone who looks twice.", "oracle", true);
             }
-            else yield return Say("Ummi", "East for the oil. West for the lamp. Up for the god.| Down for snacks. I'm hungry in here.", "oracle", true);
+            else yield return Say("Ummi", Has("item_lamp") ? "East for the oil. Up for the god. You have had the west.| Down for snacks. I'm hungry in here."
+                                                           : "East for the oil. West for the lamp. Up for the god.| Down for snacks. I'm hungry in here.", "oracle", true);
         }
 
         // ------------------------------------------------------------------ the cliffs
@@ -273,15 +297,15 @@ namespace Wakefire
                                   : Narrate("{g}SANCTUM OF NINHAL{/}\nPilgrims: please do not wake the god.\nSeriously. -Ebrum"));
                     break;
                 case "well":
-                    Run(dream ? Narrate("The well whispers: {t}Drink, and forget.{/}^You have enough to forget already.")
-                              : Narrate("A well. Somewhere down there, a frog is asleep too."));
+                    Run(dream ? Narrate("The well whispers: {t}Drink, and remember.{/}^Remember what, you ask it.| It has forgotten.")
+                              : Narrate("This one is deeper than the one by the Temple.^You let a pebble go, and count. You give up at nine."));
                     break;
                 case "gate":
                     if (pr.data.id == "hill_gate") Run(HillGate(pr));
                     break;
                 case "pot":
                     Run(Narrate(Player.I.hasSword ? "A storage jar. Your khopesh has opinions about storage jars."
-                                                  : "A storage jar. You have no quarrel with it.^You have nothing to quarrel with."));
+                                                  : "A storage jar, sealed.^You would need a blade to be rude to it."));
                     break;
                 case "look":
                     if (pr.data.id == "shrine_altar")
@@ -309,6 +333,7 @@ namespace Wakefire
                                                               : "High Priest Ebrum, asleep on the altar with a very satisfied look on his face."));
             if (Has("chapter2_done"))
                 god.talk = () => One(Narrate("Ninhal sleeps. He asked for ten more minutes.^He has had them several times."));
+            if (Has("ck_goes") && Has("chapter_done")) { var said = god.talk; god.talk = () => Bump("ck_god") % 2 == 0 ? One(GodCounts()) : said(); }
             if (Has("bull_dead"))
             {
                 // the bull is broken: whatever comes next in the story starts from here

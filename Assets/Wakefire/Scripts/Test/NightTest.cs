@@ -91,6 +91,25 @@ namespace Wakefire
             Check($"it is the first night in {Game.I.CurrentMap}: no blade ({p.hasSword}), no flame ({p.hasLantern}), no dreaming ({Dream.I.Locked})",
                 Story.FirstNight && Game.I.CurrentMap == "ashkel" && !p.hasSword && !p.hasLantern && Dream.I.Locked);
             yield return t.Shot("n02-post", 0.4f);
+            // the words of things, an hour after it happened: their own, as far as they do not count forty nights
+            {
+                int all = 0, cut = 0, quiet = 0, morning = 0; string wrong = "";
+                foreach (var m in new[] { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "terraces", "cliffs", "crypt", "harbour" })
+                    foreach (var o in JsonUtility.FromJson<MapJson>(Resources.Load<TextAsset>("Maps/" + m).text).objects)
+                    {
+                        if (o.id != "say" || string.IsNullOrEmpty(o.text) || o.need == "@later") continue;
+                        string was = o.text.Split(new[] { "~~" }, System.StringSplitOptions.None)[0], now = Story.OnFirstNight(was);
+                        if (Story.ByDay(was) != was) morning++;
+                        if (m == "harbour") continue;          // (nobody gets there on the first night)
+                        all++; if (now != was) cut++; if (now.StartsWith("Quiet.")) quiet++;
+                        if (now.ToLowerInvariant().Contains("forty night") || now.Split('{').Length != now.Split('}').Length || now.Length < 12) wrong += m + ": " + now + " / ";
+                    }
+                Check($"on the first night {all} things say their own words, {cut} of them only as far as they do not count forty nights, {quiet} have nothing left but the quiet; not right: {(wrong == "" ? "none" : wrong)}",
+                      all > 80 && cut >= 10 && quiet <= 2 && wrong == "");
+                Check($"a fig tree of forty years is told as it is ({Story.OnFirstNight("A fig tree, forty years old.")}); a cat, a dog and a net are not shaken by the shoulder, and a man is", Story.OnFirstNight("A fig tree, forty years old.").Contains("forty")
+                      && Story.Beast("cat_roof") && Story.Beast("dog_beer") && Story.Beast("hound") && Story.Beast("net_0") && !Story.Beast("dur") && !Story.Beast("captain"));
+                Check($"and by day two signs leave the dark out ({morning})", morning == 2);
+            }
             // nothing to swing, and he does not dare shut his eyes
             yield return Press(Controls.Attack, 0.25f);
             Check($"the blade button does nothing ({p.state})", p.state == Player.State.Free);

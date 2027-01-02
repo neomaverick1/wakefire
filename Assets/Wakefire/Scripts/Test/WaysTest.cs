@@ -19,7 +19,7 @@ namespace Wakefire
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() { AutoTest.Scenes["ways"] = Ways; AutoTest.Scenes["edges"] = Edges; AutoTest.Scenes["stutter"] = Stutter; }
 
-        static readonly string[] Floors = { "crypt", "zig_1", "zig_2", "zig_hi", "zig_3", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3", "prompt", "ashkel_in", "lowtown_in", "harbour_in", "necro_road_in" };
+        static readonly string[] Floors = { "crypt", "zig_1", "zig_2", "zig_hi", "zig_3", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3", "prompt", "ashkel_in", "lowtown_in", "harbour_in", "tock_in", "necro_road_in", "vell_in" };
 
         static string[] Mine(string[] maps)
         {

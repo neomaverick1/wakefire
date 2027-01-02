@@ -74,7 +74,7 @@ Shader "Wakefire/Light"
                 float dream = WF_DreamAt(i.world);
                 q *= _World < 0.5 ? 1.0 : (_World < 1.5 ? 1.0 - dream : dream);
                 // (what stands up has been asked already, in its own shader, where the way each pixel of it faces is known)
-                if (_At.w * _WF_Shadows > 0.5 && q > 0.01 && SAMPLE_TEXTURE2D_LOD(_WF_World, sampler_PointClamp, (i.world - _WF_RTWorld.xy) / _WF_RTWorld.zw + 0.5, 0).a >= 0.10)
+                if (_At.w * _WF_Shadows > 0.5 && q > 0.01 && !WF_StandsUp(SAMPLE_TEXTURE2D_LOD(_WF_World, sampler_PointClamp, (i.world - _WF_RTWorld.xy) / _WF_RTWorld.zw + 0.5, 0).a))
                     q *= lerp(0.08, 1.0, WF_Seen(float3(i.world, 0.0), _At.xyz, dream, bay));
                 // (under the sun a lamp is only a lamp; a dream has no sun over it)
                 return half4(_Color.rgb * i.color.rgb * i.color.a * q * (1.0 - 0.8 * _WF_Sky.z * _WF_Sky.w * (1.0 - dream)), 1);

@@ -283,7 +283,7 @@ def pillow():
 
 # ------------------------------------------------------------------ things that stand outside them
 def stone_sheep(seed=0):
-    """A sheep cut in stone, the size of a sheep. He had six made. People leave them a little grass, to be kind."""
+    """A sheep cut in stone, the size of a sheep. He had the whole flock made. People leave them a little grass, to be kind."""
     r = rnd(seed); m = Model()
     st = M('stone', 4.4, m_mottle(5, 0.35))
     m.part(); m.blob(0, 0.2, 0.34, 0.36, 0.2, 0.2, st, seed=seed, bump=0.05, n=9, rings=5)

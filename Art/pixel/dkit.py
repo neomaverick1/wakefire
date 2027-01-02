@@ -988,7 +988,7 @@ class Floor:
         """A hole in the floor that has a floor under it: whoever goes in comes down at `spawn` of the
         map `to` (the floor below; or this one, for a hole into a room of its own). Azar, leaning on
         its edge, jumps. glow: the colour of whatever light is coming up it. pit: what Floor.pit takes."""
-        self.pit(rm, x0, y0, x1, y1, seed=seed, **pit)
+        self.pit(rm, x0, y0, x1, y1, seed=seed, **{'broken': min(x1 - x0, y1 - y0) >= 40, **pit})
         X0, Y0 = rm.p(x0, y0)
         self.m.marker("drop", X0, Y0, w=x1 - x0, h=y1 - y0, id=to, text=spawn)
         if glow:
@@ -1314,16 +1314,28 @@ class Floor:
             m.set_into_ground(build((y1 - y0) / 16.0, h=h), rm.ox + x, rm.oy + y1, seed=self.seed + x)
         m.solid(rm.ox + x, rm.oy + y0, rm.ox + x + 8, rm.oy + y1, layer)
 
-    def pit(self, rm, x0, y0, x1, y1, bridges=(), seed=5, planks=()):
+    def pit(self, rm, x0, y0, x1, y1, bridges=(), seed=5, planks=(), broken=None):
         """A drop inside a room (pixels from its corner). bridges: polylines of (x, y) that are roads
         of moonlight: there in the dream, a fall when awake. planks: (a, b) spans along x (or
         ('y', a, b) along y) whose part of the drop is boxed on its own, so a plank laid there
-        (Floor.plank) can switch exactly that much of it off."""
+        (Floor.plank) can switch exactly that much of it off. broken: its edge has gone in shards (broken.py), as
+        any but a small one has that nobody made on purpose; where a road or a plank lands on it, it is whole."""
         m, g = self.m, self.g
         X0, Y0 = rm.p(x0, y0); w, h = x1 - x0, y1 - y0
-        G.chasm(g, X0, Y0, w, h, seed=seed, stone={'temple': 'brick', 'tomb': 'basalt', 'crypt': 'stone', 'barrow': 'brick'}[self.style])
-        m.ground_n[Y0:Y0 + h, X0:X0 + w] = (128, 128, 255, 1)
-        m.ground_n[Y0 + 3:Y0 + h - 3, X0 + 1:X0 + w - 1] = (128, 128, 255, 3)       # (a three: there is no bottom to it)
+        stone = {'temple': 'brick', 'tomb': 'basalt', 'crypt': 'stone', 'barrow': 'brick'}[self.style]
+        if broken is None: broken = min(w, h) >= 24
+        if broken:
+            import broken as shard
+            keep = [((x0 - 12, a - 4, x1 + 12, b + 4) if k == 'y' else (a - 4, y0 - 12, b + 4, y1 + 12)) for (k, a, b) in [(('x',) + tuple(q))[-3:] for q in planks]]
+            for pts in bridges: keep += [(qx - 14, qy - 14, qx + 14, qy + 14) for (qx, qy) in (pts[0], pts[-1])]
+            rm.holes = getattr(rm, 'holes', []) + [((x0, y0, x1, y1), keep)]; group, more = [(x0, y0, x1, y1)], True
+            while more:
+                more = [r for (r, _) in rm.holes if r not in group and any(r[0] <= q[2] and q[0] <= r[2] and r[1] <= q[3] and q[1] <= r[3] for q in group)]; group += more
+            shard.cut(self, rm, group, stone, seed if len(group) == 1 else 77, [k for (r, ks) in rm.holes if r in group for k in ks])
+        else:
+            G.chasm(g, X0, Y0, w, h, seed=seed, stone=stone)
+            m.ground_n[Y0:Y0 + h, X0:X0 + w] = (128, 128, 255, 1)
+            m.ground_n[Y0 + 3:Y0 + h - 3, X0 + 1:X0 + w - 1] = (128, 128, 255, 3)       # (a three: there is no bottom to it)
         cols, rows = w // PIT, h // PIT
         road = np.zeros((rows, cols), bool)
         for bi, pts in enumerate(bridges):

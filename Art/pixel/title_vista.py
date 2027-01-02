@@ -3,8 +3,8 @@ watchman stands, the ziggurat over the city with the sleeping god's cold light a
 torches up its stair, three depths of flat roofs with a few lamps still burning, and a winged
 bull on the gate tower looking back at him. Everything in it is one of the game's own models,
 drawn smaller and bluer the further off it stands; only the sky is painted.
-  python3 title_vista.py            writes Resources/UI/title_bg.png and title_hero.json"""
-import json, math, sys
+  python3 title_vista.py            writes Resources/UI/title_bg.png"""
+import math, sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
 from PIL import Image
@@ -283,7 +283,6 @@ def build():
     p.rgb *= v[..., None]
     img = np.clip(p.rgb, 0, 255).astype(np.uint8)
     Image.fromarray(np.dstack([img, np.full((H, W), 255, np.uint8)])).save(f'{OUT}/title_bg.png')
-    json.dump({"frames": 4, "w": 16, "h": 37, "x": HERO[0] - 8, "y": HERO[1] - 37}, open(f'{OUT}/title_hero.json', 'w'))
     print('title backdrop', W, H, 'hero at', HERO)
     return img
 

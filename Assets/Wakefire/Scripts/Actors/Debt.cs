@@ -255,8 +255,26 @@ namespace Wakefire
             Stack("pelvis", pelvis - up * 0.10f, s1 + up * 0.02f, 0.36f, 0.22f, 1);
             Stack("spine_02", s1 + up * 0.02f, neck - up * 0.02f, 0.42f, 0.24f, 3);
             // the head: two tablets, and the top one is the bill, with a seal on it
-            Stack("Head", neck, head + up * 0.20f, 0.25f, 0.20f, 2);
-            kit.On("Head").Paint(seal).Box(head + up * 0.13f + fwd * 0.104f, new Vector3(0.07f, 0.07f, 0.012f));
+            Stack("Head", neck, neck + up * 0.07f, 0.22f, 0.18f, 1, false);
+            {
+                // (the bill: one tablet of unfired clay, a hand broader than his shoulders are deep; two wedges for eyes, point down, the way a scribe
+                // cuts a ten; a row of little wedges for teeth, which is the sum; and the seal on its brow, red)
+                Color pale = new Color(0.90f, 0.76f, 0.54f), edge = new Color(0.66f, 0.50f, 0.32f);
+                var c = neck + up * 0.28f; float w = 0.46f, h = 0.40f, d = 0.13f, zf = d * 0.5f + 0.004f;
+                kit.On("Head").Paint(edge).Box(c, new Vector3(w, h, d));
+                kit.Paint(pale).Box(c + fwd * 0.006f, new Vector3(w - 0.05f, h - 0.05f, d));
+                kit.Paint(ink);
+                foreach (int s in new[] { -1, 1 })
+                    for (int k = 0; k < 4; k++)       // (an eye: a wedge, broad at the top, in four courses)
+                        kit.Box(c + new Vector3(s * 0.105f + s * k * 0.006f, 0.085f - k * 0.030f, zf), new Vector3(0.120f - k * 0.030f, 0.032f, 0.008f));
+                for (int k = -3; k <= 3; k++)
+                    kit.Box(c + new Vector3(k * 0.052f, -0.105f - (k % 2 == 0 ? 0f : 0.014f), zf), new Vector3(0.030f, 0.060f, 0.008f));
+                kit.Box(c + new Vector3(0, -0.060f, zf), new Vector3(0.36f, 0.018f, 0.008f));
+                kit.Paint(seal).Box(c + new Vector3(0, 0.150f, zf), new Vector3(0.085f, 0.060f, 0.012f));
+                // (the back of it is written like the rest of him)
+                kit.Paint(ink);
+                for (int k = -2; k <= 2; k++) kit.Box(c + new Vector3(0, k * 0.066f, -zf), new Vector3(w * 0.70f, 0.016f, 0.008f));
+            }
             foreach (var side in new[] { "_l", "_r" })
             {
                 Vector3 sh = t.At("upperarm" + side), el = t.At("lowerarm" + side), wr = t.At("hand" + side), fi = t.At("middle_01" + side);

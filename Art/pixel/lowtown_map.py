@@ -351,6 +351,10 @@ def build():
     m.solid(0, 0, 4, 400); m.solid(0, 448, 4, 744); m.solid(0, 808, 4, H); m.solid(W - 4, 0, W, 400); m.solid(W - 4, 448, W, H)
     m.solid(0, 744, 4, 808, need="!" + SEA)
     m.solid(0, 0, 448, 4); m.solid(512, 0, W, 4); m.solid(0, H - 4, W, H)
+    import vell_door
+    vell_door.into(m)                    # the Vell's door, in the foot of the old wall, in the orchard
+    import clock_square
+    clock_square.into(m); clock_square.same_cut(m)          # the clock, where the four streets meet
     m.save()
 
 

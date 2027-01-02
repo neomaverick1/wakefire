@@ -61,7 +61,7 @@ namespace Wakefire
             // a button that was pressed on an earlier visit has a stone on it: the one that pressed it, if anybody made a note of it
             foreach (var pl in m.props)
             {
-                if (!pl || pl.Kind != "plate" || string.IsNullOrEmpty(pl.data.id) || !Story.Has("on_" + pl.data.id)) continue;
+                if (!pl || pl.Kind != "plate" || string.IsNullOrEmpty(pl.data.id) || !Story.Has("on_" + pl.data.id) || Story.Has("bare_" + pl.data.id)) continue;
                 Stone best = null;
                 float bd = 26f;
                 foreach (var s in all)
@@ -124,6 +124,20 @@ namespace Wakefire
             Put(Home, false);
         }
 
+        /// <summary>As if nobody had ever touched it: off its button too, and back where it stood. The button stays down: nobody tells a button.</summary>
+        public void TurnBack()
+        {
+            if (Seated)
+            {
+                Seated = false;
+                foreach (var pl in Map.Current.props)
+                    if (pl && pl.Kind == "plate" && Story.Has(SeatFlag(pl, this))) { Story.Clear(SeatFlag(pl, this)); Story.Set("bare_" + pl.data.id); }
+                foreach (var l in GetComponentsInChildren<LightBlob>()) if (l && l.gameObject != gameObject) Destroy(l.gameObject);
+                prop.SetSprite(look, prop.data.px, prop.data.py);
+            }
+            GoHome();
+        }
+
         void Put(Vector2 at, bool seated)
         {
             var d = at - prop.basePos;
@@ -158,6 +172,12 @@ namespace Wakefire
         /// <summary>He has his weight on it, this way. (Called every frame that he does.)</summary>
         public void Lean(Vector2 way) { leanAt = Time.time; leanWay = way; }
 
+        /// <summary>It stands on a belt (World/Works.cs): it goes the belt's way at the belt's pace. (Called every frame that it does.)</summary>
+        public void Carry(Vector2 way, float pace) { carriedAt = Time.time; carriedWay = way; carriedPace = pace; Lean(way); }
+        float carriedAt = -9f, carriedPace = 1f;
+        Vector2 carriedWay;
+        bool OnBelt => Time.time - carriedAt < 0.12f;
+
         /// <summary>Is there room for it one tile that way?</summary>
         public bool CanGo(Vector2 way)
         {
@@ -181,6 +201,7 @@ namespace Wakefire
         public bool Shove(Vector2 way)
         {
             if (Moving || Seated) return false;
+            if (OnBelt && Vector2.Dot(way, carriedWay) < -0.5f) { No(); return false; }          // (a whole foundry is pushing the other way)
             if (!CanGo(way)) { No(); return false; }
             going = StartCoroutine(Glides ? Glide(way) : Go(way));
             return true;
@@ -203,19 +224,19 @@ namespace Wakefire
             {
                 var from = prop.basePos;
                 var r0 = prop.solid.r.position;
-                Sfx.Play("stone_grind" + grind, 0.85f, 0.04f);
-                grind = (grind + 1) % 3;
-                float time = first ? Tile * 1.25f : Tile;
+                bool belt = OnBelt && carriedWay == way;
+                if (!belt) { Sfx.Play("stone_grind" + grind, 0.85f, 0.04f); grind = (grind + 1) % 3; }
+                float time = belt ? 1f / carriedPace : first ? Tile * 1.25f : Tile;
                 for (float t = 0; t < 1;)
                 {
                     float dt = Time.deltaTime;
                     t = Mathf.Min(1f, t + dt / time);
-                    float k = first ? t * t * (2f - t) : t;             // (slow to start, and then it keeps its speed)
+                    float k = first && !belt ? t * t * (2f - t) : t;             // (slow to start, and then it keeps its speed)
                     prop.basePos = from + way * k;
                     transform.position = prop.basePos;
                     prop.solid.r.position = r0 + way * k;
                     prop.sr.sortingOrder = Map.Order(prop.basePos.y);
-                    if ((puff -= dt) <= 0)
+                    if (!belt && (puff -= dt) <= 0)
                     {
                         puff = 0.075f;
                         // what it grinds off the floor comes up at the foot of it, along the side it is leaving

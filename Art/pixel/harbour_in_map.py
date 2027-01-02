@@ -413,7 +413,7 @@ def build():
     F.lights(loft)
     # ---- under the Harbour Fire
     F.bar(base, "hf_bar",
-          say="Two planks across the door, in iron hooks: the keeper bars himself in at dusk, so that nothing can come between him and the fire.^Forty dusks ago he barred it and went up.| "
+          say="Two planks across the door, in iron hooks: the keeper bars himself in every afternoon, so that nothing can come between him and the fire.^Forty nights ago he barred it, and went up to wait for dusk.| "
               "They lift out. The Harbour Fire is open to the mole.")
     X, Y = base.p(156, 148)
     pit = m.model("in_ash_pit", ash_pit(), X, Y, box=None, shadow=False, lights=False)

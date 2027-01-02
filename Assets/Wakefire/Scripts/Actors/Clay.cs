@@ -130,7 +130,7 @@ namespace Wakefire
                     bool lined = (Mathf.Abs(d.x) < 0.5f || Mathf.Abs(d.y) < 0.5f) && d.magnitude < 7f;
                     if (lined && stateClock > 0.7f && (foe || CanSee(p, 7.5f)))
                     {
-                        s = S.Aim; stateClock = 0; facing = FaceOf(d); anim.Play("idle", facing, true); Sfx.Play("sentinel_alert", 0.6f, 0.02f);
+                        s = S.Aim; stateClock = 0; facing = FaceOf(d); anim.Play("idle", facing, true); Sfx.Play("clay_call", 0.9f, 0.03f);
                     }
                     break;
                 }

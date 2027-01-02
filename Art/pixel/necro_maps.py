@@ -186,7 +186,7 @@ SHUT = {
                   ('open', 0): "The bolt is drawn, and the door of the two vaults stands open.^The argument has moved on to who left it open."},
     'np_knocker': {0: "Shut. From inside: knocking. Three knocks, a wait, three knocks.^He does not want to be let out. He is making sure that somebody is there.| There is a gong beside the door, for callers.",
                    ('open', 0): "The gong sings. The knocking stops.^Then, very quickly, a great many bolts."},
-    'np_five': {0: "On the door, in chalk: {g}BACK IN FIVE MINUTES.{/}^The dust on the chalk is forty nights deep, and the door is barred on the inside."},
+    'np_five': {0: "On the door, in chalk: {g}BACK IN FIVE MINUTES.{/}^The chalk is forty nights old, and the door is barred on the inside."},
     'np_pillow': {0: "Shut. A rattle is cut over the door: a night watchman's.^The fire bowl beside it is cold. Whoever is inside has had enough of the dark, and is not opening the door to any more of it.",
                   ('open', 0): "Fire at the door: the first warm light on this hill in three hundred years.^Inside, a bar is lifted.| {g}'That's more like it,'{/} says somebody."},
 }
@@ -309,7 +309,7 @@ def necro_road():
     # what he had cut so as never to be without them, in a pen of their own beside his door
     for k, (x, y) in enumerate(((534, 675), (558, 681), (512, 681))):
         kit.say(m, "tb_sheep", tombs.stone_sheep(1), x, y, (-6, -5, 8, 0),
-                "A sheep, cut in stone, the size of a sheep.^He had six made, so that he would never be without them. People leave them a little grass, to be kind."
+                "A sheep, cut in stone, the size of a sheep.^He had the whole flock made, so that he would never be without them. These three would not stay indoors. People leave them a little grass, to be kind."
                 "~~In the dream it is a stone, and has never looked like anything.")
     for i, (x, y, r, sd, lamp) in enumerate(BARROWS):
         kit.tumulus(m, x, y, r, sd, lamp, text=barrow(i))
@@ -470,7 +470,7 @@ def necropolis():
     m.model("standard_blue_hill", bprops.standard('blue'), gx + 34, gy + 4, box=(-4, -6, 4, 0), lights=False)
     kit.stele(m, gx - 52, gy + 18, 3, text="{g}'USHUR AND BALTU, GENERALS. THEY KILLED EACH OTHER IN THE SAME BATTLE AT THE SAME MOMENT.'{/}^"
                                               "{g}'ONE BARROW. ONE DOOR. THE CITY WAS NOT MADE OF MONEY.'{/}~~"
-                                              "In the dream the door of the barrow stands open, as it does awake.^Nobody on this hill locks anything. Nobody is expected to leave.")
+                                              "In the dream the door of the barrow stands open, as it does awake.^Nobody locks a barrow. Nobody is expected to leave.")
     m.light(gx, gy - 14, 2.6, (1.0, 0.70, 0.36), 0.4, h=0.8)
     # the garden of the dead: its trees in two rows, two fire altars that have gone out, and the stone they used to light
     for (x, y) in ((70, 168), (134, 152), (200, 152), (70, 232), (134, 250), (200, 232)):

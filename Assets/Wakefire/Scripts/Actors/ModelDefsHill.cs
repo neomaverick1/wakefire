@@ -44,31 +44,31 @@ namespace Wakefire
             var shade = Human(1.38f, Cast.Person("shade"));
             shade.Own("idle", "Zombie_Idle_Loop", fade: 0.2f);
             var drift = shade.Fit("walk", "Zombie_Walk_Fwd_Loop", loop: true, fade: 0.16f);
-            drift.fps = 8f / 1.333f; drift.frames = 8; drift.stride = 0.62f * 1.38f; drift.paceMax = 3f;
+            drift.fps = 8f / 1.333f; drift.frames = 8; drift.stride = 0.62f * shade.scale; drift.paceMax = 3f;
             var claw = shade.Fit("scratch", "Zombie_Scratch", 0.20f, 1.10f, warp: new[] { 0f, 0f, 0.5f, 0.53f, 1f, 1f }, fade: 0.06f);
             claw.frames = 8; claw.fps = 12f;
             Add("shade", shade);
 
             // a clay soldier of the king's guard
             var clay = Human(1.46f, Cast.Clay);
-            Run(clay, 1.46f, 5.6f).With(Gesture.Level);
+            Run(clay, clay.scale, 5.6f).With(Gesture.Level);
             Add("ushabti", clay);
 
             // the two clay armies of the Generals' Barrow, and the piece on the board
             var red = Human(1.5f, Cast.ClayOf(0));
-            Run(red, 1.5f, 5.9f).With(Gesture.Level);
+            Run(red, red.scale, 5.9f).With(Gesture.Level);
             Add("clay_red", red);
             // (a slinger winds for as long as the game gives him, and lets go at the end of it)
             var blue = Human(1.42f, Cast.ClayOf(1));
             var sling = blue.Fit("throw", "OverhandThrow", 0f, 1.05f, warp: new[] { 0f, 0f, 0.78f, 0.33f, 1f, 1f }, fade: 0.08f);
             sling.frames = 12; sling.fps = 15f;
             Add("clay_blue", blue);
-            var piece = Human(2.35f, Cast.Piece);
+            var piece = Whole(() => Human(2.35f, Cast.Piece));
             piece.span = 2;
             Add("last_piece", piece);
 
             // Kurashtar
-            var king = Dead(1.80f, Cast.King);
+            var king = Whole(() => Dead(1.80f, Cast.King));
             var stride = king.Fit("walk", "Walk_Formal_Loop", loop: true, fade: 0.16f);
             stride.fps = 8f / 1.333f; stride.frames = 8; stride.stride = 0.95f * 1.80f; stride.paceMax = 3f;
             // the mace goes up, hangs there long enough to be seen, and comes down on frame 9 of 12
@@ -87,7 +87,7 @@ namespace Wakefire
             // a warden behind his door of a shield, and the scarab that thinks it is rolling the sun
             Add("bearer", Dead(1.33f, Cast.Person("servant")));
             var warden = Human(1.52f, Cast.Warden);
-            Run(warden, 1.52f, 5.6f).With(Gesture.Carry);
+            Run(warden, warden.scale, 5.6f).With(Gesture.Carry);
             warden.Own("guard", "Idle_Loop", fade: 0.07f).With(Gesture.Carry);
             warden.Map("idle").pose = Gesture.Carry;
             warden.Map("walk").pose = Gesture.Carry;

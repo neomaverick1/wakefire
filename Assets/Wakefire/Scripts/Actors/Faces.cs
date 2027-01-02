@@ -18,7 +18,7 @@ namespace Wakefire
         {
             if (rows != null) return;
             rows = new Dictionary<string, int>();
-            sheet = Resources.Load<Texture2D>("Textures/faces");
+            sheet = Resources.Load<Texture2D>("Textures/" + (Boot.Arg("-wfFaces") ?? "faces"));      // (-wfFaces faces_try1: a sheet to look at, which is a test's business)
             var who = Resources.Load<TextAsset>("Textures/faces_who");
             if (!sheet || !who) { sheet = null; return; }
             sheet.filterMode = FilterMode.Point;

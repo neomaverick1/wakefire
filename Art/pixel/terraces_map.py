@@ -15,19 +15,37 @@ import dprops
 import sky_props
 import grove
 import wild
-from mapkit import MapBuilder
+import marks as mk
+from mapkit import MapBuilder, RES
+from PIL import Image
 
 TW, TH = 52, 40
 W, H = TW * 16, TH * 16
 WALLS = [(520, 60, 104), (400, 100, 140), (280, 680, 720), (160, 360, 400)]   # (y, stair x0, stair x1)
+# the walls follow the hill: where each steps back from its line or out of it (from x, how far down the slope), straight where a stair goes through it
+STEPS = {160: ((0, 12), (104, 0), (236, -12), (334, 0), (560, 12), (704, 0)),
+         280: ((0, -12), (140, 0), (292, 12), (436, 0), (560, -12), (648, 0)),
+         400: ((0, 0), (206, 12), (336, 0), (462, -12), (592, 0), (748, 12)),
+         520: ((0, 0), (172, -12), (306, 0), (446, 12), (596, 0), (702, -12))}
 HILL = 700                               # where the gate to the Hill of Sleepers stands in the top cliff
 CRYPT = 420                              # and the door of the crypt, behind the shrine's altar
 SEAGATE = 656                            # the Sea Gate, in the lowest terrace's wall: the way down to the harbour
-# the olives, in their rows (one tree, the same in every row)
-TREES = [(x, y) for (y, xs) in ((120, (60, 180, 520, 640, 760)), (250, (40, 200, 330, 460, 600)), (370, (240, 380, 520, 760)),
+# the olives, in their rows (one tree, the same in every row), round the first of them, which was here before there were rows
+FIRST = (388, 372)
+TREES = [(x, y) for (y, xs) in ((120, (60, 180, 520, 640, 760)), (250, (40, 200, 330, 460, 600)), (370, (240, 520, 760)),
                                 (490, (200, 340, 470, 610, 740)), (620, (160, 300, 440, 580, 720))) for x in xs]
 CHEST = '/srv/Wakefire/Assets/Wakefire/Resources/Objects/chest.png'
 FLOOR = (650, 344)                       # the middle of the threshing floor on the third terrace
+
+
+def runs(y):
+    """The wall at y, piece by piece: (from x, to x, its own y), a stair's gap left out."""
+    s0, s1 = next((a, b) for (q, a, b) in WALLS if q == y); st = STEPS[y]; out = []
+    for k, (x, d) in enumerate(st):
+        x1 = st[k + 1][0] if k + 1 < len(st) else W
+        for (a, b) in ((x, min(x1, s0)), (max(x, s1), x1)):
+            if b > a: out.append((a, b, y + d))
+    return out
 
 
 def build():
@@ -56,22 +74,43 @@ def build():
                       (320, 112, 'r'), (510, 112, 'r'), (660, 60, 'w'), (736, 60, 'w'), (780, 300, 'y'), (780, 352, 'y'), (220, 600, 'r'), (520, 610, 'y'), (640, 480, 'w')):
         hkit.flowers(T, x, y, k)
     for (y, s0, s1) in WALLS:
-        T.contact(0, y, s0, y + 20, reach=6, strength=1.4); T.contact(s1, y, W, y + 20, reach=6, strength=1.4)
-        foot = T.rect(0, y + 20, s0, 9) | T.rect(s1, y + 20, W - s1, 9) | T.rect(0, y - 9, s0, 8) | T.rect(s1, y - 9, W - s1, 8)
+        foot = T.none()
+        for (a, b, q) in runs(y):
+            T.contact(a, q, b, q + 20, reach=6, strength=1.4); foot |= T.rect(a, q + 20, b - a, 9) | T.rect(a, q - 9, b - a, 8)
         wild.tufts(T, foot & ~paths, 0.6, 40 + y, cw=11, ch=8)
     for i, (x, y) in enumerate(TREES):
         wild.shade_under(T, x + 2, y, 26, 11, 1.0)
+    wild.shade_under(T, FIRST[0] + 6, FIRST[1] - 4, 78, 24, 1.0)
     m.bake()
     # the walls and the stairs through them, set into the ground
     for (y, s0, s1) in WALLS:
-        m.set_into_ground(wild.fieldwall(s0 / 16.0, h=1.15, seed=y), 0, y + 20, seed=y)
-        m.set_into_ground(wild.fieldwall((W - s1) / 16.0, h=1.15, seed=y + 1), s1, y + 20, seed=y + 1)
+        rs = runs(y)
+        for (a, b, q) in sorted(rs, key=lambda r: r[2]):
+            m.set_into_ground(wild.fieldwall((b - a) / 16.0, h=1.15, seed=y + a), a, q + 20, seed=y + a)
+            m.solid(a, q, b, q + 18)
+        for (p0, p1) in zip(rs, rs[1:]):                      # (a pier of big stones at every step, as deep as the step is)
+            if p0[1] == p1[0] and p0[2] != p1[2]:
+                lo, hi = max(p0[2], p1[2]), min(p0[2], p1[2])
+                m.set_into_ground(mk.fieldpier((lo - hi) / 16.0, seed=y + p1[0]), p1[0], lo + 20, seed=y + p1[0])
+                m.solid(p1[0] - 6, hi, p1[0] + 6, lo + 18)
         m.set_into_ground(town.steps((s1 - s0) / 16.0, n=5, rise=1.0, run=1.1), s0, y + 20)
-        m.solid(0, y, s0, y + 18); m.solid(s1, y, W, y + 18)
     # olive trees in their rows
     # (one tree, the same in every row)
     for (x, y) in TREES:
         kit.olive(m, x, y, 0)
+    # the first of them, and what hangs in it
+    kit.say(m, "olive_first", mk.first_olive(), FIRST[0], FIRST[1], (-29, -12, 29, 0),
+            "The first olive. It was here before the rows were, and before the walls, and the walls go round it.^There is a hollow in it as big as a man. The bark inside has been polished by four hundred years of backs."
+            "| Somebody has cut a line of small marks by the opening, one for every watch he slept through. There are a lot of watches.")
+    # (and in the dream it has lamps in it, every one the watch ever lost)
+    c = m.sprite_cache["olive_first"]; pic = np.asarray(Image.open(f"{RES}/Objects/olive_first.png").convert("RGBA")).astype(int)
+    green = (pic[..., 3] > 60) & (pic[..., 1] > pic[..., 0] + 14)
+    m.prop("olive_lamps", mk.olive_lights(green), FIRST[0], FIRST[1] + 1, layer=2, size=(c["w"], c["h"]), anchor=(c["px"], c["py"] + 1), pad=0, frames=4)
+    m.objects[-1]["frames"] = [f"olive_lamps_{f}" for f in range(4) for _ in range(3)]
+    for (dx, up, k) in ((-50, 64, 0.5), (0, 84, 0.6), (50, 62, 0.5)): m.light(FIRST[0] + dx, FIRST[1] - up, 4.4, (1.0, 0.74, 0.36), k, h=up / 16.0, layer=2)
+    kit.say(m, "tr_swing", lambda f: mk.swing(f), FIRST[0] + 52, FIRST[1] - 2, None,
+            "A swing. It is going by itself.^It is the wind. There is no wind.| You decide that it is the wind.", frames=8)
+    m.objects[-1]["frames"] = [f"tr_swing_{f}" for f in range(8) for _ in range(3)]          # (a third as fast as a flame)
     for (x0, y0) in ((120, 330), (528, 210), (540, 470), (776, 596)):                # myrtle, in blocks of four
         for dx in (0, 16):
             for dy in (0, 12):
@@ -169,7 +208,7 @@ def build():
     # the flames: two that never go far from the store, and three among the trees
     for i, (x, y) in enumerate(((170, 580), (270, 566))):
         m.enemy("wick", x, y, f"tr_w{i}")
-    for i, (x, y) in enumerate(((470, 350), (180, 220), (620, 230))):
+    for i, (x, y) in enumerate(((470, 350), (228, 220), (572, 230))):
         m.enemy("wick", x, y, f"tr_w{i + 2}", once=True)
     m.marker("npc", 592, 322, who="goat_terrace")
     # the rain-dancer, asleep on one leg in the middle of the floor, and the dance drum at the edge of it

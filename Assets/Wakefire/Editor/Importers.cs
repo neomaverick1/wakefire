@@ -26,6 +26,9 @@ namespace Wakefire.EditorTools
             a.loadInBackground = music;
         }
 
+        /// <summary>The companions of a picture that are data and not colours (a normal with a height, how wet, how deep) end in _lin. (A lintel and a washing line only have it in them.)</summary>
+        static bool Data(string path) => System.IO.Path.GetFileNameWithoutExtension(path).EndsWith("_lin");
+
         void OnPreprocessTexture()
         {
             if (assetPath.StartsWith("Assets/Wakefire/Icon/"))
@@ -45,7 +48,7 @@ namespace Wakefire.EditorTools
             t.mipmapEnabled = false;
             t.textureCompression = TextureImporterCompression.Uncompressed;
             t.npotScale = TextureImporterNPOTScale.None;
-            t.alphaIsTransparency = !assetPath.Contains("_lin");      // normal maps keep the height in alpha: don't let the importer repaint them
+            t.alphaIsTransparency = !Data(assetPath);      // normal maps keep the height in alpha: don't let the importer repaint them
             t.maxTextureSize = 8192;
             t.isReadable = assetPath.Contains("/Resources/Fonts/") || assetPath.Contains("/Resources/Menu/") || assetPath.Contains("_deep_lin");      // the menus paint with these; the game asks the last where the snow lies
             if (assetPath.Contains("/Resources/UI/"))
@@ -65,7 +68,7 @@ namespace Wakefire.EditorTools
             {
                 t.textureType = TextureImporterType.Default;
                 t.wrapMode = TextureWrapMode.Repeat;
-                t.sRGBTexture = !assetPath.Contains("_lin");
+                t.sRGBTexture = !Data(assetPath);
             }
         }
 

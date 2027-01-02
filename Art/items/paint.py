@@ -99,7 +99,8 @@ def save(a, path):
 
 
 # how each looks best standing still, in a box of the pack (degrees round from facing us)
-STILL = {'khopesh': 0, 'sun_wheel': -24, 'mirror_shield': -26, 'dawn_horn': 0, 'big_key': -14, 'hill_key': -10, 'ghost_key': -10, 'gate_key': -10, 'small_key': -10, 'fork_zig': -20, 'fork_tomb': -20, 'scroll': -12, 'drumstick': 0}
+STILL = {'khopesh': 0, 'sun_wheel': -24, 'mirror_shield': -26, 'dawn_horn': 0, 'big_key': -14, 'hill_key': -10, 'ghost_key': -10, 'gate_key': -10, 'small_key': -10, 'fork_zig': -20, 'fork_tomb': -20, 'scroll': -12, 'drumstick': 0,
+         'vell_wick': -12, 'vell_sand': -12, 'vell_promise': -14, 'vell_bentkey': -10, 'vell_masterkey': -10, 'tock_oil': -6, 'tock_plan': -12, 'rook_rod': 8, 'rook_clapper': 0, 'rook_feather': -8}
 
 
 def make(names=None):

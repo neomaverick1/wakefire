@@ -65,7 +65,7 @@ namespace Wakefire
                     dur.talk = TalkDur;
                     durChild = Npc.Create("dur_child", at + new Vector2(0, -0.1f), "captain_child", Has("braziers") ? "idle" : "cower", WorldLayer.Dream);
                     durChild.voice = "child";
-                    durChild.talk = TalkDurChild;
+                    durChild.talk = () => Or("dur_child", "Dur, age six", "child", TalkDurChild);
                     break;
                 case "goat":
                     goat = Npc.Create("goat", at, "goat", "stare", WorldLayer.Both, Facing.Right);
@@ -78,7 +78,7 @@ namespace Wakefire
                     body.turnsToTalk = false;
                     body.talk = () => One(Narrate("A man asleep on the paving stones, smiling.^Whatever he's dreaming, it beats Ashkel."));
                     var self = Npc.Create("dreamer_self", at + new Vector2(0.6f, 0), "sleeper_b", "idle", WorldLayer.Dream);
-                    self.talk = TalkDreamer;
+                    self.talk = () => Or("dreamer", "Fishmonger", "man", TalkDreamer);
                     break;
                 }
                 case "walker":
@@ -101,7 +101,7 @@ namespace Wakefire
                     body.turnsToTalk = false;
                     body.talk = () => One(Say("Fig Seller", "Three for a shekel...| two for a shekel...| everything must go...", "merchant"));
                     var self = Npc.Create("merchant_self", at, "sleeper_a", "idle", WorldLayer.Dream);
-                    self.talk = () => One(Say("Fig Seller", "In dreams, everything is free.^That's why I hate them.", "merchant", true));
+                    self.talk = () => Or("figseller", "Fig Seller", "merchant", () => One(Say("Fig Seller", "In dreams, everything is free.^That's why I hate them.", "merchant", true)));
                     break;
                 }
             }
@@ -114,7 +114,8 @@ namespace Wakefire
         {
             if (Has("key"))
             {
-                yield return Narrate("Captain Dur sleeps on, one key lighter.^He looks... relieved.");
+                yield return Narrate(Has("dur_told") ? "Captain Dur sleeps on, one key lighter.^He is smiling. Nobody in the watch has ever seen him do that.| Nobody in the watch is going to believe it, either."
+                                                     : "Captain Dur sleeps on, one key lighter.^He looks... relieved.");
                 yield break;
             }
             int n = Bump("dur");
@@ -136,6 +137,10 @@ namespace Wakefire
         IEnumerator TalkDurChild()
         {
             const string who = "Dur, age six";
+            bool dark = Has("braziers") && LitBraziers() < 3;                     // (with the fires out there is one thing on his mind)
+            if (!dark && Has("key") && Count("watch_b") > 1 && !Has("watch_told")) { yield return WatchTold(); yield break; }
+            if (Has("dur_told")) { yield return DurBrave(); yield break; }
+            if (!dark && Has("key") && Count("gran") > 0) { yield return DurTold(); yield break; }
             if (Has("braziers") && LitBraziers() < 3)
             {
                 yield return Say(who, "It came BACK! The dark came back!| It's got legs now!", "child", true);

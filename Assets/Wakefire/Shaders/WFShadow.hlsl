@@ -14,7 +14,7 @@ float _WF_Shadows;       // 1 while fires throw shadows
 float WF_High(float2 world)
 {
     float note = SAMPLE_TEXTURE2D_LOD(_WF_World, sampler_PointClamp, (world - _WF_RTWorld.xy) / _WF_RTWorld.zw + 0.5, 0).a;
-    return note < 0.10 ? floor(floor(note * 255.0 + 0.5) * 0.5) / 3.0 : 0.0;
+    return WF_StandsUp(note) ? floor(WF_NoteCode(note) * 0.5) / 3.0 : 0.0;
 }
 
 float WF_WallAt(float2 world, float dream)

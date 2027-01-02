@@ -350,7 +350,7 @@ def build():
     m.solid(tx + 9, ty - 44, tx + 30, ty); m.solid(tx - 9, ty - 44, tx + 9, ty - 9)
     m.model("hf_leaf", houses.leaf('plain', 0.78, 1.60, 2), tx, ty - 4, box=(-9, -5, 9, 4), kind="bars", shadow=False, lights=False,
             data={"id": "hf_door", "text": "on:hf_bar",
-                  "who": "door|The door of the Harbour Fire. Shut, and barred on the inside.^The keeper bars himself in at dusk. There has been one dusk in forty nights, and he was in there for it."})
+                  "who": "door|The door of the Harbour Fire. Shut, and barred on the inside.^The keeper bars himself in every afternoon, and goes up to wait for dusk. He has been waiting for this one for forty nights."})
     # (and the door that hangs there once it is not barred: ajar, like any door in the town)
     m.model("hf_swing", gates.street_leaf(0.78, 1.60, 'plain', 'cedar', 3.6), tx, ty - 5, box=None, frames=4, kind="streetdoor", shadow=False, lights=False)
     m.exit(tx - 6, ty - 9, tx + 6, ty - 4, IN, "hf_door_in")

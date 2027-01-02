@@ -9,6 +9,7 @@
 3F  the High Halls: two sun discs for the last hall, three mouths for the Bull Key, the great door.
 The summit (zig_3, temple_maps.py) is above them."""
 import sys
+import marks as mk
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
 import town
@@ -23,6 +24,11 @@ def gong(F, rm, x, uid):
     X, Y = rm.p(x, 48)
     F.m.model("gong_wall", dprops.gong_wall, X, Y + 1, box=(-8, -5, 8, 0), frames=3, names=["gong_wall", "gong_wall_a", "gong_wall_b"], still=True,
               kind="gong", data={"id": uid}, lights=False)
+
+
+def beast(F, rm, x, y, kind, face):
+    """One of Ninhal's beasts in glazed brick on a north wall, as long as a cart; y is the foot of the wall there, face 1 when it walks east (marks.py)."""
+    F.m.model(f"mk_{kind}_{'e' if face > 0 else 'w'}", mk.glazed(kind, face), *rm.p(x, y), box=None, shadow=False)
 
 
 def zig_1():
@@ -84,11 +90,13 @@ def zig_1():
     F.enemy(proc, "moth", 208, 150, "z1_m4")
     F.set(proc, 'hanging', 136, 93, None, 'red', 'bull'); F.set(proc, 'hanging', 280, 93, None, 'red', 'bull')
     # the low passage: four tiles of headroom, and something that likes it that way
+    beast(F, low, 120, 97, 'bull', -1); beast(F, low, 208, 97, 'bull', -1); beast(F, low, 296, 97, 'bull', -1)      # (three of them, on their way west, as they have been for a thousand years)
     F.torch(low, 60, 104); F.torch(low, 356, 104)
     F.enemy(low, "moth", 150, 128, "z1_m5"); F.enemy(low, "moth", 270, 128, "z1_m6")
     # the first hall
     for (x, y) in ((120, 112), (296, 112), (120, 184), (296, 184)):
         F.pillar(hall, x, y)
+    beast(F, hall, 104, 49, 'lion', 1); beast(F, hall, 312, 49, 'lion', -1)
     F.torch(hall, 44, 84); F.torch(hall, 372, 84)
     F.enemy(hall, "moth", 150, 150, "z1_m0"); F.enemy(hall, "moth", 270, 140, "z1_m1")
     F.set(hall, 'seated', 164, 66, "A ruler of Ashkel in black stone, his hands folded, and everything he built written down the front of his skirt.^It runs on round the back.| It does not mention any of it falling down.")
@@ -114,6 +122,7 @@ def zig_1():
     # east: a wall only the waking world has, and the key behind it
     F.partition_ns(east, 250, 48, 208, layer=1)
     F.chest(east, 330, 124, "z1_key", "key")
+    beast(F, east, 150, 49, 'bull', 1); beast(F, east, 330, 49, 'dragon', -1)
     F.torch(east, 44, 84)
     F.enemy(east, "sentinel", 130, 150, "z1_s2", once=True)
     F.enemy(east, "moth", 180, 100, "z1_m2")
@@ -136,6 +145,7 @@ def zig_1():
     # the broken floor: a chasm, a road of moonlight, and somebody's savings on the far side
     F.pit(gap, 150, 48, 290, 208, bridges=[[(296, 128), (240, 128), (240, 84), (196, 84), (196, 172), (144, 172)]], seed=57)
     F.chest(gap, 80, 124, "z1_coins", "shekels:30")
+    beast(F, gap, 82, 49, 'lion', 1); beast(F, gap, 334, 49, 'dragon', -1)
     F.torch(gap, 372, 84); F.torch(gap, 44, 190)
     F.enemy(gap, "moth", 340, 170, "z1_m3")
     F.set(gap, 'rubble', 112, 74, "A piece of the ceiling.^It came down to see what had happened to the floor.", 0, 'brick')
@@ -143,6 +153,7 @@ def zig_1():
     F.chest(vault, 208, 128, "z1_vessel", "vessel")
     for (x, y) in ((120, 110), (296, 110)):
         F.pillar(vault, x, y)
+    beast(F, vault, 104, 49, 'dragon', 1); beast(F, vault, 312, 49, 'dragon', -1)
     F.torch(vault, 60, 180); F.torch(vault, 356, 180)
     # (the vault only opens to whoever carries the mirror, and whoever carries the mirror can deal with its doorkeeper)
     F.enemy(vault, "medusa", 208, 84, "z1_med", once=True)
@@ -250,6 +261,7 @@ def zig_2():
     F.chest(count, 208, 96, "z2_coins", "shekels:50")
     for (x, y) in ((120, 110), (296, 110)):
         F.pillar(count, x, y)
+    beast(F, count, 324, 49, 'lion', -1)
     F.torch(count, 60, 180); F.torch(count, 356, 180)
     F.enemy(count, "sentinel", 120, 160, "z2_s1", once=True)
     F.enemy(count, "sentinel", 296, 160, "z2_s2", once=True)
@@ -360,6 +372,7 @@ def zig_hi():
     F.torch(last, 156, 84); F.torch(last, 260, 84)
     F.enemy(last, "medusa", 208, 84, "zh_med1", once=True)
     # the lamp way: it steps up and over, the way the wall behind it does
+    beast(F, lamp, 128, 101, 'dragon', -1); beast(F, lamp, 246, 61, 'dragon', -1)
     F.torch(lamp, 60, 108); F.torch(lamp, 300, 68)
     F.enemy(lamp, "moth", 120, 128, "zh_m3"); F.enemy(lamp, "moth", 290, 84, "zh_m4")
     # (and the glass they lit the lamps with, at the far end of it, looking down the whole length)
@@ -397,6 +410,7 @@ def zig_hi():
     F.pool(moon, 56, 150, r=15)
     F.torch(moon, 372, 84); F.torch(moon, 372, 196)
     F.enemy(moon, "moth", 330, 150, "zh_m2")
+    beast(F, moon, 312, 49, 'lion', -1)      # (what the scaffold is for)
     F.set(moon, 'scaffold', 300, 62, "Scaffolding, a bucket of lime, and a ladder one rung short.^The work order is nailed to the pole: {g}'MAKE GOOD THE WALL.'{/}| It is dated before the wall.", 0)
     # the three mouths: all three look at whoever comes in, and all three have to be answered
     F.bullhead(mouths, 104, 56, "zh_h1"); F.bullhead(mouths, 312, 56, "zh_h3")
@@ -409,6 +423,7 @@ def zig_hi():
     F.chest(keyr, 208, 128, "z2_bigkey", "bigkey")
     for (x, y) in ((120, 110), (296, 110)):
         F.pillar(keyr, x, y)
+    beast(F, keyr, 104, 49, 'dragon', 1); beast(F, keyr, 312, 49, 'dragon', -1)
     F.torch(keyr, 60, 180); F.torch(keyr, 356, 180)
     F.enemy(keyr, "medusa", 208, 80, "zh_med2", once=True)
     # the great door

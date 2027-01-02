@@ -11,6 +11,7 @@ import kit
 import hin
 import necro
 import tombs
+import marks as mk
 from hin import House
 from dkit import CW, CH, NW, SW, EW
 
@@ -25,7 +26,7 @@ def road():
     F.outside = 'dead'
     P = F.porch
     sweep = F.chamber("nr_sweep", 0, 0, "Swept", 112, 304, 48, 176, more=[P(176)], opts="ghost", plaster=('bone', 5.0), dado=None, foot='stone', floor='tile', beams=False, fresh=True,
-                      hang=[(8.4, 'spirit'), (13.0, 'moon'), (17.6, 'spirit')])
+                      hang=[(7.8, 'spirit'), (18.3, 'spirit')])
     sheep = F.chamber("nr_sheep", 1, 0, "Nine Thousand and Eight", 96, 320, 48, 176, more=[P(176)], opts="ghost", plaster=BONE, dado=('lapis', 2.8), band=('flock', 'lapis', 3.2, 'alabaster'),
                       foot='stone', floor='flag', beams=False, hang=[(7.6, 'spirit'), (10.2, 'tools'), (15.8, 'falsedoor'), (18.4, 'spirit')])
     high = F.chamber("nr_high", 0, 2, "A Little Higher Up", 112, 304, 48, 176, opts="ghost", plaster=BONE, dado=('red', 2.6), band=('lines', 'gold', 3.6), foot='stone', floor='flag', beams=False,
@@ -52,6 +53,7 @@ def road():
           "Sandals, in a row by the door, toes to the wall. Other people's.^She makes callers take them off. Not one of them has ever come back for his.")
     F.say("tb_broom", tombs.broom_bucket(), sweep, 268, 76, (-3, -6, 13, 0),
           "A broom worn to a stump, and a bucket.^The water in the bucket is cleaner than most people's cups.")
+    F.say("mk_brooms", mk.broom_wall(), sweep, 210, 48, None, "Brooms: every one she ever had, in the order she wore them out.^There is a peg for the next one. There has been for three hundred years.", shadow=False)
     F.put("in_jars_3", hin.big_jars(3, 1), sweep, 122, 70, box=(-6, -8, 26, 0))
     for k, x in enumerate((140, 156, 172)):
         kit.urn(m, *sweep.p(x, 110), 2)
@@ -64,7 +66,9 @@ def road():
     F.say("tb_sheep", tombs.stone_sheep(1), sheep, 128, 152, (-6, -5, 8, 0),
           "A sheep, cut in stone, at the foot of his bed where he can see it.^It has not blinked in three hundred years. He finds that it helps. Then he finds that it does not."
           "~~In the dream it is a stone, and has never looked like anything.~~A stone sheep.^Nobody is counting it.")
-    F.put("in_stool", hin.stool(1), sheep, 250, 96, box=(-3, -4, 3, 0))
+    for k, (x, y, n) in enumerate(((108, 92, 4), (106, 108, 4), (110, 124, 4), (252, 120, 4), (256, 104, 4), (108, 170, 4))):       # (the rest of them: he had nine thousand and eight; the room would take these)
+        F.put(f"mk_sheep_{n}_{k}", mk.sheep_row(n, k), sheep, x, y, box=(-5, -4, n * 16 - 12, 2))
+    F.put("in_stool", hin.stool(1), sheep, 240, 96, box=(-3, -4, 3, 0))
     F.put("in_water", hin.water_stand(1), sheep, 112, 70, box=(-4, -5, 4, 0))
     F.chest(sheep, 300, 152, "nr_sheep", "shekels:25")
     F.lights(sheep)
@@ -72,8 +76,8 @@ def road():
     # ---- the room at the top of the stepped tomb: in by the roof, and him standing on a block to be taller still
     F.put("tb_plinth", tombs.plinth(), high, 208, 136, box=(-9, -10, 9, 0))
     F.who(high, 208, 131, "t_proud")
-    F.say("tb_coffin_b", necro.sarcophagus(2), high, 144, 84, (-16, -13, 16, -1),
-          "His coffin, on a step of its own, so that even lying down he would be a hand higher than the man next door." + ABED)
+    F.say("mk_high_coffin", mk.high_coffin(), high, 147, 92, (-27, -17, 27, 0),
+          "His coffin, on six steps of its own, so that even lying down he would be higher than the man next door.^The man next door had five." + ABED)
     F.put("stone_seat", necro.stone_seat(), high, 276, 82, box=(-5, -8, 5, 0))
     F.chest(high, 284, 152, "nr_high", "shekels:40")
     F.lights(high)
@@ -81,6 +85,7 @@ def road():
     # ---- the one with the bolt on the inside: married fifty years, buried side by side, and still not settled
     F.put("tb_bed_two", tombs.double_bed(2.2, 2.3), both, 190, 112, box=(0, -37, 35, 0))
     F.who(both, 168, 132, "t_wife"); F.who(both, 250, 132, "t_husband")
+    F.say("mk_portraits", mk.portraits(), both, 208, 48, None, "The two of them, painted on the day.^They are not looking at each other. The painter charged extra for that.| Hers is hung a hand higher. There is a nail hole where his was.", shadow=False)
     F.bar(both, "nr_couple_latch",
           say="The bolt slides back.^{g}'We bolted that,'{/} she says.| {g}'We did,'{/} he says.^It is the first thing they have agreed on since the funeral.")
     F.put("tb_table_cups", hin.table(1.5, 0.9, 0.5, 5, 'cups'), both, 96, 150, box=(0, -14, 24, 0))
@@ -100,13 +105,13 @@ def hill():
     feast = F.chamber("np_feast", 0, 0, "Laid for Twelve", 64, 352, 48, 176, more=[P(176)], opts="ghost", plaster=('bone', 4.8), dado=('lapis', 3.0), band=('cones', 'cream', 4.2, 'red'),
                       foot='stone', floor='tile', beams=False, hang=[(5.4, 'spirit'), (8.0, 'rug'), (10.6, 'spirit'), (15.4, 'spirit'), (18.0, 'rug'), (20.6, 'spirit')])
     knock = F.chamber("np_knock", 1, 0, "Is Anybody There", 112, 304, 48, 176, more=[P(176)], opts="ghost", plaster=BONE, dado=None, foot='stone', floor='flag', beams=False,
-                      hang=[(8.4, 'spirit'), (13.0, 'moon'), (17.6, 'spirit')])
+                      hang=[(8.4, 'spirit'), (17.6, 'spirit')])
     five = F.chamber("np_five", 2, 0, "Back in Five Minutes", 128, 288, 48, 176, more=[P(176)], opts="dim", plaster=BONE, dado=('ochre', 3.0), foot='stone', floor='flag', beams=False,
-                     hang=[(10.0, 'falsedoor'), (16.2, 'moon')])
+                     hang=[(9.6, 'falsedoor')])
     read = F.chamber("np_read", 0, 2, "Tablet Nine of Sixty", 80, 336, 48, 176, more=[P(176)], opts="ghost", plaster=BONE, dado=None, band=('writing', 'stone', 4.4), foot='stone', floor='flag', beams=False,
                      hang=[(6.6, 'tablets'), (9.6, 'spirit'), (12.4, 'tablets'), (15.4, 'tablets'), (18.4, 'spirit')])
     pill = F.chamber("np_pill", 1, 2, "Three Hundred Years Owed", 128, 288, 48, 176, more=[P(176)], opts="ghost", plaster=BONE, dado=('red', 2.6), foot='stone', floor='flag', beams=False,
-                     hang=[(9.6, 'shield'), (13.0, 'spirit'), (16.4, 'tools')])
+                     hang=[(13.6, 'spirit'), (16.4, 'tools')])
 
     F.link(0, 0, 's', 'out', to=OUT, spawn="np_rich", name="np_rich_in")
     F.link(1, 0, 's', 'out', to=OUT, spawn="np_knocker", name="np_knocker_in")
@@ -137,6 +142,7 @@ def hill():
     # ---- the man who knocks: his stool by the door, and the hole the robbers came up through
     F.put("in_stool", hin.stool(1), knock, 252, 164, box=(-3, -4, 3, 0))
     F.who(knock, 250, 148, "t_knocker")
+    F.say("mk_knocker", mk.big_knocker(), knock, 214, 48, None, "A knocker, on a wall, with no door behind it. He put it up himself, so as not to forget what one sounds like.^You lift the ring. You let it down again, very gently.| He is watching you.", shadow=False)
     F.say("tb_coffin_d", necro.sarcophagus(4, open_=True), knock, 180, 86, (-16, -13, 22, -1),
           "His coffin, the lid off and stood against it.^He has not been in it since the first night. He could not hear the door from in there."
           "~~In the dream it is only a stone box.~~The lid is back on.^From inside: nothing at all. He has stopped listening.")
@@ -149,6 +155,7 @@ def hill():
     F.say("tb_coffin_e", necro.sarcophagus(5, open_=True), five, 180, 86, (-16, -13, 22, -1),
           "An empty coffin, the lid pushed off.^Whoever it is got up, wrote on the door, and went out.| The bar is across the door on the inside."
           "~~In the dream it is only a stone box.~~An empty coffin, the lid pushed off.^Still out.")
+    F.say("mk_tallies", mk.tallies(), five, 228, 48, None, "Somebody has been counting on the wall, in fives.^It is a great many minutes.", shadow=False)
     F.say("in_sandals", hin.sandals(), five, 236, 104, (-3, -4, 3, 0),
           "Slippers, side by side, toes to the door.^She said she would only be a minute.")
     F.say("tb_table_cups", hin.table(1.5, 0.9, 0.5, 5, 'cups'), five, 138, 150, (0, -14, 24, 0),
@@ -165,8 +172,8 @@ def hill():
     F.put("stone_seat", necro.stone_seat(), read, 262, 128, box=(-5, -8, 5, 0))
     F.who(read, 262, 122, "t_listener")
     F.say("in_rack_tabs", hin.rack(1.6, 'tablets', 9, rows=2), read, 92, 166, (0, -7, 26, 0),
-          "Tablets one to eight of sixty, in order, well thumbed.^Tablets ten to sixty are in the crate. The crate has not been opened.")
-    F.put("in_tabchest", hin.tablet_chest(3), read, 308, 160, box=(-8, -9, 8, 0))
+          "Tablets one to eight of sixty, in order, well thumbed.^Number nine is being read.")
+    F.say("mk_tablets", mk.tablet_tower(), read, 232, 90, (-11, -9, 11, 0), "Tablets ten to sixty, in one pile, in the order they will be read.^It leans. It has been leaning since eleven.")
     F.say("tb_coffin_f", necro.sarcophagus(6), read, 300, 84, (-16, -13, 16, -1),
           "Two coffins' worth of stone, cut as one, with a shelf let into the side for tablets." + ABED)
     F.lights(read)
@@ -174,6 +181,7 @@ def hill():
     # ---- the night watchman's
     F.put("tb_bed", tombs.stone_bed(2.2, 1.0, 1), pill, 196, 96, box=(0, -16, 35, 0))
     F.who(pill, 190, 112, "t_watchman")
+    F.say("mk_pillows", mk.pillow_heap(), pill, 163, 86, (-31, -7, 29, 0), "Pillows: one for every year he is owed, as high as he can throw one.^He has not put his head on any of them. He is saving them.")
     F.say("tb_rattle", hin.stool(4), pill, 150, 164, (-3, -4, 3, 0),
           "A watchman's stool, three legs, one shorter than the others.^So that whoever sat on it could not nod off without finding out.| You had one just like it. You managed.")
     F.chest(pill, 268, 152, "np_pill", "shekels:30")

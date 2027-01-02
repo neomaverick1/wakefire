@@ -25,7 +25,7 @@ namespace Wakefire
             n.turnsToTalk = false;
             n.snore = null;
             n.orderBias = -40;                      // it lies on the ground: whoever walks across it is on top of it
-            n.talk = () => One(Narrate(Bump("just_a_net") % 3 == 0
+            n.talk = () => One(Narrate(FirstNight ? "A net, left out to dry.^It is a net. You watched it for a while, to be sure." : Bump("just_a_net") % 3 == 0
                 ? "A net, left out to dry forty nights ago.^It is a net. You watched it for a while, to be sure."
                 : "A net.^There is no money in this one. That seems to be the difference."));
             return true;

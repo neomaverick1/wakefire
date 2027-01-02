@@ -5,6 +5,7 @@ it, a court built to hold a morning that never came in; and over those the king'
 his birds on one side of it and his steward on the other.
   python3 tomb_maps.py [tomb_1 tomb_2 tomb_hi]"""
 import sys
+import marks as mk
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
 import puzzle
@@ -243,15 +244,15 @@ def tomb_1():
     X, Y = tre.p(190, NW)
     m.model("hook", bprops.hook(), X, Y + 1, box=None, shadow=False)
     F.dreamthing(tre, 190, 0, "t1_dkey", "key", "dream_key", bprops.dream_key(), box=(-7, -4, 7, 0), wall=True)
-    F.plaque(tre, 260, "{g}'THE KING'S TREASURY. KEPT BY HIS STEWARD, WHO KEEPS THE KEY ABOUT HIS PERSON.'{/}^{g}'HIS PERSON IS BURIED IN THE NEXT ROOM BUT ONE.'{/}")
-    heap(F, tre, 300, 96, 0)
-    heap(F, tre, 340, 186, 3)
-    heap(F, tre, 220, 192, 2)
+    F.plaque(tre, 306, "{g}'THE KING'S TREASURY. KEPT BY HIS STEWARD, WHO KEEPS THE KEY ABOUT HIS PERSON.'{/}^{g}'HIS PERSON IS BURIED IN THE NEXT ROOM BUT ONE.'{/}")
+    X, Y = tre.p(244, 74)
+    m.model("mk_gold", mk.gold_mountain(), X, Y, box=(-40, -20, 40, 0), kind="look",
+            data={"id": "say", "text": "Everything he had, in one heap, the way the bearers left it when they were told that that was enough.^There is a gold goat on the top. Somebody had asked for a goat.| You are the night watch. You are the one man in Ashkel who can't."})
     X, Y = tre.p(60, 190)
     m.model("spoon", necro.treasure(1), X, Y, box=(-12, -8, 12, 0), kind="look",
             data={"id": "say", "text": "A thief's takings, in a heap, and somewhere in it a bronze spoon bent double.^Somebody tried the lock with it. The lock won."})
     F.torch(tre, 160, 196); F.torch(tre, 372, 130)
-    F.set(tre, 'great_bed', 318, 68, "The king's bed. The first of them: a slab, a carpet, and a block of alabaster for his head.^He gave it one night.| The complaint runs to three tablets.", 0)
+    F.set(tre, 'great_bed', 346, 70, "The king's bed. The first of them: a slab, a carpet, and a block of alabaster for his head.^He gave it one night.| The complaint runs to three tablets.", 0)
     F.set(tre, 'barque', 280, 200, "A boat as long as your arm, with a crew of twelve, all of them asleep over their oars.^It was carved to show the king how it is done.")
 
     # ---------------------------------------------------------------- the lamp walk
@@ -261,7 +262,8 @@ def tomb_1():
     for i, (x, y) in enumerate(((110, 62), (160, 62), (177, 190), (239, 190))):
         kit.urn(m, *walk.p(x, y), i + 1)
     F.set(walk, 'hanging', 246, 89, "The month, in gold thread: new moon, half, full, half, new.^The bearers have walked past it every night since it was hung.| They still could not tell you what day it is.", 'blue', 'moons')
-    F.set(walk, 'hanging', 310, 89, None, 'blue', 'moons'); F.set(walk, 'hanging', 66, 89, None, 'fig', 'eye')
+    F.m.model("mk_eye", mk.great_eye(), *walk.p(324, 89), box=None, shadow=False)
+    F.set(walk, 'hanging', 66, 89, None, 'fig', 'eye')
 
     # ---------------------------------------------------------------- the king's sky
     # he could not sleep, so he had the night brought indoors and let into a floor where he could look at it lying down; and as
@@ -479,7 +481,7 @@ def tomb_2():
     F.enemy(ward, "warden", 150, 128, "t2_w0", once=True)
     F.enemy(ward, "warden", 290, 128, "t2_w1", once=True)
     F.torch(ward, 44, 100); F.torch(ward, 372, 100); F.torch(ward, 60, 196); F.torch(ward, 356, 196)
-    F.set(ward, 'hanging', 182, None, None, 'red', 'bars'); F.set(ward, 'hanging', 246, None, None, 'red', 'bars'); F.set(ward, 'hanging', 310, None, None, 'red', 'bars')
+    F.set(ward, 'hanging', 166, None, None, 'red', 'bars'); F.m.model("mk_eye", mk.great_eye(), *ward.p(248, 49), box=None, shadow=False); F.set(ward, 'hanging', 330, None, None, 'red', 'bars')
 
     # ---------------------------------------------------------------- the queen's room
     X, Y = queen.p(208, 92)
@@ -624,7 +626,8 @@ def tomb_hi():
     F.torch(wpass, 164, 156)
     for i, (x, y) in enumerate(((240, 60), (384, 100))):
         kit.urn(m, *wpass.p(x, y), i + 1)
-    F.set(wpass, 'hanging', 326, 89, "A cloth, hung here to brighten the clerks' day.^It has been stamped {g}'RECEIVED'{/}. Twice.", 'blue', 'bars')
+    F.m.model("mk_shelves", mk.tablet_wall(1), *wpass.p(336, 89), box=None, shadow=False)
+    F.set(wpass, 'hanging', 176, 49, "A cloth, hung here to brighten the clerks' day.^It has been stamped {g}'RECEIVED'{/}. Twice.", 'blue', 'bars')
 
     # ---------------------------------------------------------------- the steward's rest
     # south of the drop: the way in, two wardens, and the post the drawbridge's rope is made fast to
@@ -685,7 +688,8 @@ def tomb_hi():
     F.enemy(epass, "scarab", 70, 120, "t3_s3"); F.enemy(epass, "scarab", 110, 150, "t3_s4")
     F.torch(epass, 28, 100); F.torch(epass, 252, 156)
     kit.urn(m, *epass.p(40, 156), 2)
-    F.set(epass, 'hoods', 72, 89, "Hoods for the king's birds, by size.^The largest would fit you. You choose not to think about the bird.")
+    F.m.model("mk_falcon", mk.falcon(), *epass.p(88, 89), box=None, shadow=False)
+    F.set(epass, 'hoods', 238, 49, "Hoods for the king's birds, by size.^The largest would fit you. You choose not to think about the bird.")
 
     # ---------------------------------------------------------------- the king's mews
     # four perches, two drops, and the birds; the small key in its cage in the corner
@@ -702,6 +706,7 @@ def tomb_hi():
     F.torch(mews, 44, 100); F.torch(mews, 60, 196); F.torch(mews, 400, 60); F.torch(mews, 780, 196); F.torch(mews, 640, 60)
     for i, (x, y) in enumerate(((180, 62), (560, 196), (430, 62))):
         kit.urn(m, *mews.p(x, y), i)
+    for x in (116, 560): F.m.model("mk_falcon", mk.falcon(), *mews.p(x, 49), box=None, shadow=False)
     F.set(mews, 'cage', 222, 66, "A cage as tall as a man. The bars are bent.^From the inside.")
     F.set(mews, 'shovel', 480, 204, "The falconer's shovel, and his bucket.^You look up at the perches. You look at the size of the shovel.| You would rather fight the birds.")
 

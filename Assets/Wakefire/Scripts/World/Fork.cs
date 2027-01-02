@@ -58,7 +58,8 @@ namespace Wakefire
             sr.sharedMaterial = Map.SpriteMat;
             sr.sprite = Map.GetSprite("Items/fork_" + which, 8, 16);
             sr.sortingOrder = Map.Order(p.pos.y) + 2;
-            var at = p.pos + new Vector2(0, 2.5f);
+            // (over his head as he stands: 2.5 was measured on him in 3.1.11)
+            var at = p.pos + new Vector2(0, 2.5f * (p.anim && p.anim.model && p.anim.model.def != null && p.anim.model.def.sized > 0f ? p.anim.model.def.sized : 1f));
             float life = 0.95f, next = 0;
             int rings = 0;
             for (float t = 0; t < life; t += Time.deltaTime)

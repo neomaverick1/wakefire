@@ -64,9 +64,9 @@ namespace Wakefire
                 case "t_proud":
                 {
                     var n = Dead(who, at, "t_proud", "wait", "ghost", () => Thrice("t_proud", "Ki-Ag", "ghost",
-                        "You came in by the roof. Good.^Everybody ought to have to look down to find me, and then up.",
+                        "You came in by the roof. Good.^I paid more for that roof than for all the rest of it, and nobody ever looks at a roof.",
                         "The man next door put a moon over his door. I put a third storey on.^I have never asked him what he thinks. I do not need to.| I can see him not looking.",
-                        "Take what is in the chest. I had it put there so that somebody would have to come and be grateful.| You will do."), Facing.Down, false);
+                        (Has("chest_nr_high") ? "You had what was in the chest." : "Take what is in the chest.") + " I had it put there so that somebody would have to come and be grateful.| You will do."), Facing.Down, false);
                     n.turnsToTalk = false; n.lift = 0.62f; n.orderBias = 44;
                     AtHome(n, true);
                     return true;
@@ -87,7 +87,8 @@ namespace Wakefire
                     var n = Dead(who, at, "t_rich", "sit", "ghost", () => Thrice("t_rich", "Puzur", "ghost",
                         "Sit, sit. You are the first to arrive.^The others are late. They have been late for two hundred years.| One makes allowances, with people of quality.",
                         "Twelve places, I had laid, in the will. The lawyer said eleven would be plenty.^Where is he now? Not here. Nobody is.| That is the point I am making.",
-                        "Take something for the road. Not from the table. That is for guests.| The chest. The chest is for people who actually come."), Facing.Right, false);
+                        Has("chest_np_feast") ? "You took something for the road. Good. Not from the table, I hope. That is for guests.| The chest is for people who actually come."
+                            : "Take something for the road. Not from the table. That is for guests.| The chest. The chest is for people who actually come."), Facing.Right, false);
                     n.turnsToTalk = false; n.orderBias = 44;
                     AtHome(n, true);
                     return true;

@@ -10,6 +10,9 @@ namespace Wakefire
             "ashkel_in" => "The Temple Gate",
             "lowtown" => "The Lower Town",
             "lowtown_in" => "The Lower Town",
+            "vell_in" => "Hush Lane",
+            "roofs" => "The Eaves",
+            "tock_in" => "The Works",
             "terraces" => "The Olive Terraces",
             "cliffs" => "The Sea Cliffs",
             "temple_yard" => "The Temple Yard",
@@ -32,6 +35,9 @@ namespace Wakefire
             "tomb_3" => "The King's Chamber",
             _ => "Ashkel",
         };
+
+        /// <summary>Has it a name of its own, or that of the place it is in?</summary>
+        public static bool Own(string map) => Name(map) != Name(Game.Outer(map));
 
         /// <summary>The same places as the world map letters them.</summary>
         public static string Short(string map) => map switch

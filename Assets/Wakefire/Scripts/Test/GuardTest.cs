@@ -48,7 +48,7 @@ namespace Wakefire
             yield return new WaitForSeconds(0.2f);
             Check($"no shield, nothing in front: nothing to do ({p.Action})", p.Action == Player.Act.None);
             Npc who = null;
-            foreach (var n in Npc.All) if (n && n.talk != null && n.Present && n.anim.anim != "lie") { who = n; break; }
+            foreach (var n in Npc.All) if (n && n.talk != null && n.Present && !n.statue && n.anim.anim != "lie") { who = n; break; }
             if (who)
             {
                 p.pos = who.pos + new Vector2(0, -0.9f); p.Face(Facing.Up);

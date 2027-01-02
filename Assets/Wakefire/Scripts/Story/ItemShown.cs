@@ -16,6 +16,7 @@ namespace Wakefire
         SpriteRenderer thing, burst;
         LightBlob glow;
         Vector2 hands;
+        float tallAs = 1f;          // how big he is beside the Azar these heights were measured on (ModelDef.sized)
 
         public static ItemShown Create(Player p, string art, bool great)
         {
@@ -23,6 +24,7 @@ namespace Wakefire
             s.art = art;
             s.great = great;
             s.hands = p.pos;
+            if (p.anim && p.anim.model && p.anim.model.def != null && p.anim.model.def.sized > 0f) s.tallAs = p.anim.model.def.sized;
             s.night = PixelView.I.ambient;
             // what is light by itself has its own colour of light
             s.light = art == "ghost_key" ? new Color(0.55f, 1f, 0.86f) : art.StartsWith("pocket_") || art == "night_oil" ? new Color(0.60f, 0.78f, 1f) : new Color(1f, 0.84f, 0.48f);
@@ -65,7 +67,7 @@ namespace Wakefire
         void Draw()
         {
             float up = Ease(age / (great ? SlowRise : QuickRise)), stay = leaving < 0 ? 1f : 1f - leaving;
-            var at = hands + new Vector2(0, Mathf.Lerp(2.2f, great ? 3.85f : 3.65f, up) + (up >= 1f ? Mathf.Round(Mathf.Sin(age * 2.1f) * 1.4f) / 16f : 0f));
+            var at = hands + new Vector2(0, Mathf.Lerp(2.2f, great ? 3.85f : 3.65f, up) * tallAs + (up >= 1f ? Mathf.Round(Mathf.Sin(age * 2.1f) * 1.4f) / 16f : 0f));
             at = new Vector2(Mathf.Round(at.x * 16f) / 16f, Mathf.Round(at.y * 16f) / 16f);
             thing.sprite = Relief.Held(art, age) ?? Map.GetSprite("Items/" + art, 8, 8);
             thing.transform.position = at;

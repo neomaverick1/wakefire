@@ -69,11 +69,15 @@ namespace Wakefire
             I.Busy = false;
         }
 
+        /// <summary>Whoever wants to know what is being said (the tests).</summary>
+        public static System.Action<string> Spoken;
+
         /// <summary>Show text and wait until the player has read every box.</summary>
         public static IEnumerator Say(string speaker, string text, string voice = "narrator", bool dreamVoice = false)
         {
             var b = Ensure();
             b.options = null;
+            Spoken?.Invoke(text);
             yield return b.Run(speaker, text, voice, dreamVoice);
         }
 
@@ -342,46 +346,108 @@ namespace Wakefire
 
         static List<List<List<Ch>>> Paginate(string text, int width)
         {
-            var f = PixelFont.Main;
             var pages = new List<List<List<Ch>>>();
             foreach (var pageText in text.Split('^'))
             {
                 var chars = Parse(pageText.Trim());
-                var lines = new List<List<Ch>>();
-                var line = new List<Ch>();
-                int lineW = 0;
-                int i = 0;
-                while (i < chars.Count)
+                // (what goes into one box goes into one box. What does not goes on in another, and a box ends where a sentence does)
+                for (int at = 0; at < chars.Count;)
                 {
-                    if (chars[i].c == '\n')
+                    int to = at;
+                    List<List<Ch>> fits = null;
+                    while (to < chars.Count)
                     {
-                        lines.Add(line); line = new List<Ch>(); lineW = 0; i++;
-                        continue;
+                        int end = SentenceEnd(chars, to);
+                        var l = Lay(chars.GetRange(at, end - at), width);
+                        if (l.Count > Lines) break;
+                        fits = l;
+                        to = end;
                     }
-                    // next word (including trailing space)
-                    int j = i;
-                    int ww = 0;
-                    while (j < chars.Count && chars[j].c != ' ' && chars[j].c != '\n') { ww += f.Advance(chars[j].c); j++; }
-                    if (lineW > 0 && lineW + ww - f.Space > width)
+                    if (fits == null)
                     {
-                        // drop the trailing space of the previous line
-                        if (line.Count > 0 && line[line.Count - 1].c == ' ') line.RemoveAt(line.Count - 1);
-                        lines.Add(line); line = new List<Ch>(); lineW = 0;
+                        // one sentence that is longer than a box: as full as it will go
+                        fits = Lay(chars.GetRange(at, chars.Count - at), width);
+                        if (fits.Count > Lines) fits = fits.GetRange(0, Lines);
+                        int n = 0;
+                        foreach (var l in fits) foreach (var ch in l) if (ch.c != ' ') n++;
+                        for (to = at; to < chars.Count && (n > 0 || chars[to].c == ' ' || chars[to].c == '\n'); to++) if (chars[to].c != ' ' && chars[to].c != '\n') n--;
                     }
-                    for (int k = i; k < j; k++) line.Add(chars[k]);
-                    lineW += ww;
-                    if (j < chars.Count && chars[j].c == ' ')
-                    {
-                        if (lineW > 0) { line.Add(chars[j]); lineW += f.Advance(' '); }
-                        j++;
-                    }
-                    i = j;
+                    if (fits.Count > 0) pages.Add(fits);
+                    at = to;
                 }
-                if (line.Count > 0) lines.Add(line);
-                for (int p = 0; p < lines.Count; p += Lines)
-                    pages.Add(lines.GetRange(p, Mathf.Min(Lines, lines.Count - p)));
             }
             return pages;
+        }
+
+        /// <summary>Where the sentence that i stands in is over: the place of the first letter of the next one. "Mr." ends none, and neither do three dots before a small letter.</summary>
+        static int SentenceEnd(List<Ch> c, int i)
+        {
+            for (int k = i; k < c.Count; k++)
+            {
+                if (c[k].c != '.' && c[k].c != '!' && c[k].c != '?') continue;
+                int e = k + 1;
+                while (e < c.Count && ".!?'\")".IndexOf(c[e].c) >= 0) e++;
+                if (e < c.Count && c[e].c != ' ' && c[e].c != '\n') { k = e - 1; continue; }
+                int next = e;
+                while (next < c.Count && (c[next].c == ' ' || c[next].c == '\n')) next++;
+                if (next >= c.Count) return c.Count;
+                bool title = c[k].c == '.' && k >= 2 && c[k - 1].c == 'r' && (c[k - 2].c == 'M' || c[k - 2].c == 'D') && (k == 2 || c[k - 3].c == ' ');
+                if (!title && !char.IsLower(c[next].c)) return next;
+                k = next - 1;
+            }
+            return c.Count;
+        }
+
+        /// <summary>The boxes a text comes in, as plain words (for checks).</summary>
+        public static List<string> Boxes(string text, int viewWidth)
+        {
+            var all = new List<string>();
+            foreach (var page in Paginate(text, Mathf.Min(viewWidth - 20, 372) - PadX * 2))
+            {
+                var s = new System.Text.StringBuilder();
+                foreach (var l in page) { if (s.Length > 0) s.Append(' '); foreach (var ch in l) s.Append(ch.c); }
+                all.Add(s.ToString());
+            }
+            return all;
+        }
+
+        /// <summary>Letters laid out in lines of this width, as many as it takes.</summary>
+        static List<List<Ch>> Lay(List<Ch> chars, int width)
+        {
+            var f = PixelFont.Main;
+            var lines = new List<List<Ch>>();
+            var line = new List<Ch>();
+            int lineW = 0;
+            int i = 0;
+            while (i < chars.Count)
+            {
+                if (chars[i].c == '\n')
+                {
+                    lines.Add(line); line = new List<Ch>(); lineW = 0; i++;
+                    continue;
+                }
+                // next word (including trailing space)
+                int j = i;
+                int ww = 0;
+                while (j < chars.Count && chars[j].c != ' ' && chars[j].c != '\n') { ww += f.Advance(chars[j].c); j++; }
+                if (lineW > 0 && lineW + ww - f.Space > width)
+                {
+                    // drop the trailing space of the previous line
+                    if (line.Count > 0 && line[line.Count - 1].c == ' ') line.RemoveAt(line.Count - 1);
+                    lines.Add(line); line = new List<Ch>(); lineW = 0;
+                }
+                for (int k = i; k < j; k++) line.Add(chars[k]);
+                lineW += ww;
+                if (j < chars.Count && chars[j].c == ' ')
+                {
+                    if (lineW > 0) { line.Add(chars[j]); lineW += f.Advance(' '); }
+                    j++;
+                }
+                i = j;
+            }
+            if (line.Count > 0 && line[line.Count - 1].c == ' ') line.RemoveAt(line.Count - 1);
+            if (line.Count > 0) lines.Add(line);
+            return lines;
         }
 
         static List<Ch> Parse(string s)

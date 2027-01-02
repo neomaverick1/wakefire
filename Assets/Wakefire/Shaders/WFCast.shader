@@ -61,10 +61,10 @@ Shader "Wakefire/Cast"
                 float dream = WF_DreamAt(i.world);
                 if (_Reach.z > 0.5) clip((_Reach.z < 1.5 ? 1.0 - dream : dream) - 0.5);
                 float note = SAMPLE_TEXTURE2D_LOD(_WF_World, sampler_PointClamp, (i.world - _WF_RTWorld.xy) / _WF_RTWorld.zw + 0.5, 0).a;
-                float z = note < 0.10 ? floor(floor(note * 255.0 + 0.5) * 0.5) / 3.0 : 0.0;
+                float z = WF_StandsUp(note) ? floor(WF_NoteCode(note) * 0.5) / 3.0 : 0.0;
                 float3 P = float3(i.world.x, i.world.y - z, z), Q = _At.xyz;
                 // (the side of a wall that is turned to us takes nothing from a fire behind it, so there is nothing to take away)
-                if (note < 0.10) clip(P.y - Q.y - 0.05);
+                if (WF_StandsUp(note)) clip(P.y - Q.y - 0.05);
                 float2 F = _Foot.xy, n = _Foot.w > 0.5 ? float2(0.0, 1.0) : normalize(F - Q.xy);
                 float a = dot(Q.xy - F, n), b = dot(P.xy - F, n);
                 clip(-a * b - 0.0004);                                  // (the fire on one side of it and this place on the other)

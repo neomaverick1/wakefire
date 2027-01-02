@@ -304,6 +304,12 @@ namespace Wakefire
             }
             else if (n == 1)
             {
+                if (Has("queue_passed"))
+                {
+                    yield return Say(who, Has("king_door") ? "I heard his door from here. So you had all three of him." : "Three stones. One on this road, two on the hilltop.", "clerk");
+                    yield return Say(who, "You dreamed past the queue. I saw it. There was nothing to see, which is how I knew.| I have not got a box for that either.", "clerk");
+                    yield break;
+                }
                 yield return Say(who, "Three stones. One on this road, two on the hilltop. And the queue.", "clerk");
                 yield return Say(who, "You cannot push in. You could {t}dream{/} of pushing in, I suppose. We could not stop you.| The dead do not dream. It is one of the things we miss.", "clerk");
             }
@@ -350,8 +356,14 @@ namespace Wakefire
                 yield return Say(who, "On his feet! That's my blood. I died standing up, you know.| Out of spite.", "ghost_old");
                 yield return Say(who, "Does he still think the dark has teeth?", "ghost_old");
                 yield return AzarSays("...He might.");
-                yield return Say(who, "I made that up. To get my boy in for his supper. Three hundred years, and they are still handing it down.", "ghost_old");
+                yield return Say(who, "I made that up. To get my boy in for his supper. A hundred years, and they are still handing it down.", "ghost_old");
                 yield return Say(who, "Tell him the dark has nothing in it. I've looked.", "ghost_old");
+            }
+            else if (Has("dur_told") && Bump("gran_told") == 0)
+            {
+                yield return Say(who, "You told him, did you? What did he say?", "ghost_old");
+                yield return AzarSays("'What was for supper?'");
+                yield return Say(who, "HA! That's my blood.| Lentils. It was always lentils.", "ghost_old");
             }
             else yield return Say(who, "If you get the sleep back, don't wake me for anything.| Not even a fire.| Especially not a fire.", "ghost_old");
         }
@@ -426,19 +438,35 @@ namespace Wakefire
             int n = Bump("generals");
             if (n == 0)
             {
-                yield return Say(a, "It's his move.", "general");
-                yield return Say(b, "It has been my move for three hundred and ninety-one years. I am thinking.", "general");
+                if (!Has("dead_bw_piece"))
+                {
+                    yield return Say(a, "It's his move.", "general");
+                    yield return Say(b, "It has been my move for three hundred and ninety-one years. I am thinking.", "general");
+                }
                 yield return AzarSays("What happened to you two?");
                 yield return Say(a, "We killed each other. Same battle. Same moment.", "general");
                 yield return Say(b, "It is the only thing we have ever agreed on.", "general");
+                if (Has("king_door"))
+                {
+                    yield return Say(b, "We heard the king's door. Four hundred years it has kept its mouth shut, and it picks my turn.", "general");
+                    yield return Say(a, "It was not that loud.", "general");
+                    yield break;
+                }
                 yield return Say(a, "You want the king? His name is on three stones. One on the road, one on the rock in the split, one in the old garden.", "general");
-                yield return Say(b, "You won't read the garden one. Nobody has lit the altars since the gardener died.", "general");
+                yield return Say(b, Has("name_tar") ? "You have had the garden one. We saw the altars catch. Nobody has lit those since the gardener died."
+                                                    : "You won't read the garden one. Nobody has lit the altars since the gardener died.", "general");
                 yield return Say(a, "The gardener is fine. He is right over there. He says it isn't his job any more.", "general");
             }
             else if (n == 1)
             {
                 yield return Say(b, "Don't tell me.| Don't tell me.| ...Is it the piece on the left?", "general");
                 yield return Say(a, "I am not telling you.", "general");
+            }
+            else if (Has("king_door"))
+            {
+                yield return Say(a, "Three hundred and ninety-one years outside his door, and he has never once asked us in.", "general");
+                yield return Say(b, "He asked me.", "general");
+                yield return Say(a, "He did not.", "general");
             }
             else yield return Say(a, "Road. Rock. Garden. Lowest first.| And take your time. He has.", "general");
         }
@@ -453,7 +481,8 @@ namespace Wakefire
                 yield return Say(who, "'Here rests Imdi...'| I am not resting, am I. That is the whole problem.", "ghost");
                 yield return AzarSays("You're writing your own epitaph?");
                 yield return Say(who, "For four hundred years. I had it, once. Then I woke up and it wasn't true any more.", "ghost");
-                yield return Say(who, "You're after the king's name? It climbs the hill, like everything else here. Start at the bottom.", "ghost");
+                yield return Say(who, Has("king_door") ? "You said the king's name to his door. I heard it from here."
+                                                       : "You're after the king's name? It climbs the hill, like everything else here. Start at the bottom.", "ghost");
                 yield return Say(who, "It doesn't scan. I told him so.| That is why I am buried downwind.", "ghost");
             }
             else if (n == 1)
@@ -557,6 +586,7 @@ namespace Wakefire
         IEnumerator TalkKuri()
         {
             const string who = "Kuri";
+            if (Has("king_done")) { yield return Say(who, "He said 'excuse me', and stepped over Zimu, and he didn't come back.| I keep listening for him. It's too quiet to sleep. And I AM asleep.", "robber", true); yield break; }
             if (Bump("kuri") == 0)
             {
                 yield return Say(who, "Don't tell the king we're here.", "robber", true);
@@ -575,12 +605,14 @@ namespace Wakefire
                 yield return AzarSays("Have you tried playing it?");
                 yield return Say(who, "I'm a thief, not a monster.", "robber", true);
             }
-            else yield return Say(who, "Four fires for the big door. It says so on the wall. I can't read, but Kuri can, and Kuri says four.", "robber", true);
+            else yield return Say(who, Has("door_t2_seal") ? "You lit the four, and the big door went. So Kuri CAN read.| Don't tell him I said so. He'll want a bigger share."
+                                                           : "Four fires for the big door. It says so on the wall. I can't read, but Kuri can, and Kuri says four.", "robber", true);
         }
 
         IEnumerator TalkLastThief()
         {
             const string who = "Abba";
+            if (Has("king_done")) { yield return Say(who, "You had the crown OFF him. I saw it. I was right there, with no hands.| ...Which way did it roll?", "robber", true); yield break; }
             yield return Say(who, "Psst. The crown. It's real. HE isn't, but the crown is.", "robber", true);
             yield return Say(who, "He's not here when you're asleep. None of them are. But the crown just hangs there.| I'd have it myself if I had hands in here.", "robber", true);
         }
@@ -663,7 +695,7 @@ namespace Wakefire
                             else if (GardenLit())
                                 Run(ReadStone("tar", "Firelight climbs the old stone between the two altars. One sign stands up out of the shadow:^{g}TAR{/}| 'The judge.' The highest of three.",
                                               "{g}TAR{/}: the judge. The highest of three."));
-                            else Run(Narrate("A standing stone under the dead trees. It is too dark here to read what is cut in it.^Two fire altars stand beside it, cold."));
+                            else Run(Narrate("A standing stone under the dead trees. " + (Sky.Day ? "Not even the morning gets in here: it is" : "It is") + " too dark to read what is cut in it.^Two fire altars stand beside it, cold."));
                             break;
                         case "game_board":
                             Run(Narrate(Has("dead_bw_piece")

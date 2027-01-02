@@ -21,11 +21,12 @@ namespace Wakefire
                                       "on_ak_merchant_latch", "on_ak_lamps_sign", "on_wt_keys", "on_tb_bolt",
                                       "on_nr_couple_latch", "on_np_five_latch", "on_np_knocker_gong", "on_np_pillow_sign",
                                       "open_z2_hatch", "ch3", "sea_awake", "sky_fog", "on_sea_gate", "on_hb_customs_latch", "on_hb_store_bolt", "on_hf_bar",
-                                      "on_pr_brow", "on_hb_beam", "open_hb_duty_hatch" })
+                                      "on_pr_brow", "on_hb_beam", "open_hb_duty_hatch",
+                                      "vl_steps", "vl_curtain", "seen_ashkel", "seen_harbour", "seen_cliffs", "seen_necropolis", "on_tk_door", "tk_steam", "on_tk_scale", "tk_parade_done", "vell_rung", "vell_master", "door_vl_shop_lock" })
                 Story.Set(f);
         }
 
-        public static readonly string[] Maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "cliffs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road", "necro_road_in", "necropolis", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3",
+        public static readonly string[] Maps = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "vell_in", "cliffs", "tock_in", "roofs", "terraces", "crypt", "temple_yard", "zig_1", "zig_2", "zig_hi", "zig_3", "necro_road", "necro_road_in", "necropolis", "necropolis_in", "barrow", "tomb_1", "tomb_2", "tomb_hi", "tomb_3",
                               "harbour", "harbour_in", "prompt" };
 
         /// <summary>Which way he walks through this one, and where he stands just inside it (map pixels).</summary>
@@ -37,8 +38,9 @@ namespace Wakefire
             float dl = cx, dr = md.w - cx, du = cy, dd = md.h - cy;
             float min = Mathf.Min(Mathf.Min(dl, dr), Mathf.Min(du, dd));
             Vector2 dir = min == dl ? Vector2.left : min == dr ? Vector2.right : min == du ? Vector2.up : Vector2.down;
+            if (map == "roofs") dir = Vector2.up;              // the head of a ladder, in the middle of a roof
             if (ex.id == "barrow") dir = Vector2.up;            // a door in a mound in the middle of the hill, not at an edge of the map
-            if (map == "cliffs" && ex.id == "lowtown_in") dir = Vector2.up;     // ...and the cave at the foot of the sea cliffs is a hole in a rock face
+            if (map == "cliffs" && (ex.id == "lowtown_in" || ex.id == "tock_in" || ex.id == "vell_in")) dir = Vector2.up;     // ...and the cave at the foot of the sea cliffs is a hole in a rock face
             if (map == "zig_1" && ex.text == "count_hatch") dir = Vector2.up;    // ...and the stair up to the hatch of the counting house stands in a room's north wall
             // the Prompt: in through the hole in her port quarter going west, and off her over the brow going east;
             // on the mole, along the brow going west

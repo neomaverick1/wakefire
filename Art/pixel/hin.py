@@ -678,7 +678,8 @@ class House(Floor):
 
     def chamber(self, rid, c, r, name, x0, x1, y0=NW, y1=CH - SW, opts="lamp", more=(), **look):
         """A room whose floor is the box x0..x1, y0..y1 of its cell (pixels), plus any `more` boxes."""
-        snug = x0 >= 48 and x1 <= CW - 48
+        xs = [x0, x1] + [b[i] for b in more for i in (0, 2)]
+        snug = min(xs) >= 48 and max(xs) <= CW - 48               # (a passage off to one side is to be seen as well)
         rm = self.room(rid, c, r, name=name, opts=(opts + (" snug" if snug else "")).strip())
         self.shape(rm, [(x0, y0, x1, y1)] + list(more))
         rm.look = look

@@ -116,14 +116,18 @@ namespace Wakefire
             public float crestHeight = 0.12f;
             public bool hasCape = true, hasBlade = true, hasLantern = true, hasSpear, hasShield, plateSkin;
             public bool horns, goad;             // a bull's horns on the helm; a hook under the spear's head
+            public bool nightcap;                // a nightcap pulled on over the helm (the Sleeping Watch)
+            public bool sun;                     // the sun on the helm: a half disc of gold over the crown, and its rays (a sentinel of the god's house)
+            public bool cracked;                 // fired clay with a crack from collar to belt, and the light inside it showing through (the king's guard)
             public float shieldWide = 1f, shieldTall = 1f;   // a warden's is the size of a door
             public float metal = 1f;             // how bright the plate is: 1 polished bronze, 0 fired clay
             public bool lampLit = true;          // the lamp in his fist: burning, or out
             public float bladeMetal = 1f;        // a spearhead of bronze, or (0) of the same clay as the rest of him
             public string who;                   // his name in the list of faces: an open helm, with him in it, and not two eyes in the dark
+            public bool fine;                    // Azar's own kit: the same things, with more work in them
         }
 
-        public static void Azar(ModelActor m) => Soldier(m, new Look());
+        public static void Azar(ModelActor m) => Soldier(m, new Look { fine = true, crestHeight = 0.14f });
 
         public static void Dur(ModelActor m) => Soldier(m, new Look
         {
@@ -148,6 +152,7 @@ namespace Wakefire
         {
             plateSkin = true, tunic = new Color(0.62f, 0.40f, 0.16f), tunicFold = new Color(0.50f, 0.31f, 0.12f), trim = new Color(0.88f, 0.64f, 0.24f),
             leather = new Color(0.42f, 0.26f, 0.10f), crest = new Color(0.66f, 0.42f, 0.14f), eyes = new Color(1.0f, 0.62f, 0.16f),
+            sun = true, crestHeight = 0f,
             hasCape = false, hasBlade = false, hasLantern = false, hasSpear = true, hasShield = true,
         });
 
@@ -158,6 +163,7 @@ namespace Wakefire
         {
             crest = new Color(0.17f, 0.21f, 0.36f), cape = new Color(0.13f, 0.17f, 0.31f), eyes = new Color(0.07f, 0.05f, 0.07f),
             hasBlade = false, hasLantern = true, lampLit = false, flame = new Color(0.21f, 0.20f, 0.22f),
+            nightcap = true, crestHeight = 0f,
         });
 
         /// <summary>The Bronze Herdsman: the sentinels' bronze gone dark, a helm horned like the herd he keeps, and the goad.</summary>
@@ -203,7 +209,7 @@ namespace Wakefire
                 Stance.Brow(t, f.hc + new Vector3(0, 0.0796f * f.hr.y + 0.026f, 0.8855f * f.hr.z + 0.012f), f.hc);
                 m.face = Faces.Row(look.who);
                 var headBone = m.Bone("Head");
-                float k = HeadSize * 0.96f / m.def.scale;
+                float k = HeadK(m) * 0.96f;
                 m.faceHalf = f.hr.x * k * m.def.scale;
                 m.Posed += (a, dt) => headBone.localScale = Vector3.one * k;
             }
@@ -219,6 +225,13 @@ namespace Wakefire
                 kit.Face(c + new Vector3(-0.025f, -0.027f, 0), c + new Vector3(0.025f, -0.027f, 0), c + new Vector3(0.025f, 0.027f, 0), c + new Vector3(-0.025f, 0.027f, 0), Vector3.forward);
             }
             Stance.Brow(t, hc + new Vector3(0, 0.0702f * inner.y, 0.9220f * inner.z + 0.004f), hc);
+            }
+            // ---- (Azar's helmet: as big as the people's heads are, and it goes with them)
+            if (look.fine && !open && m.def != null && !m.def.whole)
+            {
+                var helmBone = m.Bone("Head");
+                float helm = HelmSize * m.def.heads;
+                m.Posed += (a, dt) => helmBone.localScale = Vector3.one * helm;
             }
 
             // ---- the crest: a fin from above the brow, over the crown, down to the nape
@@ -236,7 +249,16 @@ namespace Wakefire
                     float h = look.crestHeight * (open ? 0.62f : 1f) * Table(k, 0f, 0.45f, 0.10f, 0.95f, 0.35f, 1.0f, 0.70f, 0.80f, 1f, 0.55f);
                     top[i] = foot[i] + outward * h;
                 }
-                kit.Paint(look.crest).Fin(foot, top, 0.052f);
+                kit.Paint(look.crest).Fin(foot, top, look.fine ? 0.082f : 0.052f);
+                if (look.fine)
+                {
+                    // the ridge it stands in, a band round the brow, and a rim to the foot of the helm (open at the front, where his face is)
+                    var low = new Vector3[n + 1];
+                    for (int i = 0; i <= n; i++) low[i] = foot[i] + (top[i] - foot[i]).normalized * 0.020f;
+                    kit.Paint(look.bronze, look.metal).Fin(foot, low, 0.118f);
+                    kit.Paint(look.trim, look.metal).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x * 0.955f + 0.004f, hc.y + hr.y * 0.27f), (hr.x * 0.935f + 0.006f, hc.y + hr.y * 0.36f) }, 16, hr.z / hr.x);
+                    kit.Turned(new Vector3(0, 0, hc.z), new[] { (hr.x * 0.72f + 0.006f, hc.y - hr.y * 0.695f - 0.012f), (hr.x * 0.74f + 0.010f, hc.y - hr.y * 0.695f + 0.016f) }, 16, hr.z / hr.x, 16, 344);
+                }
             }
             // ---- or horns: out from the temples and up, a hand longer than a bull's
             if (look.horns)
@@ -246,6 +268,34 @@ namespace Wakefire
                         new Vector3(s * (hr.x - 0.01f), hc.y + 0.05f, hc.z), new Vector3(s * (hr.x + 0.13f), hc.y + 0.09f, hc.z + 0.01f),
                         new Vector3(s * (hr.x + 0.20f), hc.y + 0.20f, hc.z + 0.02f), new Vector3(s * (hr.x + 0.17f), hc.y + 0.33f, hc.z + 0.03f),
                     }, new[] { 0.044f, 0.038f, 0.026f, 0.006f }, 6);
+
+            // ---- or the sun: a half disc standing across the crown, ear to ear, and seven rays out of its rim
+            if (look.sun)
+            {
+                var sun = hc + new Vector3(0, 0.004f, -0.012f);
+                float rx = hr.x + 0.13f, ry = hr.y + 0.13f;
+                kit.Paint(look.trim, 1).On("Head").Egg(sun, new Vector3(rx, ry, 0.022f), 18, 8, -8, 90);
+                for (int r = 0; r < 7; r++)
+                {
+                    float phi = Mathf.Lerp(-72f, 72f, r / 6f) * Mathf.Deg2Rad;
+                    var d = new Vector3(Mathf.Sin(phi), Mathf.Cos(phi), 0);
+                    var at = sun + new Vector3(d.x * rx, d.y * ry, 0) * 0.93f;
+                    kit.Tube(new[] { at, at + d * (r % 2 == 0 ? 0.20f : 0.13f) }, new[] { 0.032f, 0.005f }, 5);
+                }
+            }
+            // ---- or a nightcap, pulled on over the helm: wool, in bands, fallen over to one side, and a bobble on the end of it
+            if (look.nightcap)
+            {
+                Color wool = new Color(0.95f, 0.93f, 0.86f), band = new Color(0.30f, 0.42f, 0.82f);
+                var tip = new Vector3(hr.x + 0.24f, hc.y - 0.02f, hc.z - 0.01f);
+                kit.On("Head").Stain(p => Mathf.Repeat((p.y - hc.y) * 11f + Mathf.Max(0f, p.x - hr.x * 0.3f) * 9f, 1f) < 0.36f ? band : (Color?)null);
+                kit.Paint(wool).Egg(hc + new Vector3(0, hr.y * 0.30f, 0), new Vector3(hr.x * 1.07f, hr.y * 0.86f, hr.z * 1.07f), 12, 7, 8, 90);
+                kit.Tube(new[] { hc + new Vector3(0, hr.y * 0.95f, 0), hc + new Vector3(hr.x * 0.70f, hr.y * 1.50f, 0), hc + new Vector3(hr.x * 1.50f, hr.y * 1.20f, 0), tip },
+                    new[] { hr.x * 0.82f, hr.x * 0.58f, hr.x * 0.38f, 0.034f }, 8);
+                kit.Stain(null);
+                kit.Paint(wool).Egg(tip + new Vector3(0.01f, -0.045f, 0), Vector3.one * 0.062f, 7, 5);
+                kit.Paint(band).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x * 1.09f, hc.y + hr.y * 0.10f), (hr.x * 1.10f, hc.y + hr.y * 0.26f) }, 14, hr.z / hr.x);       // (the turned-up edge of it)
+            }
 
             // ---- breastplate of stiffened linen: broad at the chest, drawn in at the waist, a strap across it
             kit.On(f.Spine());
@@ -266,6 +316,31 @@ namespace Wakefire
 
             Limbs(kit, t, skin, skinMetal, look.bronze, look.leather, true, null, 1f, look.metal);
 
+            // ---- (Azar's: a bronze cap on each shoulder, and the two gold pins his cape hangs from)
+            if (look.fine)
+            {
+                foreach (string side in new[] { "_l", "_r" })
+                {
+                    Vector3 sh = t.At("upperarm" + side), el = t.At("lowerarm" + side);
+                    kit.On("upperarm" + side).Paint(look.bronze, look.metal).Egg(Vector3.Lerp(sh, el, 0.10f) + new Vector3(0, 0.028f, 0), new Vector3(0.078f, 0.056f, 0.082f), 8, 5);
+                    kit.Paint(look.trim, look.metal).Egg(Vector3.Lerp(sh, el, 0.10f) + new Vector3(0, 0.002f, 0), new Vector3(0.082f, 0.016f, 0.086f), 8, 3);
+                }
+                foreach (int s in new[] { -1, 1 })
+                    kit.On("spine_03").Paint(look.trim, 1).Egg(new Vector3(s * f.shoulderX * 0.70f, f.neck.y - 0.045f, f.trunk.z + (f.chestX + 0.04f) * f.deepChest), new Vector3(0.036f, 0.036f, 0.018f), 8, 4);
+            }
+
+            // ---- (a clay guard's: the crack it was fired with, collar to belt, and a branch of it up to the shoulder; what is in it is the light its eyes are)
+            if (look.cracked)
+            {
+                float top = f.neck.y - 0.055f, bot = f.waistY + 0.045f;
+                float zTop = f.trunk.z + (f.chestX + 0.04f) * f.deepChest + 0.010f, zBot = f.waist.z + (f.wx + 0.03f) * f.deep + 0.014f;
+                var crack = new[] { (-0.095f, 0f), (0.010f, 0.26f), (-0.060f, 0.50f), (0.070f, 0.74f), (0.005f, 1f) };
+                Vector3 At((float x, float k) c) => new Vector3(c.x, Mathf.Lerp(top, bot, c.k), Mathf.Lerp(zTop, zBot, c.k));
+                kit.On(f.Spine()).Paint(look.eyes, 0, 1);
+                for (int i = 0; i < crack.Length - 1; i++) kit.Tube(new[] { At(crack[i]), At(crack[i + 1]) }, new[] { 0.034f, 0.034f }, 4);
+                kit.Tube(new[] { At(crack[1]), At((0.105f, 0.07f)) + new Vector3(0, 0, -0.012f) }, new[] { 0.028f, 0.020f }, 4);
+            }
+
             // ---- kilt of linen strips: swings with the thighs, hemmed in gold
             kit.On(f.Skirt(hemY));
             float r0 = f.wx + 0.02f, r1 = Mathf.Max(f.hipX, f.wx) + 0.05f, r2 = r1 * 1.22f + 0.025f, r3 = r1 * 1.42f + 0.04f;
@@ -275,6 +350,7 @@ namespace Wakefire
             kit.Paint(look.tunic, look.plateSkin ? look.metal : 0).Turned(waist, new[] { (r0, f.waistY + 0.03f), (r1, y1), (r2, y2), (r3, hemY + 0.04f) }, 16, f.deep);
             kit.Stain(null);
             kit.Paint(look.trim, look.plateSkin ? look.metal : 0).Turned(waist, new[] { (r3, hemY + 0.04f), (r3 + 0.014f, hemY) }, 16, f.deep);
+            if (look.fine) kit.Paint(look.crest).Turned(waist, new[] { (Mathf.Lerp(r2, r3, 0.55f) + 0.006f, hemY + 0.095f), (r3 + 0.006f, hemY + 0.042f) }, 16, f.deep);      // (a red band above the gold)
 
             // ---- belt and buckle
             kit.Paint(look.leather).On("pelvis", "spine_01", 0.5f);
@@ -362,6 +438,8 @@ namespace Wakefire
                 lk.Turned(Vector3.zero, new[] { (0.0f, -0.085f * s), (0.085f * s, -0.13f * s) }, 8);
                 lk.Paint(look.flame, 0, look.lampLit ? 1 : 0).Turned(Vector3.zero, new[] { (0.062f * s, -0.13f * s), (0.072f * s, -0.20f * s), (0.062f * s, -0.27f * s) }, 8);
                 lk.Paint(look.bronze, 1).Turned(Vector3.zero, new[] { (0.085f * s, -0.27f * s), (0.065f * s, -0.305f * s), (0.0f, -0.305f * s) }, 8);
+                // (and the bars of its cage, which the flame stands behind)
+                if (look.fine) for (int b = 0; b < 4; b++) { float an = (45f + b * 90f) * Mathf.Deg2Rad; lk.Box(new Vector3(Mathf.Cos(an) * 0.080f, -0.20f, Mathf.Sin(an) * 0.080f) * s, new Vector3(0.014f, 0.15f, 0.014f) * s); }
                 var lantern = lk.Loose("Lantern", m.anchor);
                 var dangle = lantern.gameObject.AddComponent<Dangle>();
                 dangle.actor = m;
@@ -375,7 +453,8 @@ namespace Wakefire
             if (look.hasCape)
             {
                 float y = f.neck.y - 0.02f, z = f.trunk.z - (f.chestX + 0.05f) * f.deepChest - 0.02f;
-                Cape.Make(m, t, look.cape, new Vector3(-f.shoulderX * 0.95f, y, z), new Vector3(f.shoulderX * 0.95f, y, z), 1.0f, 0.80f,
+                float wide = look.fine ? 1.14f : 0.95f;        // (Azar's is a hand wider than his shoulders: its red shows either side of him from the front)
+                Cape.Make(m, t, look.cape, new Vector3(-f.shoulderX * wide, y, z), new Vector3(f.shoulderX * wide, y, z), 1.0f, look.fine ? 1.06f : 0.80f,
                     belt: new Vector3(0, f.waistY + 0.02f, f.waist.z - (f.wx + 0.06f) * f.deep - 0.045f));
             }
         }
@@ -425,6 +504,7 @@ namespace Wakefire
             public float hem = 0.45f;            // how far the robe comes down between knee (0) and ankle (1); negative is above the knee
             public string top;                   // scarf, bald, veil, strawhat, tallcap, headband, curls, kidhelm, crown
             public bool beard, longBeard, longHair, apron, sleeves = true, gold;
+            public string beardStyle;            // stepped: square, in bands
             public Color beardColour = new Color(0.20f, 0.13f, 0.09f);
             public float headScale = 1.2f, build = 1f;      // heads a touch large, so a face reads at this size
         }
@@ -433,67 +513,87 @@ namespace Wakefire
 
         public static readonly System.Collections.Generic.Dictionary<string, Folk> People = new System.Collections.Generic.Dictionary<string, Folk>
         {
-            { "baker", new Folk { skin = Warm, hair = new Color(0.78f, 0.72f, 0.56f), tunic = new Color(0.85f, 0.48f, 0.28f), fold = new Color(0.69f, 0.35f, 0.18f), top = "scarf", hat = new Color(0.94f, 0.90f, 0.78f), apron = true, longHair = true, build = 1.18f, hem = 0.7f } },
-            { "potter", new Folk { skin = Tan, hair = new Color(0.60f, 0.59f, 0.64f), tunic = new Color(0.50f, 0.58f, 0.44f), fold = new Color(0.39f, 0.47f, 0.34f), top = "bald", beard = true, beardColour = new Color(0.66f, 0.65f, 0.70f), hem = 0.1f } },
-            { "oracle", new Folk { skin = Warm, hair = new Color(0.43f, 0.27f, 0.66f), tunic = new Color(0.54f, 0.35f, 0.78f), fold = new Color(0.42f, 0.24f, 0.65f), top = "veil", hat = new Color(0.66f, 0.47f, 0.86f), sash = new Color(0.93f, 0.72f, 0.26f), longHair = true, hem = 0.9f } },
-            { "fisher", new Folk { skin = Deep, hair = new Color(0.18f, 0.13f, 0.11f), tunic = new Color(0.42f, 0.54f, 0.69f), fold = new Color(0.29f, 0.42f, 0.56f), top = "strawhat", hat = new Color(0.74f, 0.60f, 0.32f), beard = true, hem = -0.3f, sleeves = false } },
-            { "priest", new Folk { skin = Warm, hair = new Color(0.86f, 0.84f, 0.90f), tunic = new Color(0.95f, 0.93f, 0.88f), fold = new Color(0.82f, 0.78f, 0.70f), top = "tallcap", hat = new Color(0.95f, 0.93f, 0.88f), beard = true, longBeard = true, beardColour = new Color(0.90f, 0.88f, 0.94f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f } },
-            { "sleeper_a", new Folk { skin = Tan, hair = new Color(0.14f, 0.09f, 0.06f), tunic = new Color(0.85f, 0.35f, 0.23f), fold = new Color(0.69f, 0.24f, 0.15f), top = "headband", hat = new Color(0.93f, 0.72f, 0.26f), hem = 0.0f } },
-            { "sleeper_b", new Folk { skin = Warm, hair = new Color(0.29f, 0.20f, 0.12f), tunic = new Color(0.48f, 0.60f, 0.35f), fold = new Color(0.35f, 0.48f, 0.25f), beard = true, beardColour = new Color(0.29f, 0.20f, 0.12f), hem = 0.3f, build = 1.12f } },
-            { "sleeper_c", new Folk { skin = Deep, hair = new Color(0.10f, 0.06f, 0.05f), tunic = new Color(0.29f, 0.63f, 0.63f), fold = new Color(0.18f, 0.49f, 0.50f), top = "curls", hem = -0.2f } },
+            { "baker", new Folk { skin = Warm, hair = new Color(0.78f, 0.72f, 0.56f), tunic = new Color(0.96f, 0.58f, 0.22f), fold = new Color(0.73f, 0.44f, 0.17f), top = "kerchief", hat = new Color(0.96f, 0.94f, 0.88f), apron = true, longHair = true, build = 1.18f, hem = 0.7f } },
+            { "potter", new Folk { skin = Tan, hair = new Color(0.60f, 0.59f, 0.64f), tunic = new Color(0.36f, 0.70f, 0.34f), fold = new Color(0.27f, 0.53f, 0.26f), top = "fez", beard = true, beardColour = new Color(0.66f, 0.65f, 0.70f), hem = 0.1f, hat = new Color(0.58f, 0.15f, 0.19f), sash = new Color(0.96f, 0.78f, 0.28f) } },
+            { "oracle", new Folk { skin = Warm, hair = new Color(0.43f, 0.27f, 0.66f), tunic = new Color(0.76f, 0.64f, 0.96f), fold = new Color(0.58f, 0.49f, 0.73f), top = "hood", hat = new Color(0.58f, 0.36f, 0.84f), sash = new Color(0.96f, 0.78f, 0.28f), longHair = true, hem = 0.9f } },
+            { "fisher", new Folk { skin = Deep, hair = new Color(0.18f, 0.13f, 0.11f), tunic = new Color(0.42f, 0.64f, 0.96f), fold = new Color(0.32f, 0.49f, 0.73f), top = "strawhat", hat = new Color(0.80f, 0.66f, 0.34f), beard = true, hem = -0.3f, sleeves = false } },
+            { "priest", new Folk { skin = Warm, hair = new Color(0.86f, 0.84f, 0.90f), tunic = new Color(0.96f, 0.94f, 0.88f), fold = new Color(0.73f, 0.71f, 0.67f), top = "tallcap", hat = new Color(0.96f, 0.94f, 0.88f), beard = true, longBeard = true, beardColour = new Color(0.90f, 0.88f, 0.94f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f, beardStyle = "stepped" } },
+            { "sleeper_a", new Folk { skin = Tan, hair = new Color(0.14f, 0.09f, 0.06f), tunic = new Color(0.86f, 0.22f, 0.18f), fold = new Color(0.65f, 0.17f, 0.14f), top = "topknot", hat = new Color(0.96f, 0.78f, 0.28f), hem = 0.0f } },
+            { "sleeper_b", new Folk { skin = Warm, hair = new Color(0.29f, 0.20f, 0.12f), tunic = new Color(0.36f, 0.70f, 0.34f), fold = new Color(0.27f, 0.53f, 0.26f), beard = true, beardColour = new Color(0.29f, 0.20f, 0.12f), hem = 0.3f, build = 1.12f, top = "bighair" } },
+            { "sleeper_c", new Folk { skin = Deep, hair = new Color(0.10f, 0.06f, 0.05f), tunic = new Color(0.18f, 0.62f, 0.62f), fold = new Color(0.14f, 0.47f, 0.47f), top = "ponytail", hem = -0.2f, hat = new Color(0.96f, 0.78f, 0.28f) } },
             { "captain_child", new Folk { skin = Warm, hair = new Color(0.23f, 0.14f, 0.09f), tunic = new Color(0.78f, 0.25f, 0.25f), fold = new Color(0.63f, 0.16f, 0.18f), top = "kidhelm", hem = -0.5f, headScale = 1.34f } },
             // ---- the Hill of Sleepers: the dead (drawn pale and thin by their material), and three living thieves
-            { "namtar", new Folk { skin = Tan, hair = new Color(0.62f, 0.62f, 0.66f), tunic = new Color(0.84f, 0.84f, 0.78f), fold = new Color(0.68f, 0.68f, 0.62f), top = "bald", beard = true, beardColour = new Color(0.70f, 0.70f, 0.74f), sash = new Color(0.20f, 0.24f, 0.44f), hem = 0.95f } },
-            { "gran", new Folk { skin = Warm, hair = new Color(0.92f, 0.92f, 0.94f), tunic = new Color(0.56f, 0.26f, 0.24f), fold = new Color(0.42f, 0.18f, 0.18f), top = "scarf", hat = new Color(0.92f, 0.90f, 0.84f), longHair = true, sash = new Color(0.93f, 0.72f, 0.26f), hem = 0.92f, build = 0.94f, headScale = 1.14f } },
-            { "belu", new Folk { skin = Deep, hair = new Color(0.88f, 0.87f, 0.90f), tunic = new Color(0.80f, 0.62f, 0.30f), fold = new Color(0.64f, 0.48f, 0.22f), top = "headband", hat = new Color(0.60f, 0.24f, 0.44f), beard = true, longBeard = true, beardColour = new Color(0.90f, 0.89f, 0.92f), hem = 0.35f } },
-            { "poet", new Folk { skin = Warm, hair = new Color(0.16f, 0.12f, 0.14f), tunic = new Color(0.70f, 0.62f, 0.86f), fold = new Color(0.54f, 0.46f, 0.72f), top = "curls", longHair = true, sash = new Color(0.93f, 0.72f, 0.26f), hem = 0.6f, build = 0.92f } },
-            { "herald", new Folk { skin = Tan, hair = new Color(0.14f, 0.10f, 0.10f), tunic = new Color(0.22f, 0.30f, 0.66f), fold = new Color(0.16f, 0.22f, 0.52f), top = "tallcap", hat = new Color(0.22f, 0.30f, 0.66f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.10f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f } },
-            { "servant", new Folk { skin = Tan, hair = new Color(0.14f, 0.10f, 0.10f), tunic = new Color(0.90f, 0.87f, 0.78f), fold = new Color(0.74f, 0.70f, 0.60f), top = "bald", sash = new Color(0.62f, 0.14f, 0.14f), hem = -0.15f, sleeves = false } },
+            { "namtar", new Folk { skin = Tan, hair = new Color(0.62f, 0.62f, 0.66f), tunic = new Color(0.86f, 0.86f, 0.80f), fold = new Color(0.65f, 0.65f, 0.61f), top = "fez", beard = true, beardColour = new Color(0.70f, 0.70f, 0.74f), sash = new Color(0.17f, 0.23f, 0.52f), hem = 0.95f, hat = new Color(0.64f, 0.64f, 0.68f), beardStyle = "stepped" } },
+            { "gran", new Folk { skin = Warm, hair = new Color(0.92f, 0.92f, 0.94f), tunic = new Color(0.58f, 0.15f, 0.19f), fold = new Color(0.44f, 0.11f, 0.14f), top = "hood", hat = new Color(0.76f, 0.64f, 0.96f), longHair = true, sash = new Color(0.93f, 0.72f, 0.26f), hem = 0.92f, build = 0.94f, headScale = 1.14f } },
+            { "belu", new Folk { skin = Deep, hair = new Color(0.88f, 0.87f, 0.90f), tunic = new Color(0.96f, 0.78f, 0.28f), fold = new Color(0.73f, 0.59f, 0.21f), top = "widehat", hat = new Color(0.80f, 0.66f, 0.34f), beard = true, longBeard = true, beardColour = new Color(0.90f, 0.89f, 0.92f), hem = 0.35f, sash = new Color(0.58f, 0.15f, 0.19f) } },
+            { "poet", new Folk { skin = Warm, hair = new Color(0.16f, 0.12f, 0.14f), tunic = new Color(0.76f, 0.64f, 0.96f), fold = new Color(0.58f, 0.49f, 0.73f), top = "wreath", longHair = true, sash = new Color(0.93f, 0.72f, 0.26f), hem = 0.6f, build = 0.92f, hat = new Color(0.36f, 0.70f, 0.34f) } },
+            { "herald", new Folk { skin = Tan, hair = new Color(0.14f, 0.10f, 0.10f), tunic = new Color(0.24f, 0.40f, 0.82f), fold = new Color(0.18f, 0.30f, 0.62f), top = "cone", hat = new Color(0.24f, 0.40f, 0.82f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.10f), sash = new Color(0.96f, 0.78f, 0.28f), gold = true, hem = 0.95f } },
+            { "servant", new Folk { skin = Tan, hair = new Color(0.14f, 0.10f, 0.10f), tunic = new Color(0.96f, 0.94f, 0.88f), fold = new Color(0.73f, 0.71f, 0.67f), top = "bald", sash = new Color(0.86f, 0.22f, 0.18f), hem = -0.15f, sleeves = false } },
             // ---- the dead at home
-            { "t_sweeper", new Folk { skin = Warm, hair = new Color(0.34f, 0.24f, 0.20f), tunic = new Color(0.62f, 0.72f, 0.80f), fold = new Color(0.48f, 0.58f, 0.68f), top = "scarf", hat = new Color(0.96f, 0.95f, 0.92f), apron = true, longHair = true, hem = 0.8f } },
-            { "t_shepherd", new Folk { skin = Deep, hair = new Color(0.72f, 0.70f, 0.68f), tunic = new Color(0.82f, 0.76f, 0.60f), fold = new Color(0.66f, 0.60f, 0.46f), top = "headband", hat = new Color(0.40f, 0.50f, 0.30f), beard = true, beardColour = new Color(0.76f, 0.74f, 0.72f), hem = 0.1f, sleeves = false } },
-            { "t_proud", new Folk { skin = Tan, hair = new Color(0.12f, 0.09f, 0.10f), tunic = new Color(0.62f, 0.16f, 0.18f), fold = new Color(0.46f, 0.10f, 0.14f), top = "tallcap", hat = new Color(0.80f, 0.59f, 0.20f), beard = true, longBeard = true, beardColour = new Color(0.12f, 0.09f, 0.10f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f, build = 1.05f } },
-            { "t_wife", new Folk { skin = Warm, hair = new Color(0.80f, 0.78f, 0.80f), tunic = new Color(0.78f, 0.44f, 0.52f), fold = new Color(0.62f, 0.32f, 0.40f), top = "veil", hat = new Color(0.90f, 0.66f, 0.70f), longHair = true, sash = new Color(0.93f, 0.72f, 0.26f), hem = 0.92f, build = 0.96f } },
-            { "t_husband", new Folk { skin = Tan, hair = new Color(0.70f, 0.69f, 0.72f), tunic = new Color(0.56f, 0.56f, 0.36f), fold = new Color(0.44f, 0.44f, 0.26f), top = "bald", beard = true, beardColour = new Color(0.74f, 0.73f, 0.76f), hem = 0.5f, build = 1.15f } },
-            { "t_rich", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.12f), tunic = new Color(0.50f, 0.22f, 0.56f), fold = new Color(0.38f, 0.14f, 0.44f), top = "tallcap", hat = new Color(0.80f, 0.59f, 0.20f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.12f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.97f, build = 1.3f } },
-            { "t_knocker", new Folk { skin = Tan, hair = new Color(0.22f, 0.15f, 0.10f), tunic = new Color(0.82f, 0.62f, 0.26f), fold = new Color(0.66f, 0.48f, 0.18f), top = "curls", hem = 0.2f, build = 0.95f } },
-            { "t_scribe", new Folk { skin = Warm, hair = new Color(0.60f, 0.59f, 0.62f), tunic = new Color(0.92f, 0.90f, 0.82f), fold = new Color(0.76f, 0.74f, 0.66f), top = "bald", beard = true, beardColour = new Color(0.64f, 0.63f, 0.66f), sash = new Color(0.22f, 0.30f, 0.66f), hem = 0.9f, build = 0.9f } },
-            { "t_listener", new Folk { skin = Warm, hair = new Color(0.92f, 0.92f, 0.94f), tunic = new Color(0.26f, 0.42f, 0.34f), fold = new Color(0.18f, 0.32f, 0.26f), top = "scarf", hat = new Color(0.80f, 0.84f, 0.78f), longHair = true, hem = 0.92f, build = 0.94f, headScale = 1.14f } },
-            { "t_watchman", new Folk { skin = Deep, hair = new Color(0.74f, 0.73f, 0.74f), tunic = new Color(0.70f, 0.26f, 0.22f), fold = new Color(0.54f, 0.18f, 0.16f), top = "headband", hat = new Color(0.86f, 0.66f, 0.24f), beard = true, beardColour = new Color(0.78f, 0.77f, 0.78f), hem = 0.0f, sleeves = false, build = 1.12f } },
-            { "robber", new Folk { skin = Tan, hair = new Color(0.12f, 0.09f, 0.08f), tunic = new Color(0.30f, 0.27f, 0.30f), fold = new Color(0.21f, 0.19f, 0.22f), top = "scarf", hat = new Color(0.22f, 0.20f, 0.24f), beard = true, beardColour = new Color(0.12f, 0.09f, 0.08f), sash = new Color(0.58f, 0.46f, 0.28f), hem = -0.1f } },
-            { "robber_b", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.36f, 0.30f, 0.22f), fold = new Color(0.26f, 0.21f, 0.15f), top = "headband", hat = new Color(0.60f, 0.16f, 0.14f), sash = new Color(0.58f, 0.46f, 0.28f), hem = -0.25f, sleeves = false, build = 1.2f } },
+            { "t_sweeper", new Folk { skin = Warm, hair = new Color(0.34f, 0.24f, 0.20f), tunic = new Color(0.72f, 0.84f, 0.96f), fold = new Color(0.55f, 0.64f, 0.73f), top = "kerchief", hat = new Color(0.42f, 0.64f, 0.96f), apron = true, longHair = true, hem = 0.8f } },
+            { "t_shepherd", new Folk { skin = Deep, hair = new Color(0.72f, 0.70f, 0.68f), tunic = new Color(0.93f, 0.86f, 0.68f), fold = new Color(0.71f, 0.65f, 0.52f), top = "hood", hat = new Color(0.54f, 0.35f, 0.20f), beard = true, beardColour = new Color(0.76f, 0.74f, 0.72f), hem = 0.1f, sleeves = false } },
+            { "t_proud", new Folk { skin = Tan, hair = new Color(0.12f, 0.09f, 0.10f), tunic = new Color(0.58f, 0.15f, 0.19f), fold = new Color(0.44f, 0.11f, 0.14f), top = "turban", hat = new Color(0.96f, 0.78f, 0.28f), beard = true, longBeard = true, beardColour = new Color(0.12f, 0.09f, 0.10f), sash = new Color(0.86f, 0.22f, 0.18f), gold = true, hem = 0.95f, build = 1.05f, beardStyle = "stepped" } },
+            { "t_wife", new Folk { skin = Warm, hair = new Color(0.80f, 0.78f, 0.80f), tunic = new Color(0.97f, 0.64f, 0.72f), fold = new Color(0.74f, 0.49f, 0.55f), top = "buns", hat = new Color(0.90f, 0.66f, 0.70f), longHair = true, sash = new Color(0.93f, 0.72f, 0.26f), hem = 0.92f, build = 0.96f } },
+            { "t_husband", new Folk { skin = Tan, hair = new Color(0.70f, 0.69f, 0.72f), tunic = new Color(0.68f, 0.82f, 0.38f), fold = new Color(0.52f, 0.62f, 0.29f), top = "bald", beard = true, beardColour = new Color(0.74f, 0.73f, 0.76f), hem = 0.5f, build = 1.15f } },
+            { "t_rich", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.12f), tunic = new Color(0.58f, 0.36f, 0.84f), fold = new Color(0.44f, 0.27f, 0.64f), top = "turban", hat = new Color(0.58f, 0.36f, 0.84f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.12f), sash = new Color(0.96f, 0.78f, 0.28f), gold = true, hem = 0.97f, build = 1.3f } },
+            { "t_knocker", new Folk { skin = Tan, hair = new Color(0.22f, 0.15f, 0.10f), tunic = new Color(0.96f, 0.78f, 0.28f), fold = new Color(0.73f, 0.59f, 0.21f), top = "bighair", hem = 0.2f, build = 0.95f } },
+            { "t_scribe", new Folk { skin = Warm, hair = new Color(0.60f, 0.59f, 0.62f), tunic = new Color(0.93f, 0.86f, 0.68f), fold = new Color(0.71f, 0.65f, 0.52f), top = "topknot", beard = true, beardColour = new Color(0.64f, 0.63f, 0.66f), sash = new Color(0.22f, 0.30f, 0.66f), hem = 0.9f, build = 0.9f, hat = new Color(0.86f, 0.22f, 0.18f) } },
+            { "t_listener", new Folk { skin = Warm, hair = new Color(0.92f, 0.92f, 0.94f), tunic = new Color(0.26f, 0.52f, 0.40f), fold = new Color(0.20f, 0.40f, 0.30f), top = "kerchief", hat = new Color(0.66f, 0.86f, 0.74f), longHair = true, hem = 0.92f, build = 0.94f, headScale = 1.14f } },
+            { "t_watchman", new Folk { skin = Deep, hair = new Color(0.74f, 0.73f, 0.74f), tunic = new Color(0.86f, 0.22f, 0.18f), fold = new Color(0.65f, 0.17f, 0.14f), top = "feather", hat = new Color(0.96f, 0.78f, 0.28f), beard = true, beardColour = new Color(0.78f, 0.77f, 0.78f), hem = 0.0f, sleeves = false, build = 1.12f, sash = new Color(0.86f, 0.22f, 0.18f) } },
+            { "robber", new Folk { skin = Tan, hair = new Color(0.12f, 0.09f, 0.08f), tunic = new Color(0.34f, 0.30f, 0.36f), fold = new Color(0.26f, 0.23f, 0.27f), top = "hood", hat = new Color(0.17f, 0.15f, 0.19f), beard = true, beardColour = new Color(0.12f, 0.09f, 0.08f), sash = new Color(0.58f, 0.46f, 0.28f), hem = -0.1f } },
+            { "robber_b", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.54f, 0.35f, 0.20f), fold = new Color(0.41f, 0.27f, 0.15f), top = "kerchief", hat = new Color(0.86f, 0.22f, 0.18f), sash = new Color(0.58f, 0.46f, 0.28f), hem = -0.25f, sleeves = false, build = 1.2f } },
             { "shade", new Folk { skin = new Color(0.50f, 0.58f, 0.62f), hair = new Color(0.20f, 0.24f, 0.30f), tunic = new Color(0.26f, 0.32f, 0.40f), fold = new Color(0.18f, 0.22f, 0.30f), top = "veil", hat = new Color(0.22f, 0.27f, 0.36f), sash = new Color(0.14f, 0.17f, 0.24f), longHair = true, hem = 1.0f, build = 0.9f } },
             { "king", new Folk { skin = Tan, hair = new Color(0.10f, 0.08f, 0.10f), tunic = new Color(0.50f, 0.12f, 0.20f), fold = new Color(0.86f, 0.66f, 0.24f), top = "bald", beard = true, longBeard = true, beardColour = new Color(0.10f, 0.08f, 0.10f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.97f, longHair = true, build = 1.22f, headScale = 1.06f } },
             { "god", new Folk { skin = new Color(0.86f, 0.72f, 0.44f), hair = new Color(0.93f, 0.92f, 0.98f), tunic = new Color(0.93f, 0.91f, 0.98f), fold = new Color(0.74f, 0.74f, 0.90f), top = "crown", hat = new Color(0.98f, 0.82f, 0.34f), beard = true, longBeard = true, beardColour = new Color(0.95f, 0.94f, 1.0f), sash = new Color(0.98f, 0.82f, 0.34f), gold = true, hem = 0.95f, longHair = true, build = 1.15f } },
             // ---- the harbour
-            { "nabu", new Folk { skin = Warm, hair = new Color(0.62f, 0.60f, 0.62f), tunic = new Color(0.16f, 0.26f, 0.52f), fold = new Color(0.11f, 0.19f, 0.40f), top = "tallcap", hat = new Color(0.90f, 0.86f, 0.74f), beard = true, longBeard = true, beardColour = new Color(0.70f, 0.68f, 0.70f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f, build = 1.24f } },
-            { "ziru", new Folk { skin = Deep, hair = new Color(0.90f, 0.89f, 0.90f), tunic = new Color(0.40f, 0.50f, 0.46f), fold = new Color(0.29f, 0.38f, 0.35f), top = "headband", hat = new Color(0.70f, 0.20f, 0.16f), beard = true, beardColour = new Color(0.92f, 0.91f, 0.92f), hem = 0.05f, sleeves = false, build = 0.92f } },
-            { "dudu", new Folk { skin = Tan, hair = new Color(0.10f, 0.08f, 0.08f), tunic = new Color(0.52f, 0.20f, 0.16f), fold = new Color(0.38f, 0.13f, 0.11f), top = "bald", beard = true, beardColour = new Color(0.10f, 0.08f, 0.08f), sash = new Color(0.80f, 0.54f, 0.20f), hem = -0.2f, sleeves = false, build = 1.3f } },
-            { "urkesh", new Folk { skin = Tan, hair = new Color(0.66f, 0.64f, 0.62f), tunic = new Color(0.72f, 0.56f, 0.26f), fold = new Color(0.56f, 0.42f, 0.18f), top = "curls", beard = true, beardColour = new Color(0.70f, 0.68f, 0.66f), apron = true, hem = 0.3f, build = 1.1f } },
-            { "docker_a", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.30f, 0.42f, 0.56f), fold = new Color(0.21f, 0.31f, 0.44f), top = "headband", hat = new Color(0.88f, 0.84f, 0.70f), hem = -0.3f, sleeves = false, build = 1.22f } },
-            { "docker_b", new Folk { skin = Warm, hair = new Color(0.30f, 0.20f, 0.12f), tunic = new Color(0.58f, 0.52f, 0.30f), fold = new Color(0.44f, 0.39f, 0.21f), top = "bald", beard = true, beardColour = new Color(0.30f, 0.20f, 0.12f), hem = -0.3f, sleeves = false, build = 1.2f } },
-            { "customs", new Folk { skin = Warm, hair = new Color(0.16f, 0.12f, 0.10f), tunic = new Color(0.86f, 0.83f, 0.72f), fold = new Color(0.70f, 0.67f, 0.56f), top = "tallcap", hat = new Color(0.20f, 0.42f, 0.34f), beard = true, beardColour = new Color(0.16f, 0.12f, 0.10f), sash = new Color(0.20f, 0.42f, 0.34f), hem = 0.8f, build = 0.9f } },
-            { "ropewalker", new Folk { skin = Tan, hair = new Color(0.50f, 0.46f, 0.42f), tunic = new Color(0.62f, 0.58f, 0.50f), fold = new Color(0.48f, 0.44f, 0.37f), top = "strawhat", hat = new Color(0.74f, 0.60f, 0.32f), beard = true, beardColour = new Color(0.56f, 0.52f, 0.48f), hem = 0.2f, build = 0.96f } },
-            { "sailor", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.86f, 0.84f, 0.78f), fold = new Color(0.24f, 0.34f, 0.60f), top = "headband", hat = new Color(0.74f, 0.18f, 0.14f), hem = -0.35f, sleeves = false, build = 1.0f } },
-            { "keeper", new Folk { skin = Warm, hair = new Color(0.92f, 0.91f, 0.93f), tunic = new Color(0.34f, 0.24f, 0.20f), fold = new Color(0.24f, 0.16f, 0.14f), top = "scarf", hat = new Color(0.40f, 0.30f, 0.26f), beard = true, longBeard = true, beardColour = new Color(0.94f, 0.93f, 0.95f), hem = 0.85f, build = 0.92f } },
-            { "fishwife", new Folk { skin = Warm, hair = new Color(0.26f, 0.17f, 0.12f), tunic = new Color(0.30f, 0.52f, 0.54f), fold = new Color(0.21f, 0.40f, 0.42f), top = "scarf", hat = new Color(0.90f, 0.62f, 0.26f), apron = true, longHair = true, hem = 0.75f, build = 1.16f } },
+            { "nabu", new Folk { skin = Warm, hair = new Color(0.62f, 0.60f, 0.62f), tunic = new Color(0.17f, 0.23f, 0.52f), fold = new Color(0.13f, 0.17f, 0.40f), top = "tallcap", hat = new Color(0.17f, 0.23f, 0.52f), beard = true, longBeard = true, beardColour = new Color(0.70f, 0.68f, 0.70f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.95f, build = 1.24f, beardStyle = "stepped" } },
+            { "ziru", new Folk { skin = Deep, hair = new Color(0.90f, 0.89f, 0.90f), tunic = new Color(0.50f, 0.66f, 0.60f), fold = new Color(0.38f, 0.50f, 0.46f), top = "kerchief", hat = new Color(0.18f, 0.62f, 0.62f), beard = true, beardColour = new Color(0.92f, 0.91f, 0.92f), hem = 0.05f, sleeves = false, build = 0.92f } },
+            { "dudu", new Folk { skin = Tan, hair = new Color(0.10f, 0.08f, 0.08f), tunic = new Color(0.58f, 0.15f, 0.19f), fold = new Color(0.44f, 0.11f, 0.14f), top = "topknot", beard = true, beardColour = new Color(0.10f, 0.08f, 0.08f), sash = new Color(0.80f, 0.54f, 0.20f), hem = -0.2f, sleeves = false, build = 1.3f, hat = new Color(0.86f, 0.22f, 0.18f) } },
+            { "urkesh", new Folk { skin = Tan, hair = new Color(0.66f, 0.64f, 0.62f), tunic = new Color(0.96f, 0.78f, 0.28f), fold = new Color(0.73f, 0.59f, 0.21f), top = "bighair", beard = true, beardColour = new Color(0.70f, 0.68f, 0.66f), apron = true, hem = 0.3f, build = 1.1f } },
+            { "docker_a", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.42f, 0.64f, 0.96f), fold = new Color(0.32f, 0.49f, 0.73f), top = "kerchief", hat = new Color(0.93f, 0.86f, 0.68f), hem = -0.3f, sleeves = false, build = 1.22f } },
+            { "docker_b", new Folk { skin = Warm, hair = new Color(0.30f, 0.20f, 0.12f), tunic = new Color(0.44f, 0.54f, 0.26f), fold = new Color(0.33f, 0.41f, 0.20f), top = "bald", beard = true, beardColour = new Color(0.30f, 0.20f, 0.12f), hem = -0.3f, sleeves = false, build = 1.2f } },
+            { "customs", new Folk { skin = Warm, hair = new Color(0.16f, 0.12f, 0.10f), tunic = new Color(0.93f, 0.86f, 0.68f), fold = new Color(0.71f, 0.65f, 0.52f), top = "fez", hat = new Color(0.18f, 0.62f, 0.62f), beard = true, beardColour = new Color(0.16f, 0.12f, 0.10f), sash = new Color(0.96f, 0.78f, 0.28f), hem = 0.8f, build = 0.9f } },
+            { "ropewalker", new Folk { skin = Tan, hair = new Color(0.50f, 0.46f, 0.42f), tunic = new Color(0.70f, 0.64f, 0.52f), fold = new Color(0.53f, 0.49f, 0.40f), top = "ponytail", hat = new Color(0.86f, 0.22f, 0.18f), beard = true, beardColour = new Color(0.56f, 0.52f, 0.48f), hem = 0.2f, build = 0.96f } },
+            { "sailor", new Folk { skin = Deep, hair = new Color(0.10f, 0.07f, 0.06f), tunic = new Color(0.96f, 0.94f, 0.88f), fold = new Color(0.73f, 0.71f, 0.67f), top = "feather", hat = new Color(0.86f, 0.22f, 0.18f), hem = -0.35f, sleeves = false, build = 1.0f, sash = new Color(0.96f, 0.94f, 0.88f) } },
+            { "keeper", new Folk { skin = Warm, hair = new Color(0.92f, 0.91f, 0.93f), tunic = new Color(0.54f, 0.35f, 0.20f), fold = new Color(0.41f, 0.27f, 0.15f), top = "headband", hat = new Color(0.96f, 0.58f, 0.22f), beard = true, longBeard = true, beardColour = new Color(0.94f, 0.93f, 0.95f), hem = 0.85f, build = 0.92f, beardStyle = "stepped" } },
+            { "fishwife", new Folk { skin = Warm, hair = new Color(0.26f, 0.17f, 0.12f), tunic = new Color(0.18f, 0.62f, 0.62f), fold = new Color(0.14f, 0.47f, 0.47f), top = "kerchief", hat = new Color(0.96f, 0.58f, 0.22f), apron = true, longHair = true, hem = 0.75f, build = 1.16f } },
             // ---- the Prompt of Dilmun
-            { "pr_master", new Folk { skin = Tan, hair = new Color(0.88f, 0.87f, 0.88f), tunic = new Color(0.90f, 0.87f, 0.76f), fold = new Color(0.20f, 0.30f, 0.56f), top = "tallcap", hat = new Color(0.20f, 0.30f, 0.56f), beard = true, longBeard = true, beardColour = new Color(0.90f, 0.89f, 0.90f), sash = new Color(0.72f, 0.20f, 0.16f), hem = 0.9f, build = 1.0f } },
-            { "pr_mate", new Folk { skin = Deep, hair = new Color(0.12f, 0.09f, 0.08f), tunic = new Color(0.72f, 0.20f, 0.16f), fold = new Color(0.54f, 0.13f, 0.11f), top = "headband", hat = new Color(0.90f, 0.87f, 0.76f), beard = true, beardColour = new Color(0.12f, 0.09f, 0.08f), sash = new Color(0.90f, 0.87f, 0.76f), hem = -0.2f, sleeves = false, build = 1.28f } },
-            { "pr_cook", new Folk { skin = Warm, hair = new Color(0.20f, 0.14f, 0.10f), tunic = new Color(0.62f, 0.56f, 0.40f), fold = new Color(0.48f, 0.42f, 0.29f), top = "bald", apron = true, hem = 0.2f, build = 1.42f } },
+            { "pr_master", new Folk { skin = Tan, hair = new Color(0.88f, 0.87f, 0.88f), tunic = new Color(0.93f, 0.86f, 0.68f), fold = new Color(0.71f, 0.65f, 0.52f), top = "turban", hat = new Color(0.17f, 0.23f, 0.52f), beard = true, longBeard = true, beardColour = new Color(0.90f, 0.89f, 0.90f), sash = new Color(0.96f, 0.94f, 0.88f), hem = 0.9f, build = 1.0f, beardStyle = "stepped" } },
+            { "pr_mate", new Folk { skin = Deep, hair = new Color(0.12f, 0.09f, 0.08f), tunic = new Color(0.86f, 0.22f, 0.18f), fold = new Color(0.65f, 0.17f, 0.14f), top = "headband", hat = new Color(0.93f, 0.86f, 0.68f), beard = true, beardColour = new Color(0.12f, 0.09f, 0.08f), sash = new Color(0.90f, 0.87f, 0.76f), hem = -0.2f, sleeves = false, build = 1.28f } },
+            { "pr_cook", new Folk { skin = Warm, hair = new Color(0.20f, 0.14f, 0.10f), tunic = new Color(0.74f, 0.66f, 0.44f), fold = new Color(0.56f, 0.50f, 0.33f), top = "kerchief", apron = true, hem = 0.2f, build = 1.42f, hat = new Color(0.96f, 0.94f, 0.88f) } },
             // ---- indoors at the harbour
-            { "master", new Folk { skin = Tan, hair = new Color(0.24f, 0.22f, 0.22f), tunic = new Color(0.50f, 0.22f, 0.30f), fold = new Color(0.38f, 0.15f, 0.22f), top = "curls", beard = true, beardColour = new Color(0.24f, 0.22f, 0.22f), sash = new Color(0.86f, 0.66f, 0.24f), hem = 0.3f, build = 1.12f } },
-            { "weigher", new Folk { skin = Warm, hair = new Color(0.52f, 0.50f, 0.50f), tunic = new Color(0.86f, 0.83f, 0.72f), fold = new Color(0.70f, 0.67f, 0.56f), top = "bald", sash = new Color(0.20f, 0.42f, 0.34f), hem = 0.5f, build = 0.95f } },
-            { "merchant", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.62f, 0.34f, 0.56f), fold = new Color(0.48f, 0.24f, 0.44f), top = "tallcap", hat = new Color(0.80f, 0.59f, 0.20f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.08f), sash = new Color(0.93f, 0.72f, 0.26f), gold = true, hem = 0.9f, build = 1.3f } },
-            { "landlady", new Folk { skin = Tan, hair = new Color(0.58f, 0.22f, 0.14f), tunic = new Color(0.24f, 0.38f, 0.60f), fold = new Color(0.17f, 0.28f, 0.48f), top = "scarf", hat = new Color(0.86f, 0.30f, 0.22f), apron = true, longHair = true, hem = 0.75f, build = 1.24f } },
-            { "wrestler_a", new Folk { skin = Deep, hair = new Color(0.08f, 0.06f, 0.06f), tunic = new Color(0.52f, 0.20f, 0.16f), fold = new Color(0.38f, 0.13f, 0.11f), top = "bald", beard = true, beardColour = new Color(0.08f, 0.06f, 0.06f), hem = -0.3f, sleeves = false, build = 1.4f } },
-            { "wrestler_b", new Folk { skin = Warm, hair = new Color(0.70f, 0.50f, 0.22f), tunic = new Color(0.36f, 0.50f, 0.34f), fold = new Color(0.26f, 0.39f, 0.25f), top = "headband", hat = new Color(0.20f, 0.20f, 0.24f), hem = -0.3f, sleeves = false, build = 1.38f } },
-            { "teller", new Folk { skin = Tan, hair = new Color(0.92f, 0.91f, 0.92f), tunic = new Color(0.44f, 0.34f, 0.52f), fold = new Color(0.33f, 0.25f, 0.41f), top = "bald", beard = true, longBeard = true, beardColour = new Color(0.93f, 0.92f, 0.93f), hem = 0.9f, build = 0.9f } },
-            { "shipboy", new Folk { skin = Tan, hair = new Color(0.16f, 0.11f, 0.08f), tunic = new Color(0.72f, 0.56f, 0.26f), fold = new Color(0.56f, 0.42f, 0.18f), top = "curls", apron = true, hem = -0.4f, sleeves = false, headScale = 1.3f } },
-            { "sailmaker", new Folk { skin = Tan, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.72f, 0.56f, 0.26f), fold = new Color(0.56f, 0.42f, 0.18f), top = "scarf", hat = new Color(0.88f, 0.86f, 0.80f), apron = true, longHair = true, hem = 0.6f } },
+            { "master", new Folk { skin = Tan, hair = new Color(0.24f, 0.22f, 0.22f), tunic = new Color(0.58f, 0.15f, 0.19f), fold = new Color(0.44f, 0.11f, 0.14f), top = "fez", beard = true, beardColour = new Color(0.24f, 0.22f, 0.22f), sash = new Color(0.96f, 0.78f, 0.28f), hem = 0.3f, build = 1.12f, hat = new Color(0.93f, 0.46f, 0.52f) } },
+            { "weigher", new Folk { skin = Warm, hair = new Color(0.52f, 0.50f, 0.50f), tunic = new Color(0.93f, 0.86f, 0.68f), fold = new Color(0.71f, 0.65f, 0.52f), top = "headband", sash = new Color(0.20f, 0.42f, 0.34f), hem = 0.5f, build = 0.95f, hat = new Color(0.18f, 0.62f, 0.62f) } },
+            { "merchant", new Folk { skin = Warm, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.68f, 0.38f, 0.64f), fold = new Color(0.52f, 0.29f, 0.49f), top = "turban", hat = new Color(0.93f, 0.46f, 0.52f), beard = true, longBeard = true, beardColour = new Color(0.14f, 0.10f, 0.08f), sash = new Color(0.96f, 0.78f, 0.28f), gold = true, hem = 0.9f, build = 1.3f, beardStyle = "stepped" } },
+            { "landlady", new Folk { skin = Tan, hair = new Color(0.58f, 0.22f, 0.14f), tunic = new Color(0.24f, 0.40f, 0.82f), fold = new Color(0.18f, 0.30f, 0.62f), top = "buns", hat = new Color(0.86f, 0.30f, 0.22f), apron = true, longHair = true, hem = 0.75f, build = 1.24f } },
+            { "wrestler_a", new Folk { skin = Deep, hair = new Color(0.08f, 0.06f, 0.06f), tunic = new Color(0.58f, 0.15f, 0.19f), fold = new Color(0.44f, 0.11f, 0.14f), top = "bald", beard = true, beardColour = new Color(0.08f, 0.06f, 0.06f), hem = -0.3f, sleeves = false, build = 1.4f } },
+            { "wrestler_b", new Folk { skin = Warm, hair = new Color(0.70f, 0.50f, 0.22f), tunic = new Color(0.36f, 0.70f, 0.34f), fold = new Color(0.27f, 0.53f, 0.26f), top = "ponytail", hat = new Color(0.17f, 0.15f, 0.19f), hem = -0.3f, sleeves = false, build = 1.38f } },
+            { "teller", new Folk { skin = Tan, hair = new Color(0.92f, 0.91f, 0.92f), tunic = new Color(0.58f, 0.36f, 0.84f), fold = new Color(0.44f, 0.27f, 0.64f), top = "cone", beard = true, longBeard = true, beardColour = new Color(0.93f, 0.92f, 0.93f), hem = 0.9f, build = 0.9f, hat = new Color(0.58f, 0.36f, 0.84f), sash = new Color(0.96f, 0.78f, 0.28f) } },
+            { "shipboy", new Folk { skin = Tan, hair = new Color(0.16f, 0.11f, 0.08f), tunic = new Color(0.96f, 0.78f, 0.28f), fold = new Color(0.73f, 0.59f, 0.21f), top = "bighair", apron = true, hem = -0.4f, sleeves = false, headScale = 1.3f } },
+            { "sailmaker", new Folk { skin = Tan, hair = new Color(0.14f, 0.10f, 0.08f), tunic = new Color(0.96f, 0.78f, 0.28f), fold = new Color(0.73f, 0.59f, 0.21f), top = "braids", hat = new Color(0.88f, 0.86f, 0.80f), apron = true, longHair = true, hem = 0.6f } },
         };
 
         public static Action<ModelActor> Person(string who) => m => Citizen(m, People[who]);
+
+        /// <summary>Two slits that burn, where his eyes are (a Stay-Up's: they are all of him that is seen in his shadow).</summary>
+        public static void Slits(ModelActor m)
+        {
+            var t = new Tailor(m); var f = new Fit(t);
+            var kit = new Kit(t);
+            kit.On("Head").Paint(new Color(1f, 0.97f, 0.78f), 0, 1f);
+            // (a shadow has no back and no front: so they are on every side of his head, and whichever way he stands two of them are seen)
+            foreach (int face in new[] { -1, 1 })
+                foreach (int s in new[] { -1, 1 })
+                {
+                    var c = f.hc + new Vector3(s * f.hr.x * 0.50f, f.hr.y * 0.06f, face * f.hr.z * 0.98f);
+                    // (slanted, the inner end lower: it is not pleased)
+                    kit.Tube(new[] { c + new Vector3(s * 0.036f, 0.020f, 0), c + new Vector3(-s * 0.034f, -0.014f, face * 0.004f) }, new[] { 0.022f, 0.022f }, 4);
+                    // (and from the side: one on the cheek nearer the front, one nearer the back)
+                    var q = f.hc + new Vector3(s * f.hr.x * 0.98f, f.hr.y * 0.06f, face * f.hr.z * 0.45f);
+                    kit.Tube(new[] { q + new Vector3(0, 0.020f, face * 0.034f), q + new Vector3(s * 0.004f, -0.014f, -face * 0.032f) }, new[] { 0.022f, 0.022f }, 4);
+                }
+            kit.Wear("Slits");
+        }
 
         /// <summary>One of the people of Ashkel: a robe or tunic to the knee or the ankle, a sash, and a head
         /// you can tell from across the square (hat, hair, beard).</summary>
@@ -506,9 +606,10 @@ namespace Wakefire
             var f = new Fit(t);
             var kit = new Kit(t);
             var way = WayOf(look.who);
-            float b = way != null ? way.wide : look.build;
+            float b = (way != null ? way.wide : look.build) * (1f + (m.def.stout - 1f) * 0.75f);      // (and the robe as much broader as the body under it is sturdier)
             if (way != null) f.hr.x *= HeadWidth;
             float hemY = look.hem >= 0 ? Mathf.Lerp(f.kneeY, f.ankleY + 0.06f, look.hem) : Mathf.Lerp(f.kneeY, f.pelvis.y, -look.hem * 0.6f);
+            m.def.robed = look.hem >= 0;                   // (Sturdy() leaves the thighs alone under a robe: scaled, each about its own axis, they pull its skirt to teeth)
 
             t.Paint((p, bone) =>
             {
@@ -535,11 +636,19 @@ namespace Wakefire
             float r0 = (f.wx + 0.03f) * b, r1 = (Mathf.Max(f.hipX, f.wx) + 0.05f) * b;
             float flare = hemY < f.kneeY ? 1.16f : 1.30f, rHem = r1 * flare + 0.03f;
             if (!look.apron) kit.Stain(p => Mathf.FloorToInt((Mathf.Atan2(p.x, p.z - waist.z) + Mathf.PI) / (Mathf.PI * 2f) * 12f + 0.5f) % 3 == 0 ? look.fold : (Color?)null);
-            else kit.Stain(p => p.z > waist.z + 0.03f && Mathf.Abs(p.x) < 0.15f * b && p.y > hemY + 0.08f ? new Color(0.94f, 0.92f, 0.84f) : (Color?)null);
-            kit.Paint(look.tunic).Turned(waist, new[]
+            else kit.Stain(p => p.z > waist.z + 0.03f && Mathf.Abs(p.x) < 0.15f * b && p.y > hemY + 0.088f ? new Color(0.94f, 0.92f, 0.84f) : (Color?)null);
+            var skirt = new System.Collections.Generic.List<(float r, float y)>
             {
                 (r0, f.waistY + 0.03f), (r1, Mathf.Lerp(f.waistY, hemY, 0.25f)), (Mathf.Lerp(r1, rHem, 0.5f), Mathf.Lerp(f.waistY, hemY, 0.6f)), (rHem, hemY + 0.03f), (rHem + 0.006f, hemY),
-            }, 16, f.deep);
+            };
+            if (look.apron && skirt[2].y > hemY + 0.11f)
+            {
+                // (an apron ends in a hem: two rings close together there. Without them its white ran out into the skirt over a third of its length, in teeth)
+                float At(float y) => Mathf.Lerp(rHem, skirt[2].r, Mathf.InverseLerp(hemY + 0.03f, skirt[2].y, y));
+                skirt.Insert(3, (At(hemY + 0.096f), hemY + 0.096f));
+                skirt.Insert(4, (At(hemY + 0.080f), hemY + 0.080f));
+            }
+            kit.Paint(look.tunic).Turned(waist, skirt.ToArray(), 16, f.deep);
             kit.Stain(null);
             if (look.gold) kit.Paint(new Color(0.93f, 0.72f, 0.26f)).Turned(waist, new[] { (rHem + 0.006f, hemY + 0.05f), (rHem + 0.016f, hemY) }, 16, f.deep);
 
@@ -567,7 +676,7 @@ namespace Wakefire
             if (look.headScale != 1f || way != null)
             {
                 var headBone = m.Bone("Head");
-                float k = way != null ? way.head * HeadSize / m.def.scale : look.headScale;
+                float k = way != null ? way.head * HeadK(m) : look.headScale;
                 m.faceHalf = f.hr.x * k * m.def.scale;
                 // (with the pose, and not here: whatever is put on his head after this, a crown or a fish, is measured on the head as it was made and grows with it)
                 m.Posed += (a, dt) => headBone.localScale = Vector3.one * k;
@@ -598,17 +707,20 @@ namespace Wakefire
             float brow = way != null ? 0.66f : 0.52f;
             bool Face(Vector3 d) => d.z > 0.30f && d.y < brow;
             string top = look.top ?? "hair";
-            if (top != "bald" && top != "veil" && top != "scarf")
+            if (top != "bald" && top != "veil" && top != "scarf" && top != "hood" && top != "turban" && top != "kerchief")
             {
-                float puff = top == "curls" ? 0.05f : 0.016f;
-                kit.Paint(look.hair).Egg(hc + new Vector3(0, 0.008f, -0.01f), hr + Vector3.one * puff, 14, 8, top == "curls" ? -20 : -8, 90, d => !Face(d));
+                float puff = top == "bighair" ? 0.105f : top == "curls" ? 0.05f : 0.016f;
+                kit.Paint(look.hair).Egg(hc + new Vector3(0, top == "bighair" ? 0.03f : 0.008f, -0.01f), hr + Vector3.one * puff, 14, 8, top == "bighair" ? -30 : top == "curls" ? -20 : -8, 90, d => !Face(d));
             }
             if (look.longHair) kit.Paint(look.hair).On("Head", "spine_03", 0.5f).Egg(new Vector3(0, f.neck.y + 0.0f, f.head.z - f.hb * 0.75f), new Vector3(hr.x * 0.95f, 0.17f, 0.075f), 10, 6);
             kit.On("Head");
             if (look.beard)
             {
                 float len = look.longBeard ? 0.17f : 0.075f;
-                kit.Paint(look.beardColour).Egg(new Vector3(0, f.head.y + f.hh * 0.42f - len * 0.5f, f.head.z + f.hf * 0.72f), new Vector3(hr.x * 0.74f, 0.05f + len * 0.5f, 0.055f), 10, 6);
+                // (a square beard in bands, the way the kings wear it cut in stone: "stepped")
+                if (look.beardStyle == "stepped") { len = 0.21f; kit.Stain(p => Mathf.FloorToInt((p.y + 4f) / 0.034f) % 2 == 0 ? Color.Lerp(look.beardColour, Color.white, 0.22f) : (Color?)null); }
+                kit.Paint(look.beardColour).Egg(new Vector3(0, f.head.y + f.hh * 0.42f - len * 0.5f, f.head.z + f.hf * 0.72f), new Vector3(hr.x * (look.beardStyle == "stepped" ? 0.80f : 0.74f), 0.05f + len * 0.5f, look.beardStyle == "stepped" ? 0.062f : 0.055f), 10, 6);
+                kit.Stain(null);
             }
             float crown = f.crown;
             switch (top)
@@ -648,6 +760,66 @@ namespace Wakefire
                     }
                     kit.Paint(new Color(0.86f, 0.13f, 0.12f)).Fin(foot, tip, 0.045f);
                     break;
+                case "hood":
+                    // a hood with room in it: round over the whole head, its peak fallen over behind, paler round the face where it is turned back
+                    kit.Paint(look.hat).Stain(p => (p - hc).normalized.z > 0.26f ? Color.Lerp(look.hat, Color.white, 0.34f) : (Color?)null);
+                    kit.Egg(hc + new Vector3(0, 0.018f, -0.022f), hr + new Vector3(0.060f, 0.064f, 0.070f), 16, 10, -34, 90, d => !Face(d));
+                    kit.Stain(null);
+                    kit.Egg(new Vector3(0, crown + 0.030f, hc.z - hr.z - 0.040f), new Vector3(0.062f, 0.056f, 0.070f), 8, 5);
+                    break;
+                case "cone":
+                    // a hat like a roof: a brim as wide as his shoulders and a point as tall as his head again
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z - 0.030f), new[] { (hr.x + 0.120f, hc.y + 0.058f + up), (hr.x + 0.110f, hc.y + 0.080f + up), (hr.x + 0.012f, hc.y + 0.100f + up), (hr.x * 0.62f, crown + 0.10f), (hr.x * 0.30f, crown + 0.21f), (0.012f, crown + 0.30f), (0f, crown + 0.305f) }, 14, hr.z / hr.x);
+                    kit.Paint(look.sash).Turned(new Vector3(0, 0, hc.z - 0.030f), new[] { (hr.x + 0.020f, hc.y + 0.098f + up), (hr.x * 0.88f + 0.016f, hc.y + 0.136f + up) }, 12, hr.z / hr.x);
+                    break;
+                case "turban":
+                    // wound round and round: wider than his head, and a stone where the end of it is tucked in
+                    kit.Paint(look.hat).Stain(p => Mathf.FloorToInt((p.y + p.x * 0.45f + 2f) / 0.034f) % 2 == 0 ? Color.Lerp(look.hat, Color.black, 0.17f) : (Color?)null);
+                    kit.Egg(new Vector3(0, crown + 0.034f, hc.z - 0.014f), new Vector3(hr.x + 0.082f, 0.108f, hr.z + 0.086f), 16, 9);
+                    kit.Stain(null);
+                    kit.Paint(look.sash, 1).Egg(new Vector3(0, crown + 0.030f, hc.z + hr.z + 0.074f), new Vector3(0.028f, 0.032f, 0.018f), 6, 4);
+                    break;
+                case "buns":
+                    foreach (int s in new[] { -1, 1 }) kit.Paint(look.hair).Egg(hc + new Vector3(s * (hr.x + 0.042f), 0.072f, -0.015f), new Vector3(0.068f, 0.072f, 0.068f), 10, 6);
+                    break;
+                case "topknot":
+                    kit.Paint(look.hair).Egg(new Vector3(0, crown + 0.058f, hc.z - 0.02f), new Vector3(0.060f, 0.068f, 0.060f), 10, 6);
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z - 0.02f), new[] { (0.042f, crown + 0.002f), (0.048f, crown + 0.024f) }, 10);
+                    break;
+                case "widehat":
+                    // a hat for the road: a brim out past his shoulders, pushed to the back of his head, and not much crown
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z - 0.085f), new[] { (hr.x + 0.200f, crown - 0.045f), (hr.x + 0.194f, crown - 0.026f), (hr.x + 0.018f, crown - 0.008f), (hr.x * 0.84f, crown + 0.050f), (hr.x * 0.45f, crown + 0.070f), (0f, crown + 0.072f) }, 16);
+                    kit.Turned(new Vector3(0, 0, hc.z - 0.085f), new[] { (hr.x + 0.200f, crown - 0.045f), (0f, crown - 0.030f) }, 16);
+                    kit.Paint(look.sash).Turned(new Vector3(0, 0, hc.z - 0.085f), new[] { (hr.x + 0.026f, crown - 0.010f), (hr.x * 0.90f + 0.012f, crown + 0.026f) }, 12);
+                    break;
+                case "fez":
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z - 0.01f), new[] { (hr.x + 0.014f, hc.y + 0.056f + up), (hr.x * 0.82f, crown + 0.105f), (0f, crown + 0.108f) }, 12, hr.z / hr.x);
+                    kit.Paint(look.sash).Tube(new[] { new Vector3(0, crown + 0.108f, hc.z - 0.01f), new Vector3(0.065f, crown + 0.100f, hc.z - 0.02f), new Vector3(0.105f, crown + 0.020f, hc.z - 0.03f) }, new[] { 0.011f, 0.011f, 0.024f }, 5);
+                    break;
+                case "wreath":
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.018f, hc.y + 0.048f + up), (hr.x + 0.054f, hc.y + 0.076f + up), (hr.x + 0.018f, hc.y + 0.104f + up) }, 12, hr.z / hr.x);
+                    break;
+                case "feather":
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.022f, hc.y + 0.048f + up), (hr.x + 0.026f, hc.y + 0.086f + up) }, 12, hr.z / hr.x);
+                    kit.Paint(look.sash).Fin(new[] { new Vector3(hr.x * 0.86f, hc.y + 0.07f, hc.z + 0.01f), new Vector3(hr.x * 0.90f, hc.y + 0.07f, hc.z - 0.03f), new Vector3(hr.x * 0.86f, hc.y + 0.07f, hc.z - 0.07f) },
+                                            new[] { new Vector3(hr.x * 1.00f, crown + 0.12f, hc.z - 0.01f), new Vector3(hr.x * 1.12f, crown + 0.24f, hc.z - 0.05f), new Vector3(hr.x * 1.06f, crown + 0.13f, hc.z - 0.10f) }, 0.022f);
+                    break;
+                case "kerchief":
+                    // tied at the back, with the two ends of it standing out: a sailor's, or a woman's at the wash
+                    kit.Paint(look.hat).Egg(hc + new Vector3(0, 0.014f, -0.012f), hr + Vector3.one * 0.024f, 14, 8, 6, 90, d => !Face(d));
+                    foreach (int s in new[] { -1, 1 })
+                        kit.Tube(new[] { new Vector3(0, hc.y + 0.01f, hc.z - hr.z - 0.02f), new Vector3(s * 0.07f, hc.y + 0.03f, hc.z - hr.z - 0.07f), new Vector3(s * 0.13f, hc.y - 0.03f, hc.z - hr.z - 0.09f) }, new[] { 0.030f, 0.026f, 0.010f }, 5);
+                    break;
+                case "braids":
+                    foreach (int s in new[] { -1, 1 })
+                        kit.Paint(look.hair).Tube(new[] { new Vector3(s * hr.x * 0.96f, hc.y - 0.01f, hc.z + 0.01f), new Vector3(s * (hr.x + 0.022f), f.neck.y + 0.03f, hc.z + 0.05f), new Vector3(s * (hr.x + 0.010f), f.neck.y - 0.09f, hc.z + 0.07f), new Vector3(s * hr.x, f.neck.y - 0.17f, hc.z + 0.07f) },
+                                                  new[] { 0.034f, 0.036f, 0.032f, 0.020f }, 6);
+                    break;
+                case "ponytail":
+                    kit.Paint(look.hair).Tube(new[] { new Vector3(0, crown - 0.01f, hc.z - hr.z * 0.8f), new Vector3(0, crown + 0.05f, hc.z - hr.z - 0.07f), new Vector3(0, hc.y, hc.z - hr.z - 0.13f), new Vector3(0, f.neck.y - 0.06f, hc.z - hr.z - 0.10f) },
+                                              new[] { 0.040f, 0.050f, 0.044f, 0.016f }, 6);
+                    kit.Paint(look.hat).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.022f, hc.y + 0.048f + up), (hr.x + 0.026f, hc.y + 0.080f + up) }, 12, hr.z / hr.x);
+                    break;
                 case "crown":
                     kit.Paint(look.hat, 1).Turned(new Vector3(0, 0, hc.z), new[] { (hr.x + 0.02f, hc.y + 0.05f + up), (hr.x + 0.035f, crown + 0.02f), (hr.x + 0.06f, crown + 0.09f) }, 12, hr.z / hr.x);
                     break;
@@ -663,6 +835,7 @@ namespace Wakefire
             tunic = new Color(0.60f, 0.36f, 0.25f), tunicFold = new Color(0.48f, 0.28f, 0.20f), trim = new Color(0.80f, 0.58f, 0.40f),
             leather = new Color(0.42f, 0.24f, 0.18f), crest = new Color(0.52f, 0.30f, 0.22f), crestHeight = 0.07f, eyes = new Color(0.45f, 1.0f, 0.86f),
             shield = new Color(0.62f, 0.38f, 0.27f), hasCape = false, hasBlade = false, hasLantern = false, hasSpear = true, hasShield = true,
+            cracked = true,
         });
 
         /// <summary>A warden of the king's inner doors: the guard's clay, a gold crest, and a shield the size of

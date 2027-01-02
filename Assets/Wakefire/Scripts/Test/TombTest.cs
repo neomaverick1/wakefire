@@ -675,6 +675,8 @@ namespace Wakefire
             yield return Scene(0.6f);
             var vu = Nearest<Vulture>();
             Check("one of the king's vultures keeps the crossing, up on its perch", vu && vu.Perched && Count<Vulture>() == 1);
+            var bars = Map.Current.props.FindAll(q => q.data != null && q.data.s == "perch" && !string.IsNullOrEmpty(q.data.text));
+            Check($"{bars.Count} perches, and the one in this room is somebody's", bars.Count == 6 && !Story.EmptyPerch(bars.Find(q => Rooms.Of(q.basePos) == Rooms.I.current)));
             yield return t.Shot("t26-a-vulture", 0.1f);
             if (vu)
             {
@@ -750,6 +752,7 @@ namespace Wakefire
             }
             yield return new WaitForSeconds(0.6f);
             Check($"the wheel takes all four off their perches ({tries} throws)", Count<Vulture>() == 0);
+            Check("and the four perches in this room say so", Map.Current.props.FindAll(q => q.data != null && q.data.s == "perch" && Rooms.Of(q.basePos) == Rooms.I.current && Story.EmptyPerch(q)).Count == 4);
             yield return Scene(0.5f);
             yield return new WaitForSeconds(0.6f);
             yield return Scene();

@@ -121,7 +121,7 @@ namespace Wakefire
                 // (only if he is where he can see it: on the quay, or near it)
                 var p = Player.I;
                 if (p && -p.pos.y * 16f > 560f)
-                    RunWhenFree(One(Narrate("The sea is not there.^It never sleeps at the best of times, and this one has had a light on under it since you blew that horn. What does not sleep does not dream.| "
+                    RunWhenFree(One(Narrate("In the dream, the sea is not there.^A sea never sleeps at the best of times, and this one has had a light on under it since you blew that horn. What does not sleep does not dream.| "
                         + "The quay is a wall three times your height. The fishing boats are hanging off it in the air, at the height the water left them.^"
                         + "You could step off the edge, and walk under them.| You could walk a long way.")));
                 else SetCount("saw_no_sea", 0);
@@ -223,8 +223,11 @@ namespace Wakefire
                 // ---- Nabu-Shum, harbour master: at his table with the stamp up; in the dream, aground in his skiff, billing the sea
                 case "nabu":
                     Body("nabu", at, "nabu", "stamp", "priest",
-                        () => One(Narrate("Nabu-Shum, harbour master of Ashkel, asleep on his feet at his table with the stamp up.^Under the stamp is the Prompt's berth tablet. It only wants the one thing doing to it.| "
+                        () => One(Narrate(Has("pr_stamped")
+                            ? "Nabu-Shum, harbour master of Ashkel, asleep on his feet at his table with the stamp up.^The tablet under it says {t}IN.{/} He has brought it down once, in his sleep, and put it up again in case there is another.| His other hand is empty."
+                            : "Nabu-Shum, harbour master of Ashkel, asleep on his feet at his table with the stamp up.^Under the stamp is the Prompt's berth tablet. It only wants the one thing doing to it.| "
                             + "In his other hand is a ship the size of your thumb.")));
+                    if (Has("pr_stamped")) SixthShip();
                     return true;
                 case "nabu_self":
                     if (!Map.SeaAwake) return true;
@@ -235,8 +238,8 @@ namespace Wakefire
                         () => One(Narrate("A ship's master, asleep on his feet across the table from the harbour master, with his purse open.^He came in to pay for one night. It has gone up thirty-nine shekels while he stood there.")),
                         Facing.Up);
                     Self("master", at + new Vector2(1.5f, 0.1f), "master", "man",
-                        () => Twice("master", "Master of the Gull", "man",
-                            "One night, I said. In by dusk, out by dawn, one shekel.| There has not been a dawn. He says that is not the harbour's fault.",
+                        () => Twice("gull_master", "Master of the Gull", "man",
+                            "One night, I said. In by dusk, out by dawn, one shekel.| There HAS been a dawn. It was one breath long. He says that it does not count.",
                             "I am becalmed tied to a wall. Thirty years at sea, and I am becalmed TIED TO A WALL.| I dream about wind. It is all I do in here. I have got it nearly right."), Facing.Left);
                     return true;
                 // ---- the customs hall
@@ -302,7 +305,7 @@ namespace Wakefire
                         () => One(Narrate("Ur-Kesh's daughter, asleep over the temple's new mainsail with the needle through and the thread not pulled.^The sign outside says {t}AND DAUGHTER.{/} It ought to say {t}AND FATHER.{/}")));
                     Self("sailmaker", at + new Vector2(0.2f, 1.6f), "sailmaker", "woman",
                         () => Twice("sailmaker", "Sailmaker", "woman",
-                            "The temple wants the sun on it. Big, in red. I am half way round.| I stopped when the real one did. Going on seemed like tempting something.",
+                            "The temple wants the sun on it. Big, in red. I am halfway round.| I stopped when the real one did. Going on seemed like tempting something.",
                             "My father will tell you the ship is not finished. The ship was finished at the new moon.| He is on his fortieth night of not hammering in one plank. I have known him do sixty."));
                     return true;
                 // ---- the keeper of the Harbour Fire
@@ -375,6 +378,13 @@ namespace Wakefire
 
         IEnumerator NabuDream()
         {
+            if (Has("pr_stamped"))
+            {
+                yield return Say("Nabu-Shum", Bump("nabu_in") % 2 == 0 ? "She is in. She is in, and on the hour, and stamped.| I have written to the sea, and told it to take note."
+                                                                       : "I put her on her peg myself. In my sleep, I am told.| It is the only way that I get anything done.", "priest", true);
+                yield break;
+            }
+            if (PromptKnown) { yield return PromptIsIn(); yield break; }
             switch (Bump("nabu"))
             {
                 case 0:
@@ -415,7 +425,7 @@ namespace Wakefire
         // ------------------------------------------------------------------ the Lead
         public void LeadComing(Lead l) =>
             Once("lead_coming", "A shadow, on the sand at your feet, getting bigger.^Ziru the pilot has sounded this harbour in his sleep for forty nights: {t}'by the mark, two.'{/} In here the lead comes all the way down.| "
-                              + "It comes down wherever he is thinking of. He is thinking about whatever is moving on his bottom.");
+                              + "It comes down wherever he is thinking of. He is thinking about whatever is moving on the bottom of his harbour.");
 
         public void LeadLost(Lead l) =>
             Once("lead_lost", "The line parts, and goes up out of sight like a snake up a tree.^The lead stays where it is: seven pounds of it, with the tallow still in the hollow.| "
@@ -455,7 +465,7 @@ namespace Wakefire
             yield return Wait(0.4f);
             yield return Narrate("The keeper says, in his sleep: {t}'...dusk...'{/}^And smiles, and does not wake.");
             Music.Play(Map.Current.data.music);
-            Save.Write(Game.I.CurrentMap, null);
+            Save.Write(Game.I.CurrentMap, Game.I.CurrentSpawn);          // (up here, where he lit it: not down at the door of the office)
             p.SetState(Player.State.Free, "idle");
         }
 

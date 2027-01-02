@@ -34,7 +34,7 @@ namespace Wakefire
             yield return Narrate("It is very quiet.^Captain Dur is standing by the gate with his mouth open, the way he stands when he is about to shout.| He does not shout.");
             yield return AzarSays("Captain?| ...Captain.");
             yield return Narrate("You shake him. You try the rattle. You try the bucket.^Nothing in Ashkel wakes.");
-            yield return Narrate("There is one rule of the night watch older than all the others, cut over the watch-house door where every watchman reads it and none has ever needed it:^{g}'IF THE CITY WILL NOT WAKE, GO TO THE FIRST WATCH.'{/}");
+            yield return Narrate("There is one rule of the night watch older than all the others, cut over the watch house door where every watchman reads it and none has ever needed it:^{g}'IF THE CITY WILL NOT WAKE, GO TO THE FIRST WATCH.'{/}");
             yield return Narrate("The shrine of the First Watch is on the olive terraces: down through the lower town, and out by its west gate.");
             yield return Narrate(Lesson(TouchControls.Wanted));
         }
@@ -45,7 +45,7 @@ namespace Wakefire
             "You say the name. You say it louder. You say it the way Captain Dur would.^Nothing.",
             "Whatever this is, it took the whole street in the same moment.",
             "Fast asleep, and smiling a little. It is hard not to take that personally.",
-            "Nothing.^The rule over the watch-house door says {g}the First Watch{/}. Their shrine is on the olive terraces: through the lower town, and out by its west gate.",
+            "Nothing.^The rule over the watch house door says {g}the First Watch{/}. Their shrine is on the olive terraces: through the lower town, and out by its west gate.",
         };
 
         /// <summary>What poking a sleeper gets him on the first night, before there is any dream to meet them in.</summary>
@@ -67,8 +67,8 @@ namespace Wakefire
         {
             yield return Narrate("Cut into the stone behind it, in a careful hand:^{g}'WHEN THE GOD SLEEPS, THE CITY SLEEPS WITH HIM. HIS SLEEP TAKES EVERYONE AWAKE TO BREATHE IT, AND IT KEEPS THEM.'{/}^{g}'IT CANNOT KEEP THE ONE WHO CARRIES THE FLAME.'{/}");
             yield return AzarSays("So that's why I'm awake.| ...No.| I'm awake because I was asleep. On watch. When it came.");
-            yield return Narrate("The god's sleep came down over Ashkel like smoke, and everyone awake breathed it in.^It had no use for a man already snoring at his post. By the time he woke, it had settled.");
-            yield return Narrate("It is still there, like water in a cellar. Anyone who lies down in it now stays down.^Which is why he has not dared so much as blink slowly.");
+            yield return Narrate("The god's sleep came down over Ashkel like smoke, and everyone awake breathed it in.^It had no use for a man already snoring at his post. By the time you woke, it had settled.");
+            yield return Narrate("It is still there, like water in a cellar. Anyone who lies down in it now stays down.^Which is why you have not dared so much as blink slowly.");
             yield return Narrate("{g}But the flame burns sleep off like fog.{/}^Whoever carries it wakes, however deep he goes.");
             yield return AzarSays("So the one man in Ashkel who can't be kept asleep...| can go under. And come back.");
             yield return Narrate("Under is where everyone is: the whole city, in one sleep, dreaming the same streets.");
@@ -106,7 +106,7 @@ namespace Wakefire
             Sfx.Play("goat");
             yield return Wait(0.6f);
             yield return AzarSays("...Almost nobody.");
-            yield return Narrate("The god is still asleep on top of his ziggurat, and the city with him.^The temple gate is locked, and Captain Dur has the key.");
+            yield return Narrate("The god is still asleep on top of his ziggurat, and the city with him.^The Temple Gate is locked, and Captain Dur has the key.");
         }
 
         /// <summary>The crypt under the old shrine: what waits in it, and what it says when it is over.</summary>

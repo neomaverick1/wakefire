@@ -1,4 +1,4 @@
-// Solids, for the item maker (turn.c) and the scene maker (Art/scenes/stage.c): a few shapes, each saying how far off it is, and a
+// Solids, for the item maker (turn.c): a few shapes, each saying how far off it is, and a
 // note of the nearest one so far and what it is made of.
 #ifndef SOLIDS_H
 #define SOLIDS_H

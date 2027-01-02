@@ -16,8 +16,8 @@ namespace Wakefire
                 // ------------------------------------------------------------ the watch house
                 case "watch_a":
                     Pair("watch_a", at, "sleeper_b", "lean", "idle", "man",
-                        () => One(Narrate("Watchman Kuri of the day watch, asleep face down on the game of twenty squares.^He was one throw from winning. The knuckle-bones are still in his fist.")),
-                        () => Twice("watch_a", "Kuri", "man",
+                        () => One(Narrate("Watchman Iddin of the day watch, asleep face down on the game of twenty squares.^He was one throw from winning. The knuckle-bones are still in his fist.")),
+                        () => Twice("watch_a", "Iddin", "man",
                             "Don't touch the board!| One throw. I need a four. Forty nights I have needed a four.^In here I throw it every time. In here it doesn't count.",
                             "Azar? You're awake?| ...Of course you are. You sleep on watch, so when the whole city sleeps, you're up. That is you all over."));
                     return true;
@@ -26,7 +26,8 @@ namespace Wakefire
                         () => One(Narrate("Watchman Hadad, asleep at attention beside the spear rack.^The only man in the watch who has ever slept the way the captain says it can't be done.")),
                         () => Twice("watch_b", "Hadad", "man",
                             "Stand easy? I have never stood easy in my life.| I'm on duty in here as well. Somebody has to guard the dream.^Nobody asked me to. That's how you know it's needed.",
-                            "If you see the captain, tell him the day watch held the watch house.| Leave out the part where we were asleep. He'll have enough on his mind."));
+                            Has("watch_told") ? "Captain. After HIM. ME.| ...You may put back the part where we were asleep."
+                                : "If you see the captain, tell him the day watch held the watch house.| Leave out the part where we were asleep. He'll have enough on his mind."));
                     return true;
                 case "watch_c":
                     Abed("watch_c", at, "sleeper_c", "idle", "man",
@@ -47,7 +48,8 @@ namespace Wakefire
                     Pair("ilubani", at, "priest", "sleep", "idle", "merchant",
                         () => One(Narrate("Ilu-Bani, cedar merchant to the Temple, asleep on his feet with one hand flat on his strongbox.^Forty nights, and the hand has not moved. Thieves have retired with worse grips.")),
                         () => Twice("ilubani", "Ilu-Bani", "merchant",
-                            "You came in through my CELLAR?| ...Is the front door still barred? Good.^Then nothing has been stolen, because nothing has left by the door. That is how I do my accounts.",
+                            Has("on_ak_merchant_latch") ? "You came in through my CELLAR?| ...Is the front door still barred?| ...It WAS barred. Who takes a bar OFF?^Then anything may have left by it. I shall have to count it all again. I shall have to count the CEDAR."
+                                : "You came in through my CELLAR?| ...Is the front door still barred? Good.^Then nothing has been stolen, because nothing has left by the door. That is how I do my accounts.",
                             "The box? In here I open it every hour, to look. It is always full.| Out there I have never dared open it once. A man can't be robbed of what he hasn't counted."));
                     return true;
                 case "servant":
@@ -60,7 +62,7 @@ namespace Wakefire
                 case "hound":
                     Pair("hound", at, "dog", "sleep", "idle", "dog",
                         () => One(Narrate("A hound, asleep beside the pool with its feet going.^It was bought to guard the house. It is guarding the pool. Nothing has happened to the pool.")),
-                        () => One(Say("Hound", "I heard you in the cellar. I heard you on the stair. I heard you lift the bar.| I was asleep. It is not my fault. I want that understood.", "dog", true)), Facing.Left);
+                        () => One(Say("Hound", "I heard you in the cellar. I heard you on the stair." + (Has("on_ak_merchant_latch") ? " I heard you lift the bar." : "") + "| I was asleep. It is not my fault. I want that understood.", "dog", true)), Facing.Left);
                     return true;
                 case "wife":
                     Abed("wife", at, "oracle", "idle", "oracle",

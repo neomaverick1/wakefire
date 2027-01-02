@@ -53,6 +53,8 @@ namespace Wakefire
             { "temple_dream", -0.7f },
             { "title", +1.5f },
             { "town", +0.4f },
+            // the three homes, and the three of them at once (Art/audio/homes.py brings each to its own loudness)
+            { "vell", +2.1f }, { "vell_dream", +2.9f }, { "tock", +1.6f }, { "tock_dream", +2.4f }, { "rook", +2.6f }, { "rook_dream", +2.4f }, { "clock", +1.8f },
             { "town_dream", -1.5f },
         };
 
@@ -84,14 +86,15 @@ namespace Wakefire
         public static string AmbienceFor(string music) => music switch
         {
             "town" => "night", "title" => "night", "sea" => "sea", "hills" => "hills", "temple" => "temple",
-            "dungeon" => "dungeon", "summit" => "dungeon", "hill" => "wind", "tomb" => "dungeon", "crypt" => "dungeon", _ => null,
+            "dungeon" => "dungeon", "summit" => "dungeon", "hill" => "wind", "tomb" => "dungeon", "crypt" => "dungeon", "barrow" => "temple", "vell" => "dungeon", "tock" => "dungeon", "rook" => "wind", _ => null,
         };
 
         /// <summary>What is playing (the tests ask).</summary>
         public static string Now => I ? I.current : null;
 
         /// <summary>now: at full strength from its first note, and not brought up out of what was there before.</summary>
-        public static void Play(string name, bool loop = true, bool now = false)
+        /// <summary>then: what comes after a tune that is played once.</summary>
+        public static void Play(string name, bool loop = true, bool now = false, string then = null)
         {
             if (string.IsNullOrEmpty(name)) return;
             Ensure();
@@ -99,7 +102,7 @@ namespace Wakefire
             var w = Resources.Load<AudioClip>("Music/" + name);
             if (!w) return;
             var d = Resources.Load<AudioClip>("Music/" + name + "_dream");
-            I.current = name;
+            I.current = name; I.then = then; I.began = Time.unscaledTime; Heard.Add(name);
             var a = AmbienceFor(name);
             if (a != null || name.StartsWith("boss_") || name.StartsWith("in_") || name == "ending" || name == "dawn") Ambience(a);
             // the old pair fades out while the new one comes in
@@ -112,11 +115,21 @@ namespace Wakefire
             if (d) I.dream.Play(); else I.dream.Stop();
         }
 
-        public static void Stop() { if (I) { I.current = null; (I.oldWake, I.wake) = (I.wake, I.oldWake); (I.oldDream, I.dream) = (I.dream, I.oldDream); I.fadeOut = 1; I.wake.Stop(); I.dream.Stop(); } }
+        public static void Stop() { if (I) { I.current = null; I.then = null; (I.oldWake, I.wake) = (I.wake, I.oldWake); (I.oldDream, I.dream) = (I.dream, I.oldDream); I.fadeOut = 1; I.wake.Stop(); I.dream.Stop(); } }
+
+        string then;
+        float began;
+        /// <summary>Every tune that has been played (for tests).</summary>
+        public static readonly System.Collections.Generic.HashSet<string> Heard = new System.Collections.Generic.HashSet<string>();
+        /// <summary>How far into it, in seconds: what goes in step with a tune asks this.</summary>
+        public static float At => I && I.wake.clip ? I.wake.timeSamples / (float)I.wake.clip.frequency : 0f;
+        /// <summary>Further on by so much (for tests).</summary>
+        public static void Ahead(float s) { if (I && I.wake.clip) { I.wake.time = Mathf.Clamp(I.wake.time + s, 0, I.wake.clip.length - 0.1f); I.began -= s; } }
 
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            if (then != null && wake.clip && Time.unscaledTime - began > wake.clip.length) Play(then);
             fadeIn = Mathf.MoveTowards(fadeIn, 1, dt / 0.9f);
             fadeOut = Mathf.MoveTowards(fadeOut, 0, dt / 0.7f);
             float amt = Dream.I ? Dream.I.Amount : 0;

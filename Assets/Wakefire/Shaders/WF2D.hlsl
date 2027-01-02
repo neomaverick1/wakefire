@@ -32,6 +32,13 @@ float WF_RingAt(float2 world)
 
 float WF_Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 
+// What a pixel of the picture says of itself in its alpha (WFSprite writes it). Below 0.10 it stands up, and says how high over its own foot it is: thirds of
+// a tile, doubled, and one more for a top. Somebody drawn from the model stage says the same thing 26 higher (26 to 45: under the puddle's 0.18, which is
+// 46), so that the air and the glow can tell a man from a wall and leave his colours alone. What burns on him (a lamp, a flame) says it the plain way.
+bool WF_IsFigure(float note) { return note > 0.1005 && note < 0.1785; }
+bool WF_StandsUp(float note) { return note < 0.10 || WF_IsFigure(note); }
+float WF_NoteCode(float note) { float c = floor(note * 255.0 + 0.5); return c >= 26.0 ? c - 26.0 : c; }
+
 // ---- the sky: x = rain, y = snow and the cold, z = day (each 0..1), w = 1 where there is sky over the picture
 float4 _WF_Sky;
 // ---- the storm: x = lightning flash (0..1 this frame), y = wind (−1..1, sideways), z = how long it has rained (0..1, puddles), w = how far the wind has blown so far (pixels)

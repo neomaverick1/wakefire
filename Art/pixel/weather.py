@@ -20,7 +20,8 @@ from ground import RAMPS
 import ground3, coast, sand as _sand            # (their colours are in RAMPS once they are here)
 from mapkit import RES
 
-OPEN = ('ashkel', 'lowtown', 'cliffs', 'terraces', 'temple_yard', 'necro_road', 'necropolis', 'zig_3', 'harbour')
+OPEN = ('ashkel', 'lowtown', 'cliffs', 'terraces', 'temple_yard', 'necro_road', 'necropolis', 'zig_3', 'harbour', 'roofs')
+GAPS = {'roofs': ((248, 368, 272, 400), (528, 368, 552, 400))}          # (a drop that is none while somebody lies across it)
 SNOW = hexes('#2f3c62', '#475a86', '#677ca6', '#8b9ec2', '#b0c0dc', '#d4e0f1', '#f5f9ff')
 ICE = hexes('#0f1f40', '#1b3560', '#2b5080', '#41719f', '#6697bd', '#98c1da', '#d3ebf6')
 SOFT = {'lawn', 'grass', 'dry', 'moss', 'sere', 'ash', 'straw', 'earth', 'dust', 'soil', 'sand', 'flower_w', 'flower_y', 'flower_r', 'basalt', 'mead', 'sern', 'beach'}
@@ -57,6 +58,7 @@ def solids(m, H, W):
     for b in m['boxes']:
         if b.get('kind') == 'pit': fill(pit, b['x0'], b['y0'], b['x1'], b['y1'])
         elif not b.get('kind') and b.get('layer', 0) != 2: fill(wall, b['x0'], b['y0'], b['x1'], b['y1'])
+    for g in GAPS.get(m['name'], ()): fill(pit, *g)
     for o in m['objects']:
         if o['x'] < 0 or not o.get('solid') or o.get('layer', 0) == 2: continue
         big = (o['bx1'] - o['bx0']) > 26

@@ -11,7 +11,9 @@ namespace Wakefire
         public static Sky I;
 
         // ---- what the story says (flags, so a journey remembers its weather)
-        public static bool Raining => Story.Has("sky_rain");
+        public static bool Raining => Story.Has("sky_rain") || StormHour;
+        /// <summary>A storm bell has been struck on the roofs (World/Roofs.cs): a storm of its own, for as long as its hour lasts, whatever the rest of the night is doing.</summary>
+        public static bool StormHour;
         public static bool Cold => Story.Has("sky_cold");
         public static bool Day => Story.Has("sky_day");
         /// <summary>The harbour is simmering over a sun with its light on: sea fog, in every street, until the sun leaves the bottom.</summary>
@@ -28,7 +30,7 @@ namespace Wakefire
         public float ease = 2.5f;
 
         static readonly System.Collections.Generic.HashSet<string> OpenMaps = new System.Collections.Generic.HashSet<string>
-            { "ashkel", "lowtown", "cliffs", "terraces", "temple_yard", "necro_road", "necropolis", "zig_3", "harbour" };
+            { "ashkel", "lowtown", "cliffs", "terraces", "temple_yard", "necro_road", "necropolis", "zig_3", "harbour", "roofs" };
 
         /// <summary>Is there sky over this place? (The streets, the terraces, the cliffs, the hill, the yard, the summit.)</summary>
         public static bool Open(string map) => map != null && OpenMaps.Contains(map);

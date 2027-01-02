@@ -1,5 +1,5 @@
 // The title screen: Ashkel asleep under the moon, the logo, and the three journeys. Pick one that
-// has been begun to carry on with it, or an empty one to begin; "Rub one out" clears a journey for
+// has been begun to carry on with it, or an empty one to begin; "Erase a journey" clears one for
 // good, after asking; "Start at Chapter Three" puts a ready-made journey (the beginning of that
 // chapter, with everything the first two give) into whichever of the three is chosen, after asking
 // if there is one there already. Keyboard, pad or a tap on a line all work.
@@ -14,9 +14,6 @@ namespace Wakefire
         public static Title I;
         RawImage bg, logo, menuImg, hero;
         int heroFrames = 1;
-        SpriteAnim heroAnim;                 // Azar himself on the roof, when he has a model
-        GameObject heroHost;
-        Material heroMat;
 
         [System.Serializable] class HeroInfo { public int frames, w, h, x, y; }
         PixelCanvas menu;
@@ -26,7 +23,7 @@ namespace Wakefire
         int off;
         enum Mode { Pick, Erase, Sure, Ready, SureReady }
         Mode mode;
-        int target, sureSel;        // which journey is about to go, and whether "rub it out" is lit
+        int target, sureSel;        // which journey is about to go, and whether "erase it" is lit
         /// <summary>The ready-made journey this build comes with.</summary>
         public const string ReadyName = "ch3", ReadyLine = "Start at Chapter Three";
         static bool HasReady => Save.Ready(ReadyName) != null;
@@ -74,45 +71,15 @@ namespace Wakefire
             var bgt = Resources.Load<Texture2D>("UI/title_bg");
             bgt.filterMode = FilterMode.Point;
             bg = Img("bg", bgt, Mathf.Round((W - bgt.width) / 2f), H - bgt.height);
-            // Azar on a roof in the foreground, cape and crest moving in the night wind
+            // Azar on a roof in the foreground with the fire in his hands, his cape in the night wind
             var ht = Resources.Load<Texture2D>("UI/title_hero");
             var hj = Resources.Load<TextAsset>("UI/title_hero");
-            if (hj && ModelDefs.For("azar_title") != null)
-            {
-                // the real Azar stands there, posed on the model stage, his cape in the night wind
-                var hi = JsonUtility.FromJson<HeroInfo>(hj.text);
-                heroHost = new GameObject("TitleAzar");
-                var body = new GameObject("Sprite");
-                body.transform.SetParent(heroHost.transform, false);
-                var sr = body.AddComponent<SpriteRenderer>();
-                sr.sharedMaterial = Map.SpriteMat;
-                sr.enabled = false;
-                heroAnim = body.AddComponent<SpriteAnim>();
-                heroAnim.sr = sr;
-                heroAnim.modelAs = "azar_title";
-                heroAnim.sheet = SpriteSheet.Load("azar");
-                heroAnim.Play("idle", Facing.Right, true);
-                if (heroAnim.model)
-                {
-                    heroAnim.model.ownVelocity = true;
-                    heroAnim.model.velocity = new Vector2(2.6f, 0.4f);
-                    heroAnim.model.Aim(new Vector2(1f, 0.45f), true);
-                }
-                float feetX = Mathf.Max(44f, Mathf.Round((W - bgt.width) / 2f) + hi.x + hi.w * 0.5f), feetY = H - bgt.height + hi.y + hi.h;
-                int cell = ModelStage.Cell * 2, feet = ModelStage.FeetPx * 2;
-                hero = Img("hero", Texture2D.whiteTexture, feetX - cell * 0.5f, feetY - (cell - feet));
-                ((RectTransform)hero.transform).sizeDelta = new Vector2(cell, cell);
-                heroMat = new Material(Map.SpriteMat);
-                heroMat.SetFloat("_Model", 1f);
-                heroMat.SetFloat("_Printed", 1f);
-                hero.material = heroMat;
-            }
-            else if (ht && hj)
+            if (ht && hj)
             {
                 var hi = JsonUtility.FromJson<HeroInfo>(hj.text);
                 ht.filterMode = FilterMode.Point;
                 heroFrames = Mathf.Max(1, hi.frames);
-                hero = Img("hero", ht, Mathf.Round((W - bgt.width) / 2f) + hi.x, H - bgt.height + hi.y);
+                hero = Img("hero", ht, Mathf.Max(4f, Mathf.Round((W - bgt.width) / 2f) + hi.x), H - bgt.height + hi.y);
                 ((RectTransform)hero.transform).sizeDelta = new Vector2(hi.w, hi.h);
                 hero.uvRect = new Rect(0, 0, 1f / heroFrames, 1);
             }
@@ -126,7 +93,7 @@ namespace Wakefire
         }
 
         /// <summary>Test runs choose through here: "1", "2" or "3" picks that journey (carrying on or
-        /// beginning, as it stands), "erase 2" rubs the second one out, "Continue" picks the journey last
+        /// beginning, as it stands), "erase 2" clears the second one, "Continue" picks the journey last
         /// played and "New Game" the first empty one; "ch3 2" starts the ready-made chapter three in the second.</summary>
         public static string TestPick;
         /// <summary>What the screen is offering, line by line (for test runs).</summary>
@@ -142,7 +109,7 @@ namespace Wakefire
         }
 
         /// <summary>What it says over the journeys just now (for test runs).</summary>
-        public string Head => mode == Mode.Erase ? "Rub out which journey?" : mode == Mode.Sure ? "Journey " + (target + 1) + " will be gone for good."
+        public string Head => mode == Mode.Erase ? "Erase which journey?" : mode == Mode.Sure ? "Journey " + (target + 1) + " will be gone for good."
                             : mode == Mode.Ready ? "Chapter Three: into which journey?" : mode == Mode.SureReady ? "Chapter Three will replace journey " + (target + 1) + "."
                             : Save.Chapter(Save.Read(Mathf.Min(sel, Save.Slots - 1)));
 
@@ -171,7 +138,7 @@ namespace Wakefire
             if (mode != Mode.Pick) return new string[0];
             var l = new System.Collections.Generic.List<string>();
             if (HasReady) l.Add(ReadyLine);
-            if (Save.Any) l.Add("Rub one out");
+            if (Save.Any) l.Add("Erase a journey");
             return l.ToArray();
         }
 
@@ -215,7 +182,7 @@ namespace Wakefire
             }
             if (sure)
             {
-                string yes = mode == Mode.Sure ? "Rub it out" : "Replace it";
+                string yes = mode == Mode.Sure ? "Erase it" : "Replace it";
                 Line("Keep it", LineY + 2, sureSel == 0 ? gold : ink, menu.W / 2 - 44);
                 Line(yes, LineY + 2, sureSel == 1 ? red : ink, menu.W / 2 + 44);
                 int cx = menu.W / 2 + (sureSel == 0 ? -44 : 44), tw = f.Measure(sureSel == 0 ? "Keep it" : yes);
@@ -249,13 +216,7 @@ namespace Wakefire
         {
             if (leaving) return;
             clock += Time.unscaledDeltaTime;
-            if (heroAnim)
-            {
-                heroHost.transform.position = (Vector2)PixelView.I.world.transform.position;      // "in view", so the stage keeps posing him
-                heroAnim.Tick(Time.unscaledDeltaTime);
-                if (heroAnim.model) heroMat.SetVector("_Cell", heroAnim.model.Cell);
-            }
-            else if (hero) hero.uvRect = new Rect(((int)(clock * 5f) % heroFrames) / (float)heroFrames, 0, 1f / heroFrames, 1);
+            if (hero) hero.uvRect = new Rect(((int)(clock * 8f) % heroFrames) / (float)heroFrames, 0, 1f / heroFrames, 1);
             if (TestPick != null)
             {
                 string tp0 = TestPick; TestPick = null;
@@ -365,7 +326,6 @@ namespace Wakefire
             yield return Fade.Out(0.5f);
             Save.Use(slot);
             var from = Save.Read(slot);
-            if (heroHost) Destroy(heroHost);
             Destroy(gameObject);
             I = null;
             Game.I.Begin(from);

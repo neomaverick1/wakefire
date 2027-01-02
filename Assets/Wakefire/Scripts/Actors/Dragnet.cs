@@ -374,6 +374,14 @@ namespace Wakefire
             if (live)
                 foreach (var (k, f) in new[] { (0, 0.38f), (3, 0.62f), (6, 0.30f), (4, 0.82f) })
                     kit.Paint(gold, 1, 0.5f).Egg(Vector3.Lerp(Ring(k, RN * f, y + 0.035f), Ring(k + 1, RN * f, y + 0.035f), 0.4f), new Vector3(0.05f, 0.02f, 0.05f), 6, 3);
+            if (live)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float an = (90f + side * 31f) * Mathf.Deg2Rad;
+                    var eye = new Vector3(Mathf.Cos(an) * RN * 0.50f, y + 0.05f, Mathf.Sin(an) * RN * 0.50f);
+                    kit.Paint(gold, 1, 1.0f).Egg(eye, new Vector3(0.215f, 0.040f, 0.215f), 12, 4);
+                    kit.Paint(new Color(0.40f, 0.22f, 0.05f)).Egg(eye + new Vector3(0, 0.030f, 0), new Vector3(0.090f, 0.022f, 0.090f), 8, 3);      // (the hole it was strung by)
+                }
             kit.Wear("Net");
             c.nowHub = new Vector3(0, 0.04f, 0); c.nowMid = new Vector3(RN * 0.5f, 0.04f, 0); c.nowRim = new Vector3(RN, 0.04f, 0);
             return c;

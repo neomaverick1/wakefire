@@ -93,6 +93,13 @@ namespace Wakefire
                 kit.Paint(new Color(0.96f, 0.78f, 0.30f), 1).Egg(new Vector3(Mathf.Cos(th) * R, cy + Mathf.Sin(th) * R, 0), Vector3.one * 0.07f, 6, 4);
             }
             kit.Paint(glass, 0.6f, 0.3f).Egg(new Vector3(0, cy, 0), new Vector3(R - 0.03f, R - 0.03f, 0.08f), 14, 8);
+            // (and the glass is an eye, on both its faces: under the light it makes, when it makes it)
+            foreach (int face in new[] { -1, 1 })
+            {
+                kit.Paint(new Color(0.98f, 0.62f, 0.10f), 0, 0.5f).Egg(new Vector3(0, cy, face * 0.050f), new Vector3(0.215f, 0.215f, 0.040f), 14, 6);
+                kit.Paint(new Color(0.72f, 0.20f, 0.06f)).Egg(new Vector3(0, cy, face * 0.046f), new Vector3(0.235f, 0.235f, 0.038f), 14, 6);
+                kit.Paint(new Color(0.05f, 0.04f, 0.06f)).Egg(new Vector3(0, cy, face * 0.064f), new Vector3(0.062f, 0.175f, 0.030f), 8, 6);
+            }
             kit.Wear("Glass");
             // the lens with the light in it
             var fk = new Kit(a, a.rig, bones);

@@ -80,7 +80,10 @@ namespace Wakefire
         };
 
         /// <summary>How big a head with a drawn face is, whoever has it (his scale times the scale of his head): about ten pixels across and twelve high.</summary>
-        const float HeadSize = 2.80f, HeadWidth = 1.30f;
+        const float HeadSize = 2.80f, HeadWidth = 1.30f, HelmSize = 1.32f;
+        /// <summary>How much bigger than the rig's own a drawn head is made. One size of head for every grown man, whatever his height (and a child's is as big as
+        /// his father's); it shrinks with the body (ModelDef.sized) and comes down against it (ModelDef.heads).</summary>
+        static float HeadK(ModelActor m) => HeadSize * m.def.heads * m.def.sized / m.def.scale;
 
         static Cast() { Meet(); foreach (var p in People) p.Value.who = p.Key; }
 

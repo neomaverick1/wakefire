@@ -139,7 +139,7 @@ namespace Wakefire
                 yield break;
             }
             if (Bump("pr_mate") == 0)
-                yield return Say(who, "Brow out at dusk, brow in at dawn. Thirty years, and never a foot wet.^I put her out this evening the same as ever. Starboard gangway, forward.| "
+                yield return Say(who, "The brow is the plank we go ashore on. Out at dusk, in at dawn. Thirty years, and never a foot wet.^I put her out this evening the same as ever. Starboard gangway, forward.| "
                     + "And there was no quay under the end of her. She went down between the ship and the stones, and very nearly took me along.", "man", true);
             else
                 yield return Say(who, "She's lying under the bow, starboard side, on the stones. I could see her from the rail where it's stove in.| It is a long way down, and there's no way back up.^"
@@ -149,6 +149,7 @@ namespace Wakefire
         IEnumerator MasterDream()
         {
             const string who = "Master Igmil";
+            if (Has("pr_stamped") && !Has("pr_told")) { yield return MasterHears(); yield break; }
             if (Has("item_anchor"))
             {
                 yield return Say(who, Has("on_pr_brow")

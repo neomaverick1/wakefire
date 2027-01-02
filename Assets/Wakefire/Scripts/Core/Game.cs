@@ -84,10 +84,13 @@ namespace Wakefire
             StreetDoor.Setup(m);
             Smoke.Setup(m);
             Mist.Setup(m);
+            Sitter.Begin(m);
+            TownClock.Begin(m);
             Pocket.Setup(m);
             Anchor.Setup(m);
             Board.Setup(m);
             Story.Ensure().Setup(map, m);
+            Story.I.ClockVisitor(m);
             Music.Play(m.data.music);
             Tidy.Sweep(true);                    // (the place he left, and everybody in it, can be let go of now)
             return p;

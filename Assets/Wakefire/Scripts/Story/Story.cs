@@ -46,6 +46,10 @@ namespace Wakefire
         partial void SetupRegion(string map, Map m);
         partial void SetupLate(string map, Map m);
 
+        /// <summary>What crosses one of the tomb's dark drops, as far as he can know it yet.</summary>
+        public static string TombDrop => Has("item_wheel") ? "colder.| A thing that is thrown does not mind what is under it. The {g}Sun Wheel{/} will cross a drop. You will not."
+            : Game.I.CurrentMap == "tomb_1" ? "colder.| They were thinking of people with their eyes open." : "colder.| Whatever crosses that, it has to go through the air.";
+
         void OnFell()
         {
             if (SeaFell()) return;
@@ -56,7 +60,7 @@ namespace Wakefire
             else if (Game.I.CurrentMap == "necropolis" && Bump("hill_falls") == 0)
                 Run(Narrate("The split in the hill goes down further than the hill does.^There is a road of moonlight across it. For dreamers."));
             else if (Game.I.CurrentMap.StartsWith("tomb") && Bump("tomb_falls") == 0)
-                Run(Narrate("The dead filled every drop in this tomb with dark, so that nobody living should cross one.^It works. You are back where you started, colder.| The Sun Wheel does not mind what is under it. You do."));
+                Run(Narrate("The dead filled every drop in this tomb with dark, so that nobody living should cross one.^It works. You are back where you started, " + TombDrop));
         }
 
         void OnPropAny(Prop pr)
@@ -70,14 +74,25 @@ namespace Wakefire
             if (SkyProp(pr)) return;
             if (HarbourProp(pr)) return;
             if (PromptProp(pr)) return;
+            if (ClockProp(pr)) return;
+            if (Curtain.Is(pr) && Dream.I && Dream.I.IsDreamAt(pr.basePos) && Curtain.Within) { Run(Narrate("The back of a curtain. It is asleep as well.")); return; }
+            if (Curtain.Is(pr) && Has("vell_master") && !(Dream.I && Dream.I.IsDreamAt(pr.basePos))) { Run(VellCurtain()); return; }
             if (pr.Kind == "look" && pr.data != null && pr.data.id == "say" && !string.IsNullOrEmpty(pr.data.text))
             {
                 // "waking~~dream~~after": a third part is what it says once the dead of the hill are asleep
                 var parts = pr.data.text.Split(new[] { "~~" }, System.StringSplitOptions.None);
                 bool dream = Dream.I && Dream.I.IsDreamAt(pr.basePos);
                 string say = dream && parts.Length > 1 && parts[1].Length > 0 ? parts[1] : parts.Length > 2 && Has("chapter2_done") ? parts[2] : parts[0];
-                // on the first night nothing has been lying about for forty of them yet
-                if (FirstNight && say.ToLowerInvariant().Contains("forty")) say = "Quiet. Everything in Ashkel is exactly where it was put down an hour ago.";
+                if (Has("pr_stamped")) say = OnceStamped(pr.data.s, say);
+                if (dream && pr.data.s == "in_stool_line") say = Stool(say);
+                if (Sky.Day && !dream) say = ByDay(say);          // (what is left of it on the first night: Narrate)
+                say = ByDeed(dream ? ByDream(say) : ByWeather(say), pr);
+                if (pr.data.s == "tk_clock" && Has("tk_clock_right"))
+                    say = "The works' clock. Everything in the cliff goes by it, and it goes.^A plate under it says: {t}SET BY HAND. ONCE ONLY. BY SOMEBODY SURE.{/}| You were.";
+                if (pr.data.s == "moon_dial" && !dream)
+                    say = Sky.Day ? "The temple's moon dial. By daylight there is nothing for it to go by.^It has the look of somebody who has been interrupted."
+                        : Sky.Raining || Sky.Foggy ? "The temple's moon dial. It goes by the shadow of the moon, and there is none to be had in this.^It says nothing.| It is the safest thing it has said in forty nights."
+                        : Has("ck_goes") ? "The temple's moon dial. It says that it is night.^There is a clock in the Lower Town now that says which minute of it. Nobody has had the heart to tell the dial." : say;
                 Run(Narrate(say));
                 return;
             }
@@ -87,7 +102,7 @@ namespace Wakefire
                 string why = pr.data.who.Substring(5);
                 // (on the first night nobody has been away from anything for forty of them yet)
                 if (FirstNight && (why.Contains("forty") || why.Contains("years"))) why = "Shut. Whoever shut it did it an hour ago, and has not been awake to think better of it.";
-                Run(Narrate(why));
+                Run(Narrate(ByNow(why)));
                 return;
             }
             // a wall with a crack in it says what it is hiding, more or less
@@ -150,7 +165,8 @@ namespace Wakefire
                     break;
                 case "fork_tomb":
                     Set("item_fork_tomb");
-                    yield return ItemGet("fork_tomb", "You got the {g}CARNELIAN FORK{/}!^The king's own, the red of old blood. It listens for his chests the way the lapis one listens for the temple's.| He had it made to keep count of what he was buried with.^He was buried with it, which nobody thought through.| Like the other, it stays in its own house.");
+                    yield return ItemGet("fork_tomb", Has("item_fork_zig") ? "You got the {g}CARNELIAN FORK{/}!^The king's own, the red of old blood. It listens for his chests the way the lapis one listens for the temple's.| He had it made to keep count of what he was buried with.^He was buried with it, which nobody thought through.| Like the other, it stays in its own house."
+                        : "You got the {g}CARNELIAN FORK{/}!^A tuning fork, the king's own, the red of old blood. Strike it and it listens for his chests, the ones nobody has opened: the nearer one is, the higher it hums.| He had it made to keep count of what he was buried with.^He was buried with it, which nobody thought through.| It is in your pack. Put it on the {g}item button{/} to strike it. It stays in this house: outside, it is not in your pack.");
                     break;
                 case "wheel":
                     Set("item_wheel"); I.ApplyItems();
@@ -198,6 +214,18 @@ namespace Wakefire
                     Sfx.Play("ghost_key", 0.9f, 0f);
                     yield return ItemGet("ghost_key", "You got the {g}GHOST KEY{/}!^The key to the king's own door. It was buried with the steward who kept it, and it has not been a real key for four hundred years.| "
                                                     + "You can see your hand through it. It still knows which lock is its lock.");
+                    break;
+                case "rook_rod":
+                    Set("rook_rod");
+                    yield return ItemGet("rook_rod", "You got a {g}BRONZE ROD{/}!^It is as tall as two of you, and the tip of it has been bent by something in a great hurry to get to the ground.| The hair on your arms does not like it.");
+                    break;
+                case "rook_clapper":
+                    Set("rook_clapper");
+                    yield return ItemGet("rook_clapper", "You got {g}SOMEBODY'S BELL{/}!^A bronze bell, no bigger than a fig. There is a label on it, scratched with a claw: {t}EVIDENCE. OF A NOISE.{/}");
+                    break;
+                case "vell_bentkey":
+                    Set("vell_bentkey");
+                    yield return ItemGet("vell_bentkey", "You got a {g}BENT BRASS KEY{/}!^Shut in a room by itself, behind a grille and two wardens, for longer than anybody will say.| It is bent. Whatever it opened last, it opened badly.");
                     break;
                 case "vessel":
                     Bump("vessels"); I.ApplyItems(); Player.I.health.hp = Player.I.health.max;
@@ -283,6 +311,8 @@ namespace Wakefire
         public static void GiveKit()
         {
             Set("item_sword"); Set("item_wakefire"); Set("prequel_done");
+            // (a test scene in another weather, or at another point of the story: -wfFlags "rain_begun,sky_rain")
+            foreach (var f in (Boot.Arg("-wfFlags") ?? "").Split(',')) if (f.Trim().Length > 0) Set(f.Trim());
             if (I) I.ApplyItems();
         }
         public static int Count(string key) => counts.TryGetValue(key, out var n) ? n : 0;
@@ -341,7 +371,39 @@ namespace Wakefire
 
         // ------------------------------------------------------------------ scene helpers
         public static IEnumerator Say(string who, string text, string voice = "narrator", bool dream = false) => DialogueBox.Say(who, text, voice, dream);
-        public static IEnumerator Narrate(string text) => DialogueBox.Say(null, text, "narrator");
+        public static IEnumerator Narrate(string text) => DialogueBox.Say(null, FirstNight ? OnFirstNight(text) : text, "narrator");
+
+        static readonly string[] later = { "forty night", "forty-one night", "the sun has not come up", "which night.{/}", "the temple is asleep" };
+
+        /// <summary>What there is to tell of a thing on the first night: its own words, as far as they go without counting forty nights (nothing has lain about for forty of
+        /// them yet) or quoting what somebody will have had forty nights to chalk under it.</summary>
+        public static string OnFirstNight(string say)
+        {
+            string low = say.ToLowerInvariant();
+            int at = -1;
+            foreach (var w in later)
+            {
+                int i = low.IndexOf(w, System.StringComparison.Ordinal);
+                if (i >= 0 && (at < 0 || i < at)) at = i;
+            }
+            if (at < 0) return say;
+            int cut = say.LastIndexOfAny(new[] { '|', '^' }, at);
+            return cut > 0 ? say.Substring(0, cut).TrimEnd() : "Quiet. Everything in Ashkel is exactly where it was put down an hour ago.";
+        }
+
+        /// <summary>...and in the three minutes of morning the Dawn Horn is good for: without what is only true in the dark.</summary>
+        public static string ByDay(string say) => say.Replace(" It has been dark for forty nights.", "").Replace("Below the kerb, in the dark, something", "Below the kerb something");
+
+        /// <summary>...and under whatever is coming down: what is only so in the dry, told as it is in the rain or in the snow.</summary>
+        public static string ByWeather(string say)
+        {
+            if (Has("rain_begun")) say = say.Replace("It has kept its shape.", "It kept its shape until it rained.");
+            if (Sky.Raining) return say.Replace("^They are dry.|", "^They were nearly there.|").Replace(" There is no wind.", "").Replace("and not a ripple.", "and now a good deal of the other kind.");
+            return Sky.Cold ? say.Replace("^They are dry.|", "^They are as stiff as boards.|") : say;
+        }
+
+        /// <summary>Somebody who has words of its own on any night, asleep or not, and no shoulder to be shaken by: a beast, or a net.</summary>
+        public static bool Beast(string id) => id.StartsWith("goat") || id.StartsWith("cat") || id.StartsWith("dog") || id == "hound" || id.StartsWith("net_");
         public static IEnumerator AzarSays(string text) => DialogueBox.Say("Azar", text, "azar");
 
         /// <summary>Glide the camera to a point (the player stops being followed until CamBack).</summary>

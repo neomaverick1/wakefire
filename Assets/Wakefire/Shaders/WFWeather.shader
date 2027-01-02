@@ -83,7 +83,7 @@ Shader "Hidden/Wakefire/Weather"
                 float open = _WF_Sky.w, rain = _WF_Sky.x * open, snow = _WF_Sky.y * open, day = _WF_Sky.z * open, flash = _WF_Storm.x * open, wind = _WF_Storm.y;
                 float bayer = WF_Bayer(ip);
                 float3 C = 0; float A = 0;
-                bool stands = m.a < 0.10, ground = !stands;
+                bool stands = WF_StandsUp(m.a), figure = WF_IsFigure(m.a), ground = !stands;
 
                 // ---- what the ground gives back
                 if (ground && m.a < 0.985)
@@ -104,11 +104,11 @@ Shader "Hidden/Wakefire/Weather"
                         if (k > far) break;
                         float2 a = uv + float2(shiver, k) * tx;
                         if (a.y > 1.0) break;
-                        if (World(a).a < 0.10)
+                        if (WF_StandsUp(World(a).a))
                         {
                             float2 b = uv + float2(shiver, 2.0 * k) * tx;
                             float4 w = World(b);
-                            if (b.y < 1.0 && w.a < 0.10) { seen = w.rgb * Light(b); have = saturate((far - k) / 9.0); }
+                            if (b.y < 1.0 && WF_StandsUp(w.a)) { seen = w.rgb * Light(b); have = saturate((far - k) / 9.0); }
                             break;
                         }
                     }
@@ -194,7 +194,8 @@ Shader "Hidden/Wakefire/Weather"
                         b *= b * (0.80 + 0.32 * WF_Noise(px / float2(11.0, 6.0) + float2(t * 0.6 - _WF_Storm.w * 0.02, t * 0.25)));
                         ball += _WF_LightColors[g].rgb * floor(b * 7.0 + bayer) / 7.0;
                     }
-                    C += ball * thick * 0.34 * (1.0 - 0.7 * day);
+                    // (it is in the air behind whoever stands in it, and not on him: a man keeps his own colours, Azar his red)
+                    if (!figure) C += ball * thick * 0.34 * (1.0 - 0.7 * day);
                 }
 
                 // ---- where the clouds part the light comes down in shafts: the sun's by day, and at night, thinner, the moon's
@@ -232,7 +233,7 @@ Shader "Hidden/Wakefire/Weather"
                         Over(C, A, air * 1.6, hit * 0.62 * rain);
                     }
                     float below = World(uv - float2(0, 1) * tx).a, two = World(uv - float2(0, 2) * tx).a;
-                    float top = m.a >= 0.10 ? step(below, 0.09) * 0.20 + step(two, 0.09) * step(0.10, below) * 0.07 : 0.0;
+                    float top = !stands ? (WF_StandsUp(below) ? 0.20 : WF_StandsUp(two) ? 0.07 : 0.0) : 0.0;
                     Over(C, A, air * 1.7, step(WF_Hash2(px + beat * float2(7.0, 11.0) + 3.0), top) * 0.66 * rain);
                     // it comes over in sheets
                     float sheet = WF_Noise(float2(px.x / 74.0 - t * (0.7 + wind * 1.6), t * 0.23 + 5.0)), sheet2 = WF_Noise(float2(px.x / 41.0 - t * (1.1 + wind * 2.2) + 60.0, t * 0.31));

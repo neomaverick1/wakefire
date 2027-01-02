@@ -37,6 +37,8 @@ namespace Wakefire
         public const float Step = 1.15f;
         /// <summary>Near enough to pick it up (he threw it one step, and may not want to stand any nearer what it is on).</summary>
         public const float Beside = 1.6f;
+        /// <summary>...and how near to the place where it left his hand he has to stand to haul it in from there, wherever it lies by now.</summary>
+        public const float Home = 0.6f;
         const string AtFlag = "anchor@";
 
         /// <summary>Other things that can be held, which are not creatures and not plates (they say so themselves).</summary>
@@ -88,7 +90,7 @@ namespace Wakefire
 
         public static string Art => Down ? "anchor_out" : "sleepers_anchor";
         public static string About => Down
-            ? "It is down: the coil at your belt ends in an empty loop.|When you wake, you wake beside it. Beside it, press again to take it up."
+            ? "It is down: the coil at your belt ends in an empty loop.|You wake beside it. There, or where you threw it from, press again to take it up."
             : "A small stone anchor shod in bronze.|Set it down, and when you wake you wake where it lies. Thrown at something a step away, it holds it there.";
 
         // ------------------------------------------------------------------ when a place loads
@@ -154,7 +156,7 @@ namespace Wakefire
             if (Dream.I && Dream.I.Dreaming) { Tug(p); return; }
             if (Down)
             {
-                if (I && !I.flying && Vector2.Distance(I.pos, p.pos) <= Beside) { p.AnchorReach(true); return; }
+                if (I && !I.flying && (Vector2.Distance(I.pos, p.pos) <= Beside || Vector2.Distance(Stood, p.pos) <= Home)) { p.AnchorReach(true); return; }
                 Elsewhere();
                 return;
             }
@@ -170,6 +172,7 @@ namespace Wakefire
             {
                 if (!I) return;
                 if (I.held != null) I.held.Hold(false);
+                if (Vector2.Distance(I.pos, p.pos) > Beside) Streak(I.pos, p.pos);      // (hauled in, along its line)
                 Fx.Dust(I.pos, 2);
                 Destroy(I.gameObject);
                 I = null;
@@ -256,19 +259,19 @@ namespace Wakefire
                 IHoldable h = e;
                 if (!h.CanHold) continue;
                 float d = Vector2.Distance(h.HoldPoint, q);
-                if (d < bd) { bd = d; best = h; at = h.HoldPoint; }
+                if (d < bd && !Solids.WallBetween(p.pos, h.HoldPoint)) { bd = d; best = h; at = h.HoldPoint; }          // (never through a wall)
             }
             foreach (var h in Others)
             {
                 if (h == null || (h is Object o && !o) || !h.CanHold) continue;
                 float d = Vector2.Distance(h.HoldPoint, q);
-                if (d < bd) { bd = d; best = h; at = h.HoldPoint; }
+                if (d < bd && !Solids.WallBetween(p.pos, h.HoldPoint)) { bd = d; best = h; at = h.HoldPoint; }
             }
             if (best != null) return best;
             var map = Map.Current;
             if (map)
                 foreach (var pr in map.props)
-                    if (pr && pr.Kind == "plate" && !pr.lit && Vector2.Distance(pr.basePos, q) < 0.8f) { at = pr.basePos; return new PlateUnder(pr); }
+                    if (pr && pr.Kind == "plate" && !pr.lit && Vector2.Distance(pr.basePos, q) < 0.8f && !Solids.WallBetween(p.pos, pr.basePos)) { at = pr.basePos; return new PlateUnder(pr); }
             return null;
         }
 

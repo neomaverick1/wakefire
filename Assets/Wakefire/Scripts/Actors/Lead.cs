@@ -221,6 +221,11 @@ namespace Wakefire
             kit.Paint(iron, 0.6f).Tube(ring, rr, 5);
             kit.Paint(hemp).Egg(new Vector3(0, 0.875f, 0), new Vector3(0.034f, 0.04f, 0.034f), 6, 4);
             kit.Paint(hemp).Tube(new[] { new Vector3(0, 0.90f, 0), new Vector3(0, 1.02f, 0) }, new[] { 0.016f, 0.014f }, 4);
+            // (the eye painted on it, as on the bow of every ship in the harbour: so that it can see where it is going down)
+            kit.Paint(new Color(0.97f, 0.96f, 0.90f)).Egg(new Vector3(0, 0.37f, 0.140f), new Vector3(0.125f, 0.085f, 0.045f), 10, 6);
+            kit.Paint(new Color(0.12f, 0.32f, 0.78f)).Egg(new Vector3(0, 0.37f, 0.170f), new Vector3(0.062f, 0.062f, 0.026f), 8, 5);
+            kit.Paint(new Color(0.05f, 0.05f, 0.08f)).Egg(new Vector3(0, 0.37f, 0.190f), new Vector3(0.030f, 0.030f, 0.016f), 6, 4);
+            kit.Paint(new Color(0.08f, 0.08f, 0.12f)).Tube(new[] { new Vector3(-0.135f, 0.43f, 0.105f), new Vector3(0, 0.485f, 0.150f), new Vector3(0.135f, 0.43f, 0.105f) }, new[] { 0.014f, 0.020f, 0.014f }, 4);
             kit.Wear("Lead");
             return c;
         }

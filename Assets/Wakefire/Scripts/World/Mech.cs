@@ -127,6 +127,10 @@ namespace Wakefire
             Plate.Setup(map);
             Stone.Setup(map);
             Inlay.Setup(map);
+            Works.Setup(map);
+            ShadowFog.Setup(map);
+            Steps.Setup(map);
+            Curtain.Setup(map);
             foreach (var g in gates) Put(g, Holds(g), true);
             map.PlatePressed += OnPlate;
             if (Player.I) Player.I.Interacted += OnNotify;
@@ -195,12 +199,19 @@ namespace Wakefire
                 Fx.Dust(pr.basePos + new Vector2(0, 0.3f), 6);
                 pr.Bar(false);
                 pr.data.kind = "open";
-                if (!string.IsNullOrEmpty(pr.data.say) && Story.I && !Story.I.Running) Story.Run(Story.Narrate(pr.data.say));
+                if (!string.IsNullOrEmpty(pr.data.say) && Story.I && !Story.I.Running) Story.Run(Story.Narrate(Story.ByNow(pr.data.say)));
                 return;
             }
             var stone = pr ? Stone.Of(pr) : null;
             if (stone && stone.Mirror != 0) { stone.Turn(); return; }
             if (!pr || pr.Kind != "gong") return;
+            if (Roofs.I && pr.data.id != null && pr.data.id.StartsWith("rk_bell"))          // (a storm bell: it does not open anything, it wakes them)
+            {
+                Noise.Make(pr.basePos, 26f);
+                StartCoroutine(Swing(pr));
+                Roofs.I.Ring();
+                return;
+            }
             Sfx.Play("gong", 1f, 0.02f);
             Noise.Make(pr.basePos, 26f);
             PixelView.I.Shake(1, 0.12f);
@@ -265,7 +276,7 @@ namespace Wakefire
                 Sfx.Play("secret", 0.8f, 0);
                 PixelView.I.Shake(2, 0.25f);
                 foreach (var pr in g.props) if (pr) Fx.Dust(pr.basePos + new Vector2(0.9f, -0.7f), 9);
-                if (!string.IsNullOrEmpty(g.say) && Story.Bump("said_" + g.id) == 0) Story.Run(Story.Narrate(g.say));
+                if (!string.IsNullOrEmpty(g.say) && Story.Bump("said_" + g.id) == 0) Story.Run(Story.Narrate(Story.ByNow(g.say)));
                 return;
             }
             Prop near = null;
@@ -280,13 +291,13 @@ namespace Wakefire
             {
                 Sfx.Play("gate_open", 0.8f, 0.03f);
                 Fx.Dust(near.basePos, 6);
-                if (open && !string.IsNullOrEmpty(g.say) && Story.Bump("said_" + g.id) == 0) Story.Run(Story.Narrate(g.say));
+                if (open && !string.IsNullOrEmpty(g.say) && Story.Bump("said_" + g.id) == 0) Story.Run(Story.Narrate(Story.ByNow(g.say)));
                 return;
             }
             Sfx.Play(open ? "bars_up" : "bars_down", 0.9f, 0.03f);
             PixelView.I.Shake(open ? 1 : 2, 0.18f);
             foreach (var pr in g.props) if (pr) Fx.Dust(pr.basePos, 5);
-            if (open && !string.IsNullOrEmpty(g.say) && Story.Bump("said_" + g.id) == 0) Story.Run(Story.Narrate(g.say));
+            if (open && !string.IsNullOrEmpty(g.say) && Story.Bump("said_" + g.id) == 0) Story.Run(Story.Narrate(Story.ByNow(g.say)));
         }
 
         /// <summary>A door unlocked from one side is unlocked from the other.</summary>

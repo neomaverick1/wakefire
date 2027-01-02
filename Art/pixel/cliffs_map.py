@@ -212,6 +212,8 @@ def build():
     m.spawn("west", 22, 320, "right")
     m.exit(0, 296, 8, 344, "lowtown", "east")
     m.solid(0, 0, 4, 296); m.solid(0, 344, 4, H); m.solid(0, 0, 520, 4)
+    import tock_door
+    tock_door.into(m)                    # the Tock's front door, in the low cliff, beside the steps
     m.save()
 
 

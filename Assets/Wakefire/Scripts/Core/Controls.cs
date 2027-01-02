@@ -66,6 +66,9 @@ namespace Wakefire
         /// stayed down used to walk him in and out of the same two rooms for as long as it was there.</summary>
         public static void Hush() { if (OldThumb) return; var v = MoveVector; hushed = v.sqrMagnitude > 0.04f ? v.normalized : Vector2.zero; }
         public static bool Hushed => hushed != Vector2.zero;
+        /// <summary>Is any button that does something down this instant? (There are people who notice.)</summary>
+        public static bool Any => FakePress != null || Held(Attack) || Held(Roll) || Held(Nod) || Held(Interact) || Held(Item);
+
         /// <summary>For the test that wants to see it as it was.</summary>
         public static bool OldThumb;
 

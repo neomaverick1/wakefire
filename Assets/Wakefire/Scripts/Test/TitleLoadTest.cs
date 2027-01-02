@@ -25,6 +25,8 @@ namespace Wakefire
                 // chapter three's places: the quay, the Customs Hall, and aboard the wreck: by the brow, and by the hole in her side
                 // (which is under the sea for a waking man: a journey picked up again there comes in at the dry place it names)
                 new[] { "harbour", "quay" }, new[] { "harbour_in", "hb_customs_in" }, new[] { "prompt", "kerb" }, new[] { "prompt", "breach" },
+                // and the homes of the three peoples: under the wall, in the cliff, and on top of the wall
+                new[] { "vell_in", "lt_vell_in" }, new[] { "vell_in", "vl_seer_dn" }, new[] { "tock_in", "tk_hall_in" }, new[] { "tock_in", "tk_count_dn" }, new[] { "roofs", "rk_head" },
             };
             int n = 0;
             foreach (var pl in places)

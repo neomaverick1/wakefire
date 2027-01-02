@@ -454,6 +454,9 @@ namespace Wakefire
             {
                 float y = p.y - at.y, an = Mathf.Atan2(p.z, p.x);
                 if (y < 0.04f) return soot;                                     // the lip, black from every flame it ever met
+                // (what it looks out of: a slot across the front, and the top of the slot comes down in the middle, the way a brow does)
+                float off = Mathf.Abs(Mathf.DeltaAngle(an * Mathf.Rad2Deg, 90f));
+                if (off < 64f && y > 0.66f && y < 0.98f - 0.16f * (1f - off / 64f)) return soot;
                 if (y < 0.085f) return dark;
                 foreach (float hoop in hoops) if (Mathf.Abs(y - hoop) < 0.012f) return bright;
                 // green runs down it from the shoulder hoop, further in some places than in others
@@ -506,6 +509,14 @@ namespace Wakefire
                 kit.Stain(null);
                 // (the pad: a little bronze shoe)
                 kit.Paint(dark, 0.6f, Cold).Egg(foot - o * 0.10f, new Vector3(0.078f, 0.078f, 0.078f), 6, 4);
+            }
+            // ---- the two embers in the slot: the last two flames it put out, and it has kept them to see by
+            foreach (int side in new[] { -1, 1 })
+            {
+                float ea = (90f + side * 27f) * Mathf.Deg2Rad, er = RadiusAt(0.78f) - 0.012f;
+                var eye = at + new Vector3(Mathf.Cos(ea) * er, 0.775f, Mathf.Sin(ea) * er);
+                kit.On("bell").Paint(new Color(1f, 0.58f, 0.12f), 0, 2.4f).Egg(eye, new Vector3(0.105f, 0.082f, 0.06f), 8, 6);
+                kit.Paint(new Color(1f, 0.93f, 0.62f), 0, 3.0f).Egg(eye + new Vector3(0, 0.004f, 0.034f), new Vector3(0.050f, 0.040f, 0.03f), 6, 4);
             }
             kit.Wear("Snuffer");
 

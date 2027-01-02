@@ -44,7 +44,7 @@ namespace Wakefire
         Npc towards;
         readonly List<Npc> done = new List<Npc>();
         Vector2 dir = Vector2.right, through;
-        float grow = 0f, mote, sigh, trying;
+        float grow = 0f, mote, sigh, trying, gape, ring;
         const float Radius = 1.05f;
 
         /// <summary>How many he has caught lately (it wears off), for the droop of his eyes.</summary>
@@ -143,12 +143,29 @@ namespace Wakefire
             if (Present) AirBend.Add(pos, 0f, Radius * grow, 3.0f);
             if ((mote -= dt) <= 0)
             {
-                mote = 0.09f;
+                mote = 0.03f;
+                // (its mouth: shut, then wide, then shut)
+                gape += Mathf.Max(0.03f, dt);
+                float open = 0.20f + 0.80f * (0.5f - 0.5f * Mathf.Cos(gape * 2.4f)), mw = Radius * 0.40f * grow, mh = Radius * 0.50f * open * grow;
+                for (int twice = 0, lips = 2 * Mathf.Clamp(Mathf.RoundToInt(dt / 0.03f), 1, 4); twice < lips; twice++)       // (as many a second at any frame rate)
+                {
+                    float m = (ring += 2.399963f) + (twice % 2) * Mathf.PI;
+                    // (the dark inside it first, then a dark rim, then the lips over both: pale dust shows on dark ground and the rim and the inside on pale)
+                    float inx = Random.Range(-0.62f, 0.62f), iny = Random.Range(-0.62f, 0.62f);
+                    if (inx * inx + iny * iny < 0.40f)
+                        Fx.Spawn(pos - new Vector2(0, 0.5f) + new Vector2(inx * mw, 0), vel, 0.85f + iny * mh, 0f, Random.Range(0.34f, 0.50f),
+                            new Color(0.10f, 0.07f, 0.16f, 0.90f), new Color(0.10f, 0.07f, 0.16f, 0.45f), 0f, 3);
+                    Fx.Spawn(pos - new Vector2(0, 0.5f) + new Vector2(Mathf.Cos(m) * (mw + 0.13f), 0), vel, 0.85f + Mathf.Sin(m) * (mh + 0.13f), 0f, Random.Range(0.34f, 0.50f),
+                        new Color(0.13f, 0.09f, 0.20f, 0.90f), new Color(0.13f, 0.09f, 0.20f, 0.40f), 0f, 1);
+                    Fx.Spawn(pos - new Vector2(0, 0.5f) + new Vector2(Mathf.Cos(m) * mw, 0), vel, 0.85f + Mathf.Sin(m) * mh, 0f, Random.Range(0.34f, 0.50f),
+                        new Color(1f, 0.98f, 0.90f, 1f), new Color(0.92f, 0.90f, 1f, 0.55f), 0f, 2);
+                }
+                bool loose = Random.value < 0.25f;       // (and, now and then, what it drags along with it)
                 float a = Random.value * Mathf.PI * 2f;
                 var off = new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 0.6f) * Radius * 0.8f;
                 var swirl = new Vector2(-off.y, off.x).normalized * 1.3f + dir * 0.6f;
                 bool leaf = Random.value < 0.12f;
-                Fx.Spawn(pos - new Vector2(0, 0.5f) + off, swirl, 0.5f + Random.Range(-0.3f, 0.3f), Random.Range(-0.2f, 0.5f), Random.Range(0.35f, 0.7f),
+                if (loose) Fx.Spawn(pos - new Vector2(0, 0.5f) + off, swirl, 0.5f + Random.Range(-0.3f, 0.3f), Random.Range(-0.2f, 0.5f), Random.Range(0.35f, 0.7f),
                     leaf ? new Color(0.42f, 0.55f, 0.32f, 0.9f) : new Color(0.86f, 0.84f, 0.92f, 0.75f), leaf ? new Color(0.25f, 0.35f, 0.22f, 0f) : new Color(0.6f, 0.6f, 0.75f, 0f), 0.4f, leaf ? 2 : 1);
             }
             if ((sigh -= dt) <= 0 && sees) { sigh = Random.Range(3.5f, 6f); Sfx.Play("yawn_near", Mathf.Lerp(0.6f, 0.2f, d.magnitude / 6f), 0.08f); }

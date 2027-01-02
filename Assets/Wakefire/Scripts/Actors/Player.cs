@@ -303,8 +303,9 @@ namespace Wakefire
             Shader.SetGlobalVector(WalkId, new Vector4(pos.x, pos.y, Passing == null && state != State.Dead ? 1f : 0f, 0f));       // (the grass gives way to him)
             Pass();
 
-            if (anim.model) anim.model.frozen = state == State.Stone;
-            float stoneWant = state == State.Stone ? 1f : 0f;
+            Patience(dt);
+            if (anim.model) anim.model.frozen = state == State.Stone || Patient;
+            float stoneWant = state == State.Stone || Patient ? 1f : 0f;
             if (stoneShown != stoneWant) { stoneShown = Mathf.MoveTowards(stoneShown, stoneWant, dt * 7f); anim.sr.sharedMaterial.SetFloat("_Stone", stoneShown); }
             if (hurtFlash > 0)
             {
@@ -461,7 +462,7 @@ namespace Wakefire
         public static bool Acts(Prop p) => HouseDoor(p) || HandGong(p) || p.Kind == "latch" || p.Kind == "sign" || p.Kind == "well" || p.Kind == "gate" || p.Kind == "npc" || p.Kind == "pot" || p.Kind == "roots" ||
                                     p.Kind == "chest" || p.Kind == "bigchest" || p.Kind == "lockdoor" || p.Kind == "bigdoor" || p.Kind == "look" || p.Kind == "stairs" ||
                                     p.Kind == "dreamlock" || p.Kind == "plankgap" || p.Kind == "bluelamp" || p.Kind == "standard" || p.Kind == "scale" || p.Kind == "crack" ||
-                                    (p.Kind == "dreamthing" && Pocket.There(p)) || (p.Kind == "block" && Stone.Of(p) && Stone.Of(p).Mirror != 0);
+                                    (p.Kind == "dreamthing" && Pocket.There(p)) || p.Kind == "rksocket" || p.Kind == "rkwall" || p.Kind == "windkey" || p.Kind == "crank" || (p.Kind == "block" && Stone.Of(p) && Stone.Of(p).Mirror != 0);
 
         /// <summary>A house door standing shut (the map gives it something to say for itself), and a gong that is rung by hand.</summary>
         public static bool HouseDoor(Prop p) => p.Kind == "bars" && p.data.who != null && p.data.who.StartsWith("door|");
@@ -470,12 +471,12 @@ namespace Wakefire
         Act WhatNow()
         {
             var n = NpcInFront();
-            if (n != null && n.talk != null) return Act.Talk;
+            if (n != null && n.talk != null) return n.key ? Act.Turn : n.statue ? Act.Look : Act.Talk;
             if (Answerer() != null) return Act.Talk;
             var pr = ActProp();
             if (pr != null && pr.Kind == "dreamthing") return Act.Take;
             if (pr != null && pr.Kind == "standard" && !Story.Has(pr.data.id)) return Act.Lower;
-            if (pr != null && pr.Kind == "block") return Act.Turn;
+            if (pr != null && (pr.Kind == "block" || pr.Kind == "windkey" || pr.Kind == "crank")) return Act.Turn;
             if (pr != null)
                 return pr.Kind == "chest" || pr.Kind == "bigchest" || pr.Kind == "lockdoor" || pr.Kind == "bigdoor" || pr.Kind == "gate" || pr.Kind == "latch" ? Act.Open
                      : pr.Kind == "sign" ? Act.Read : pr.Kind == "npc" ? Act.Talk : Act.Look;
@@ -509,7 +510,7 @@ namespace Wakefire
         /// <summary>Standing over water or a drop when the dream gives out means going in.</summary>
         void CheckGround()
         {
-            if (state == State.Dead || state == State.Cutscene) return;
+            if (state == State.Dead || state == State.Cutscene || Aloft) return;
             var feet = new Rect(pos - new Vector2(0.12f, 0.06f), new Vector2(0.24f, 0.12f));
             bool overPit = false, falling = false;
             bool dream = Dream.I && Dream.I.IsDreamAt(pos);
@@ -775,6 +776,7 @@ namespace Wakefire
                 Fx.Embers(b.basePos + new Vector2(0, 1f), 10);
                 Interacted?.Invoke(b);
             }
+            else if (Story.I && !Story.I.Running && Story.I.Stoke(this)) { }          // (a cold grate, or a cold boiler)
             else
             {
                 Sfx.Play("lantern");
@@ -785,7 +787,7 @@ namespace Wakefire
             }
         }
 
-        /// <summary>Sandals on grass, sand, planks, stone; in the dream, over water, on moonlight.</summary>
+        /// <summary>Sandals on grass, sand, planks, stone, and the Tock's riveted plate; in the dream, over water, on moonlight.</summary>
         string StepSound(int i)
         {
             var m = Map.Current;
@@ -794,7 +796,7 @@ namespace Wakefire
             // in the rain the street is a puddle; in the cold it is snow underfoot
             if (c != 'm' && c != 'w' && Sky.ColdAt(pos)) return "step_snow" + i;
             if (c != 'm' && c != 'w' && Sky.WetAt(pos)) return "step_wet" + i;
-            return c switch { 'g' => "step_grass" + i, 's' => "step_sand" + i, 'w' => "step_wood" + i, 'm' => "step_moon" + i, _ => "step" + i };
+            return c switch { 'g' => "step_grass" + i, 's' => "step_sand" + i, 'w' => "step_wood" + i, 'm' => "step_moon" + i, 'i' => "step_iron" + i, _ => "step" + i };
         }
 
         /// <summary>The action button with something in front of him. False when there was nothing to act on.</summary>
@@ -804,7 +806,7 @@ namespace Wakefire
             if (n != null && n.talk != null)
             {
                 // on the first night there is no dream to meet anyone in: a sleeper is just a sleeper
-                bool sleeper = Story.FirstNight && n.layer == WorldLayer.Waking && !n.id.StartsWith("goat");
+                bool sleeper = Story.FirstNight && n.layer == WorldLayer.Waking && !Story.Beast(n.id) && !n.id.StartsWith("vell_") && !n.id.StartsWith("tock_") && !n.id.StartsWith("rook_");
                 Story.Run(sleeper ? Story.I.FirstNightTalk(n) : n.talk(), n);
                 return true;
             }
@@ -820,6 +822,7 @@ namespace Wakefire
         /// <summary>Something in front of him that is not one of the townsfolk and can be spoken to all the same.</summary>
         IAnswers Answerer()
         {
+            if (TownClock.I && TownClock.I.Answers(this)) return TownClock.I;          // (a clock that wants to be told the hour)
             foreach (var e in Enemy.All)
                 if (e && e is IAnswers a && a.Answers(this)) return a;
             return null;
@@ -854,7 +857,11 @@ namespace Wakefire
                 Fx.Sparks(pos + Dir * 0.5f + new Vector2(0, 0.6f), new Color(1f, 0.86f, 0.55f), 7);
                 PixelView.I.Shake(1, 0.1f);
                 HitStop.Do(0.04f);
-                if (h.source && h.source.GetComponent<Enemy>() is Enemy foe) foe.Blocked(this);
+                if (h.source && h.source.GetComponent<Enemy>() is Enemy foe)
+                {
+                    foe.Blocked(this);
+                    if (Story.Has("item_sprung")) { foe.Sprung(this); Sfx.Play("tock_spring", 0.8f, 0.05f); }
+                }
                 return;
             }
             if (!health.Take(h)) return;

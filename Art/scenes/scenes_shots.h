@@ -1,7 +1,0 @@
-// name, how many layers, where we stand, what is there
-#define MORE_SHOTS {"city", 1, city_shot, city_set}, {"god", 2, god_shot, god_set}, {"godh", 2, godh_shot, god_set}, {"gode", 2, gode_shot, god_set}, {"stair", 1, stair_shot, stair_set}, {"post", 2, post_shot, post_set}, {"carry", 1, carry_shot, carry_set}, {"walk0", 1, walk0_shot, walk0_set}, {"walk", 3, walk_shot, walk_set}, \
-  {"watch", 2, watch_shot, watch_set}, {"watchc", 2, watchc_shot, watch_set}, {"hill", 2, hill_shot, hill_set}, {"grave", 1, grave_shot, grave_set}, {"sea", 2, sea_shot, sea_set}, {"sun", 1, sun_shot, sun_set}, \
-  {"bed0", 2, bed0_shot, bed0_set}, {"bed2", 2, bed2_shot, bed2_set}, {"piece0", 2, piece0_shot, piece0_set}, {"piece2", 3, piece2_shot, piece2_set}, {"herd0", 2, herd0_shot, herd_set}, {"herd1b", 2, herd1b_shot, herd_set}, {"herd2", 2, herd2_shot, herd_set}, \
-  {"roll0", 3, roll0_shot, roll0_set}, {"roll2", 3, roll2_shot, roll_set}, {"bower0", 1, bower0_shot, bower0_set}, {"bower1b", 2, bower1_shot, bower_set}, {"bower2", 2, bower2_shot, bower2_set}, \
-  {"bull0", 2, bull0_shot, bull_set}, {"bull1b", 2, bull1b_shot, bull_set}, {"bull2", 2, bull2_shot, bull2_set}, {"king0", 2, king0_shot, king0_set}, {"king1b", 2, king1b_shot, king_set}, {"king2", 2, king2_shot, king_set}, \
-  {"bedf", 4, bedf_shot, bedf_set}, {"piecef", 4, piecef_shot, piecef_set}, {"herdf", 3, herdf_shot, herdf_set}, {"rollf", 4, rollf_shot, rollf_set}, {"bowerf", 3, bowerf_shot, bowerf_set}, {"bullf", 3, bullf_shot, bullf_set}, {"kingf", 3, kingf_shot, kingf_set},

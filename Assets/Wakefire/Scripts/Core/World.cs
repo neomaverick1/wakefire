@@ -25,7 +25,7 @@ namespace Wakefire
         public static bool Houses(string map) => !string.IsNullOrEmpty(map) && map.EndsWith("_in");
 
         /// <summary>The place a map belongs to on the world map: itself, or for the rooms of a town's houses, the town.</summary>
-        public static string Outer(string map) => Houses(map) ? map.Substring(0, map.Length - 3) : map;
+        public static string Outer(string map) => map == "vell_in" || map == "roofs" ? "lowtown" : map == "tock_in" ? "cliffs" : Houses(map) ? map.Substring(0, map.Length - 3) : map;
 
         IEnumerator GoRoutine(string map, string spawn, MarkerJson by = null)
         {
@@ -41,12 +41,14 @@ namespace Wakefire
             bool newPlace = map != CurrentMap;
             string was = CurrentMap;
             // (going indoors: where the door was, for the world map)
-            if (p && Houses(map) && !Houses(was)) { Story.SetCount("outer_x", Mathf.RoundToInt(p.pos.x * 16f)); Story.SetCount("outer_y", Mathf.RoundToInt(-p.pos.y * 16f)); }
+            if (p && (Houses(map) || map == "roofs") && !Houses(was) && was != "roofs") { Story.SetCount("outer_x", Mathf.RoundToInt(p.pos.x * 16f)); Story.SetCount("outer_y", Mathf.RoundToInt(-p.pos.y * 16f)); }
             EnterMap(map, spawn);
             if (Dream.I && Dream.I.Sweeping) Dream.I.SetInstant(Dream.I.Dreaming);      // (the ring belongs to the place he left)
             Save.Write(map, CurrentSpawn ?? spawn);
             // into a house, or from one room of it to another: the room says what it is; out of one, the town does not need to
-            if (Houses(map)) { if (Rooms.I && Rooms.I.current != null && !string.IsNullOrEmpty(Rooms.I.current.name)) Notices.Room(Rooms.I.current.name); }
+            // (one with a name of its own says that first, whichever way he comes in)
+            if (newPlace && Places.Own(map)) Notices.Place(map);
+            else if (Houses(map)) { if (Rooms.I && Rooms.I.current != null && !string.IsNullOrEmpty(Rooms.I.current.name)) Notices.Room(Rooms.I.current.name); }
             else if (newPlace && !Houses(was)) Notices.Place(map);
             yield return null;
             hole = p ? Doorways.Behind(p.pos, p.Dir) : null;
@@ -86,7 +88,7 @@ namespace Wakefire
             // (no scene playing, no title up, no way through a door), the game lifts it itself
             if (Fade.Amount > 0.98f && Title.I == null && !(Story.I && Story.I.Running))
             {
-                darkFor += Time.unscaledDeltaTime;
+                darkFor += Mathf.Min(Time.unscaledDeltaTime, 0.1f);          // (one long frame, while a town is being put up, is one frame)
                 if (darkFor > 1.2f) { darkFor = 0; Debug.LogWarning("[game] the screen was left dark; lifting it"); StartCoroutine(Fade.In(0.4f)); }
             }
             else darkFor = 0;
@@ -390,7 +392,25 @@ namespace Wakefire
                     Story.Run(Story.Narrate(pl.hasSword ? "Olive roots, as thick as your arm, grown right across the way.^This is what the blade is for."
                                                         : string.IsNullOrEmpty(p.data.text) ? "Roots, grown right across the way." : p.data.text));
                     return true;
+                case "rksocket": Story.Run(Story.I.RookSocket()); return true;
+                case "rkwall": Story.Run(Story.Narrate("Bricks, put in by somebody in a hurry, in a place where there used to be a door.^You knock. They ring. It would want a much bigger fist than yours.")); return true;
+                case "windkey": case "crank":
+                    { var w = Works.Of(p); if (w) w.Turn(); }
+                    return true;
                 case "lockdoor":
+                    if (p.data.id != null && p.data.id.StartsWith("vl_"))
+                    {
+                        // (a door of the Vell: their master key opens it and is not used up. No other key does: a small key is some other place's, and would be missed there)
+                        if (!Story.Has("vell_master"))
+                        {
+                            Story.Run(Story.Narrate("Locked. No keyhole to speak of: a slot the width of a fingernail, very clean.^Whatever opens this was cut by somebody with small, careful hands."));
+                            return true;
+                        }
+                        Story.Set("door_" + p.data.id);
+                        foreach (var half in Map.Current.props.ToArray()) if (half && half.Kind == "lockdoor" && half.data.id == p.data.id) half.Open();
+                        Sfx.Play("unlock");
+                        return true;
+                    }
                     if (pl.keys <= 0) { Story.Run(Story.Narrate("Locked. A small bronze keyhole, green with age.")); return true; }
                     pl.keys--;
                     Story.Set("door_" + p.data.id);

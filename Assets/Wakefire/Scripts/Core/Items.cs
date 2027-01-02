@@ -17,6 +17,9 @@ namespace Wakefire
             /// <summary>...and whose words do (the Pocket says what is in it).</summary>
             public Func<string> aboutNow;
             public string About => aboutNow != null ? aboutNow() : about;
+            /// <summary>...and, for what is given on one thing for the next, its name.</summary>
+            public Func<string> nameNow;
+            public string Name => nameNow != null ? nameNow() : name;
         }
 
         /// <summary>The ones that go on the item button, in the order the item page shows them.</summary>
@@ -46,6 +49,9 @@ namespace Wakefire
             new Def { id = "sword", name = "Khopesh of the Watch", art = "khopesh", have = () => Story.Has("item_sword"),
                       about = "The first watchman's own blade, hooked like a sickle.|Three cuts, if you keep swinging." },
             new Def { id = "shield", name = "Bronze Mirror Shield", art = "mirror_shield", have = () => Story.Has("item_shield"),
+                      nameNow = () => Story.Has("item_sprung") ? "Sprung Mirror Shield" : "Bronze Mirror Shield",
+                      aboutNow = () => Story.Has("item_sprung") ? "Hold the action button with nothing in front of you to raise it.|There is a spring in it, of the Tock's making: what hits it goes back twice as far."
+                          : "Hold the action button with nothing in front of you to raise it.|Blows from the front stop on it, and fire goes back where it came from.",
                       about = "Hold the action button with nothing in front of you to raise it.|Blows from the front stop on it, and fire goes back where it came from." },
             new Def { id = "oil", name = "Night Oil", art = "night_oil", have = () => Story.Has("item_oil"),
                       about = "A sip before you nod off and your dreams last twice as long.|It is mostly fish oil." },
@@ -56,15 +62,27 @@ namespace Wakefire
             new Def { id = "bigkey", name = "Bull Key", art = "big_key", have = () => Story.Has("bigkey"),
                       about = "Horned, heavy, and warm to the touch, as if something has been breathing on it." },
             new Def { id = "ghostkey", name = "Ghost Key", art = "ghost_key", have = () => Story.Has("ghostkey"),
-                      about = "The key to the king's own door. It died in the lock, four hundred years ago.|The dead of his house step aside for whoever carries it. They think you are management." },
+                      about = "The key to the king's own door. It died with the steward who kept it.|The dead of his house step aside for whoever carries it. They think you are management." },
             new Def { id = "hillkey", name = "Key to the Hill", art = "hill_key", have = () => Story.Has("item_hillkey"),
                       about = "It opens the gate to the Hill of Sleepers.|Nobody has ever asked for it back." },
             new Def { id = "figs", name = "Old Belu's Figs", art = "figs", have = () => Story.Has("item_figs") && !Story.Has("figs_given"),
-                      about = "Four hundred years late, for a widow in the Lower Town.|He would like her to know he is sorry about the wait." },
+                      about = "Forty years late, for a widow who walks her round by the Temple Gate.|He would like her to know he is sorry about the wait." },
             new Def { id = "drumstick", name = "Kessi's Drumstick", art = "drumstick", have = () => Story.Has("item_drumstick"),
+                      aboutNow = () => "Olive wood, with a wad of wool on one end. The other end has been chewed.|" + (Story.Has("cold_done") ? "It has stopped one rain and one snow. Kessi is not going to believe it."
+                                     : "The dance drum on the threshing floor of the Olive Terraces is waiting for it."),
                       about = "Olive wood, with a wad of wool on one end. The other end has been chewed.|The dance drum on the threshing floor of the Olive Terraces is waiting for it." },
             new Def { id = "scrolls", name = "Scrolls", art = "scroll", have = () => Scrolls > 0,
                       about = "A plan of every place that had one to find. Inside that place, the map page shows it.|Somebody drew a goat on the crypt's. Nobody admits to the goat." },
+            // (what the Vell give him is given on, one thing for the next: one tray, and whichever of them he has now)
+            new Def { id = "vell", name = "Keepsake of the Vell", art = "vell_wick", have = () => Story.VellCarried != null,
+                      artNow = () => Story.VellCarried?[0] ?? "vell_wick", nameNow = () => Story.VellCarried?[1] ?? "Keepsake of the Vell", aboutNow = () => Story.VellCarried?[2] ?? "One of the things the hooded people trade in.",
+                      about = "One of the things the hooded people trade in." },
+            new Def { id = "tock", name = "Something of the Tock's", art = "tock_oil", have = () => Story.TockCarried != null,
+                      artNow = () => Story.TockCarried?[0] ?? "tock_oil", nameNow = () => Story.TockCarried?[1] ?? "Something of the Tock's", aboutNow = () => Story.TockCarried?[2] ?? "Made in the sea cliff, by hand, to a drawing.",
+                      about = "Made in the sea cliff, by hand, to a drawing." },
+            new Def { id = "rook", name = "Something of the Rook's", art = "rook_feather", have = () => Story.RookCarried != null,
+                      artNow = () => Story.RookCarried?[0] ?? "rook_feather", nameNow = () => Story.RookCarried?[1] ?? "Something of the Rook's", aboutNow = () => Story.RookCarried?[2] ?? "From the roofs. It weighs more than it looks.",
+                      about = "From the roofs. It weighs more than it looks." },
         };
 
         static readonly string[] ScrollFlags = { "item_map_crypt", "item_map_zig", "item_map_barrow", "item_map_tomb", "item_map_prompt" };

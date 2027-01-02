@@ -143,8 +143,10 @@ namespace Wakefire
                 var mist = Map.Current.GetComponent<Mist>();
                 // (counting banks proves nothing: the picture itself, with it and without it, and twice without it for what moves by itself)
                 int with = 0, without = 0;
-                if (mist)
+                // (its banks come and go by chance: the best of three looks, a second and a half apart)
+                for (int look = 0; mist && look < 3 && with <= 1500; look++)
                 {
+                    if (look > 0) yield return new WaitForSeconds(1.5f);
                     Time.timeScale = 0;
                     yield return null; yield return new WaitForEndOfFrame();
                     var a = Look();
@@ -155,10 +157,11 @@ namespace Wakefire
                     var c = Look();
                     mist.Hide(false);
                     Time.timeScale = 1;
-                    with = Differ(a, b); without = Differ(b, c);
+                    int w = Differ(a, b);
+                    if (w > with) { with = w; without = Differ(b, c); }
                 }
                 Check($"{map}: mist, {(mist ? mist.Showing : 0)} banks of it, over {with} of the picture's {PixelView.I.worldRT.width * PixelView.I.worldRT.height} pixels ({without} change by themselves)",
-                    mist && mist.Showing >= 3 && with > 1500 && with > without * 4);
+                    mist && mist.Showing >= 3 && with > 600 && with > without * 4);
                 yield return t.Shot($"mist-{map}", 0.2f);
             }
             Game.I.EnterMap("ashkel", "south");

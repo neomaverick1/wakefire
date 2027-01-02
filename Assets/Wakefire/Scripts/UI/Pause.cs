@@ -353,7 +353,7 @@ namespace Wakefire
 
         const int Box = Relief.Tray;
 
-        /// <summary>How far apart the trays stand: room for eleven in a row, and no further apart than looks like a row.</summary>
+        /// <summary>How far apart the trays stand: room for a dozen in a row, and no further apart than looks like a row.</summary>
         int Pitch => Mathf.Clamp((IW - Box) / (Items.Kept.Length - 1), Box, 30);
 
         /// <summary>The trays of the item page, every thing in its own: a row of what can go on the item button, then
@@ -410,7 +410,7 @@ namespace Wakefire
                 if (n > fit) bad.Add($"{what}: {n} lines, room for {fit}");
             }
             foreach (var d in Items.Usable) { Try(d.id, d.about); Try(d.id + " (now)", d.About); if (PixelFont.Main.Measure(d.name) > wide) bad.Add(d.id + ": name too wide"); }
-            foreach (var d in Items.Kept) { Try(d.id, d.about); Try(d.id + " (now)", d.About); if (PixelFont.Main.Measure(d.name) > wide) bad.Add(d.id + ": name too wide"); }
+            foreach (var d in Items.Kept) { Try(d.id, d.about); Try(d.id + " (now)", d.About); if (Mathf.Max(PixelFont.Main.Measure(d.name), PixelFont.Main.Measure(d.Name)) > wide) bad.Add(d.id + ": name too wide"); }
             foreach (var t in Pocket.Things) Try("pocket " + t.id, "In it: " + t.name + ".|" + t.about.Replace("|", " "));
             return bad;
         }
@@ -496,11 +496,11 @@ namespace Wakefire
             bool mine = has && cur.use && Items.Current == cur.def;
             if (has)
             {
-                f.DrawString(cv, tx, w.y + 4, cur.def.name, Gold, Sh);
+                f.DrawString(cv, tx, w.y + 4, cur.def.Name, Gold, Sh);
                 // which kind of thing it is, at the far end of its name's line when there is room
                 string kind = !cur.use ? "CARRIED" : mine ? "ON THE ITEM BUTTON" : "FOR THE ITEM BUTTON";
                 int kw = f.Measure(kind);
-                if (tx + f.Measure(cur.def.name) + 10 + kw <= w.xMax - 8) f.DrawString(cv, w.xMax - 8 - kw, w.y + 4, kind, mine ? Bronze : Faint, Sh);
+                if (tx + f.Measure(cur.def.Name) + 10 + kw <= w.xMax - 8) f.DrawString(cv, w.xMax - 8 - kw, w.y + 4, kind, mine ? Bronze : Faint, Sh);
                 cv.HLine(tx, w.y + 14, tw, BronzeD);
                 int ly = w.y + FirstLine, fit = LinesThatFit(w), n = 0;
                 foreach (var line in Lines(cur.def.About, tw))
@@ -725,7 +725,7 @@ namespace Wakefire
             string map = Game.Outer(Game.I.CurrentMap);
             var p = Player.I;
             // (inside a house he is, as far as the world map cares, standing at its door)
-            Vector2 w = Game.Houses(Game.I.CurrentMap) ? new Vector2(Story.Count("outer_x") / 16f, -Story.Count("outer_y") / 16f) : p ? p.pos : Vector2.zero;
+            Vector2 w = Game.Houses(Game.I.CurrentMap) || Game.I.CurrentMap == "roofs" ? new Vector2(Story.Count("outer_x") / 16f, -Story.Count("outer_y") / 16f) : p ? p.pos : Vector2.zero;
             foreach (var pl in world.places)
                 if (pl.map == map) { place = pl; at = new Vector2(w.x * 16f, -w.y * 16f); return true; }
             foreach (var ins in world.inside)

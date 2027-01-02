@@ -36,7 +36,11 @@ namespace Wakefire
             Ensure();
             AudioSource src = null;
             foreach (var s in I.pool) if (!s.isPlaying) { src = s; break; }
-            if (src == null) src = I.pool[0];
+            if (src == null)          // (all of them busy: the one that is nearest to its end gives way)
+            {
+                float most = -1f;
+                foreach (var s in I.pool) { float k = s.clip ? s.time / s.clip.length : 1f; if (k > most) { most = k; src = s; } }
+            }
             src.clip = c;
             src.volume = vol * Volume;
             src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);

@@ -38,6 +38,11 @@ namespace Wakefire
             int bad = 0;
             void Check(string what, bool ok) { t.Note((ok ? "ok   " : "FAIL ") + what); if (!ok) bad++; }
             Save.ClearAll(); Save.Use(0);
+            // (colours as colours, and what is data as data: a lintel once came in as the second, and was too pale)
+            var all = Resources.LoadAll<Texture2D>("Objects"); int data = 0; string wrong = "";
+            foreach (var x in all) { bool d = x.name.EndsWith("_lin"); if (d) data++; if (x.isDataSRGB == d) wrong += " " + x.name; }
+            Check($"every picture of the maps is taken in as what it is: {all.Length - data} colours, {data} data, wrong:{(wrong == "" ? " none" : wrong)}", wrong == "" && all.Length > 3000);
+            all = null; yield return Resources.UnloadUnusedAssets();
             DialogueBox.AutoAdvance = 0.1f;
             Game.I.Begin(false);
             Story.Abort();

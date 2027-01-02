@@ -25,6 +25,8 @@ namespace Wakefire
         public string voice = "man";
         public int orderBias;
         public float lift;                         // drawn this far above where they stand (someone sitting on a seat)
+        public bool key;                           // what he does with his hands here is turn a key, not talk
+        public bool statue;                        // ...and here there is only looking
         public System.Func<IEnumerator> notice;   // said once, when Azar first comes near
         public string snore;                       // sleepers breathe loud enough to hear when Azar is close
         float snoreClock = UnityEngine.Random.Range(1.5f, 8f);
@@ -54,10 +56,11 @@ namespace Wakefire
             body.transform.SetParent(go.transform, false);
             var sr = body.AddComponent<SpriteRenderer>();
             sr.sharedMaterial = Mat(layer);
+            if (sheet.StartsWith("vell_") || sheet.StartsWith("tock_") || sheet.StartsWith("rook_")) sr.sharedMaterial = PeopleMat(layer);
             n.anim = body.AddComponent<SpriteAnim>();
             n.anim.sr = sr;
             n.anim.modelAs = look != null ? look : Cast.LooksOf(id, sheet);
-            n.anim.sheet = SpriteSheet.Load(sheet);
+            n.anim.sheet = SpriteSheet.Load(SpriteSheet.Own(sheet, id));
             n.anim.Play(anim, facing, true);
             n.anim.time = UnityEngine.Random.value * 3f;   // sleepers breathe out of step
             n.shadow = MakeShadow(go.transform, layer);
@@ -66,6 +69,15 @@ namespace Wakefire
             All.Add(n);
             n.Place();
             return n;
+        }
+
+        static readonly Material[] people = new Material[3];
+        /// <summary>The three peoples are drawn pictures and not figures from the model stage; their material says that they are somebody all the same.</summary>
+        static Material PeopleMat(WorldLayer layer)
+        {
+            int i = (int)layer;
+            if (!people[i]) { people[i] = new Material(Mat(layer)); people[i].SetFloat("_Person", 1f); }
+            return people[i];
         }
 
         static Material matGhost;
@@ -150,6 +162,9 @@ namespace Wakefire
             idleAnim = a;
             anim.Play(a, facing, true);
         }
+
+        /// <summary>From now on they stand like this, even if it is settled in the middle of a talk with them.</summary>
+        public void Settle(string a) { idleAnim = a; talkAnimBefore = a; anim.Play(a, facing, true); }
 
         public void FaceTowards(Vector2 p)
         {
@@ -273,6 +288,9 @@ namespace Wakefire
             anim.SetFacing(facing);
             if (solid != null) solid.r.position = new Vector2(pos.x - 0.3f, pos.y - 0.12f);
         }
+
+        /// <summary>Moved by something other than its own round: what is solid of it goes with it.</summary>
+        public void Shift() { if (solid != null) solid.r.position = new Vector2(pos.x - 0.3f, pos.y - 0.12f); }
 
         void Place()
         {

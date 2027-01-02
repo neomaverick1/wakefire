@@ -15,7 +15,7 @@ namespace Wakefire
         public float rooted;
         public bool Rooted => rooted > 0;
         /// <summary>Out of sight (under a bell): nothing draws him and nothing should aim at him.</summary>
-        public bool Hidden => hidden;
+        public bool Hidden => hidden || Patient;
 
         /// <summary>Something has him. He cannot go anywhere; what he can do about it is the holder's business
         /// (it reads the buttons). False if he cannot be taken just now: mid-roll, in a story, already held.</summary>

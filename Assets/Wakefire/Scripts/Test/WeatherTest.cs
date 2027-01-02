@@ -129,7 +129,7 @@ namespace Wakefire
             // ---------------------------------------------------------------- the rain
             yield return Go("ashkel", 400, 236, "rain");
             var wx = Read(v.weatherRT); var w = Read(v.worldRT);
-            float pools = Share(w, c => c.a > 30 && c.a < 60), wet = Share(w, c => c.a > 160 && c.a < 252), over = wx.Average(c => c.a / 255f);
+            float pools = Share(w, c => c.a > 45 && c.a < 60), wet = Share(w, c => c.a > 160 && c.a < 252), over = wx.Average(c => c.a / 255f);
             yield return t.Shot("rain", 0f);
             Check($"it rains in the upper city: rain lies over {over * 100:0.0}% of the picture, {pools * 100:0.0}% of it is puddle and {wet * 100:0}% wet stone that shines", over > 0.05f && over < 0.45f && pools > 0.02f && pools < 0.25f && wet > 0.15f);
             // beside a torch it is gold, away from it it is not (the same rain: only where it falls differs)
@@ -150,7 +150,7 @@ namespace Wakefire
             // puddles take their time
             Sky.I.rained = 0.05f;
             yield return new WaitForEndOfFrame(); yield return new WaitForEndOfFrame();
-            float early = Share(Read(v.worldRT), c => c.a > 30 && c.a < 60);
+            float early = Share(Read(v.worldRT), c => c.a > 45 && c.a < 60);
             Check($"when it has only just begun there are no puddles ({early * 100:0.0}% of the picture, {pools * 100:0.0}% once it has rained a while)", early < pools * 0.25f);
             Sky.I.rained = 1f;
             // what it is like to run through one
@@ -211,10 +211,10 @@ namespace Wakefire
             float asleep = Share(Read(v.weatherRT), c => c.a > 4);
             Check($"it does not snow in a dream ({awake * 100:0.0}% of the picture awake, {asleep * 100:0.00}% asleep)", awake > 0.01f && asleep < 0.0005f);
             Dream.I.SetInstant(false);
-            // (a terrace wall is let into the ground, and the snow used to go over it as if it were grass)
+            // (a terrace wall is let into the ground, and the snow used to go over it as if it were grass; here it stands twelve dots out of its line: terraces_map.py, STEPS)
             yield return Go("terraces", 660, 210, "cold");
             w = Read(v.worldRT);
-            float wall = WhiteIn(w, v.worldRT, 560, 163, 740, 178), field = WhiteIn(w, v.worldRT, 748, 184, 788, 196);      // (outside the light of his lamp)
+            float wall = WhiteIn(w, v.worldRT, 572, 175, 700, 183), field = WhiteIn(w, v.worldRT, 748, 184, 788, 196);      // (outside the light of his lamp)
             yield return t.Shot("a wall in the snow", 0f);
             Check($"the snow goes on top of a wall and not over it ({wall * 100:0}% of the face of it is white, {field * 100:0}% of the field in front of it)", wall < 0.4f && field > 0.8f);
             yield return Go("temple_yard", 320, 470, "cold");
@@ -231,7 +231,7 @@ namespace Wakefire
             Check($"under a roof there is no weather (sky {Shader.GetGlobalVector("_WF_Sky")})", Shader.GetGlobalVector("_WF_Sky").x < 0.01f && Shader.GetGlobalVector("_WF_Sky").w < 0.5f);
             yield return Go("ashkel", 480, 236);
             w = Read(v.worldRT);
-            Check($"and when it is over it is over (snow {Share(w, White) * 100:0}%, puddles {Share(w, c => c.a > 30 && c.a < 60) * 100:0.0}%)", Mathf.Abs(Share(w, White) - whiteBefore) < 0.04f && Share(w, c => c.a > 30 && c.a < 60) < 0.002f);
+            Check($"and when it is over it is over (snow {Share(w, White) * 100:0}%, puddles {Share(w, c => c.a > 45 && c.a < 60) * 100:0.0}%)", Mathf.Abs(Share(w, White) - whiteBefore) < 0.04f && Share(w, c => c.a > 45 && c.a < 60) < 0.002f);
             yield return OnHim(n => left = n);
             Check($"nor does it stay lying on anybody ({lies} pixels of it on him in the snow, {left} when the snow is gone)", lies >= 6 && lies < 400 && left == 0);
             // ---------------------------------------------------------------- and the floors somebody polished

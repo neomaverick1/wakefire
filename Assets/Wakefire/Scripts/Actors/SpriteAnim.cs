@@ -9,7 +9,7 @@ namespace Wakefire
 {
     public enum Facing { Down, Up, Left, Right }
 
-    [Serializable] public class SheetJson { public int size; public float[] pivot; public AnimJson[] anims; }
+    [Serializable] public class SheetJson { public int size; public float[] pivot; public AnimJson[] anims; public string looks; }
     [Serializable] public class AnimJson { public string name, dir; public int row, frames; }
 
     public class SpriteSheet
@@ -18,35 +18,49 @@ namespace Wakefire
         public string name;
         static readonly Dictionary<string, SpriteSheet> cache = new Dictionary<string, SpriteSheet>();
 
+        /// <summary>The sheet of one of the three peoples who has a cloth of his own ("vell_orb" of "vell_glim": vell_orb_glim), or that of his kind.</summary>
+        public static string Own(string sheet, string id)
+        {
+            if (id == null || !(sheet.StartsWith("vell_") || sheet.StartsWith("tock_"))) return sheet;
+            string own = sheet + id.Substring(id.LastIndexOf('_'));
+            return Resources.Load<TextAsset>("Sprites/" + own) ? own : sheet;
+        }
+
         public static SpriteSheet Load(string name)
         {
             if (cache.TryGetValue(name, out var s)) return s;
             s = new SpriteSheet { name = name };
-            var tex = Resources.Load<Texture2D>("Sprites/" + name);
-            tex.filterMode = FilterMode.Point;
+            // (whoever has a model is drawn from that: of his old sheet only how many pictures a movement has is wanted, and not one of them is loaded)
+            bool drawn = ModelDefs.For(name) == null;
+            var tex = drawn ? Resources.Load<Texture2D>("Sprites/" + name) : null;
+            if (drawn) tex.filterMode = FilterMode.Point;
             var meta = JsonUtility.FromJson<SheetJson>(Resources.Load<TextAsset>("Sprites/" + name).text);
             int S = meta.size;
             var pivot = new Vector2(meta.pivot[0] / S, 1f - meta.pivot[1] / S);
             foreach (var a in meta.anims)
             {
                 var arr = new Sprite[a.frames];
-                for (int i = 0; i < a.frames; i++)
+                for (int i = 0; drawn && i < a.frames; i++)
                 {
                     var rect = new Rect(i * S, tex.height - (a.row + 1) * S, S, S);
                     arr[i] = Sprite.Create(tex, rect, pivot, 16f, 0, SpriteMeshType.FullRect);
                 }
                 s.anims[a.name + ":" + a.dir] = arr;
             }
+            s.looks = meta.looks;
             cache[name] = s;
             return s;
         }
+
+        /// <summary>A sheet that has only the one picture of somebody: which way it looks ("left", "right", or straight out of it). The other way it is turned over.</summary>
+        public string looks;
 
         public Sprite[] Get(string anim, Facing f, out bool flip)
         {
             flip = f == Facing.Right;
             string d = f == Facing.Down ? "down" : f == Facing.Up ? "up" : "left";
             if (anims.TryGetValue(anim + ":" + d, out var arr)) return arr;
-            if (anims.TryGetValue(anim + ":down", out arr)) { flip = false; return arr; }
+            if (anims.TryGetValue(anim + ":down", out arr)) { flip = looks == "right" ? f == Facing.Left : looks == "left" && f == Facing.Right; return arr; }
             return null;
         }
     }

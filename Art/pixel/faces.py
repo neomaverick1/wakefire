@@ -14,6 +14,10 @@ from PIL import Image, ImageDraw
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 CAST = [f'{ROOT}/Assets/Wakefire/Scripts/Actors/{n}.cs' for n in ('Cast', 'Neighbours')]
 OUT = f'{ROOT}/Assets/Wakefire/Resources/Textures'
+# How big a head is now beside the one these faces were laid out for (3.1.11's, nine pixels across): the game's ModelDefs.Size x ModelDefs.Heads. A smaller head
+# gets the same face drawn in towards the pixel between the eyes. WHOLE: those whose heads were left as they were (the seven fights are kept).
+HEADS = 1.0
+WHOLE = {'king'}
 
 WHO = {
     # the Lower Town and the square
@@ -129,10 +133,18 @@ def people():
     return P
 
 
+def squeeze(v, s):
+    """A column or a row of the cell, drawn in towards the pixel between the eyes (7) for a head of that size; what was off the middle stays off it."""
+    d = v - 7; a = abs(d); b = int(a * s + 0.5)
+    if a >= 1 and b < 1: b = 1
+    return 7 + (b if d > 0 else -b)
+
+
 class Cell:
-    def __init__(self): self.a = np.zeros((16, 16, 4), np.uint8)
+    def __init__(self, s=1.0): self.a = np.zeros((16, 16, 4), np.uint8); self.s = s
     def put(self, pts, c):
         for (x, y) in pts:
+            if self.s < 0.999: x, y = squeeze(x, self.s), squeeze(y, self.s)
             if 0 <= x < 16 and 0 <= y < 16: self.a[y, x] = (*[int(round(min(1, max(0, v)) * 255)) for v in c], 255)
     def both(self, pts, c): self.put(pts, c); self.put([(14 - x, y) for (x, y) in pts], c)      # (and the same on the other side of the nose)
 
@@ -141,7 +153,7 @@ def mix(a, b, k): return tuple(p + (q - p) * k for p, q in zip(a, b))
 def mul(a, k): return tuple(v * k for v in a)
 
 
-def face(words, skin, hair, beard):
+def face(words, skin, hair, beard, size=1.0):
     W = dict(w.split('=') if '=' in w else (w, True) for w in words.split())
     ink, shade, deep, lit = (.09, .06, .08), mul(skin, .74), mul(skin, .50), mix(mul(skin, 1.14), (1, .95, .85), .18)
     blush, red, white, gold = mix(skin, (.88, .30, .28), .42), (.52, .13, .13), (.97, .95, .90), (.98, .80, .30)
@@ -151,7 +163,7 @@ def face(words, skin, hair, beard):
     eyes, brows, nose, mouth, hairy = (W.get(k, '') for k in ('eyes', 'brows', 'nose', 'mouth', 'beard'))
     out = []
     for cell in range(8):
-        c = Cell(); side = cell in (3, 4, 5, 7); shut = cell in (1, 4, 6, 7); talk = cell in (2, 5); sleep = cell in (6, 7)
+        c = Cell(size); side = cell in (3, 4, 5, 7); shut = cell in (1, 4, 6, 7); talk = cell in (2, 5); sleep = cell in (6, 7)
         if not side:
             # ---- beard first, the face goes over it
             if hairy == 'full': c.both([(4, 9), (4, 10), (4, 11), (5, 11), (5, 12), (6, 12), (7, 12), (6, 13), (7, 13), (5, 10)], bh); c.both([(5, 12), (6, 13)], bd); c.both([(5, 10)], bl)
@@ -276,13 +288,18 @@ def face(words, skin, hair, beard):
 
 
 def main():
+    # (--heads 0.68 --name faces_try2: the same faces for another size of head, under another name, for looking at)
+    args = sys.argv[1:]; heads, name = HEADS, 'faces'
+    if '--heads' in args: i = args.index('--heads'); heads = float(args[i + 1]); del args[i:i + 2]
+    if '--name' in args: i = args.index('--name'); name = args[i + 1]; del args[i:i + 2]
     P = people(); names = [n for n in WHO if n in P]; miss = [n for n in WHO if n not in P]
     S = np.zeros((16 * len(names), 16 * 8, 4), np.uint8)
     for r, n in enumerate(names):
-        for k, a in enumerate(face(WHO[n], *P[n])): S[r * 16:r * 16 + 16, k * 16:k * 16 + 16] = a
-    os.makedirs(OUT, exist_ok=True); Image.fromarray(S).save(f'{OUT}/faces.png'); open(f'{OUT}/faces_who.txt', 'w').write('\n'.join(names) + '\n')
+        for k, a in enumerate(face(WHO[n], *P[n], size=1.0 if n in WHOLE else heads)): S[r * 16:r * 16 + 16, k * 16:k * 16 + 16] = a
+    os.makedirs(OUT, exist_ok=True); Image.fromarray(S).save(f'{OUT}/{name}.png')
+    if name == 'faces': open(f'{OUT}/faces_who.txt', 'w').write('\n'.join(names) + '\n')
     print(len(names), 'faces', S.shape, 'nobody of that name:', miss)
-    if len(sys.argv) > 1:
+    if args:
         z = 6; cols = 9; cw, ch = 16 * z * 2 + 8, 16 * z + 16; R = Image.new('RGB', (cols * cw, ((len(names) + cols - 1) // cols) * ch), (70, 74, 96)); D = ImageDraw.Draw(R)
         for i, n in enumerate(names):
             skin = P[n][0]; x, y = (i % cols) * cw, (i // cols) * ch
@@ -290,7 +307,7 @@ def main():
                 b = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(b); d.ellipse((3, 2, 11, 13) if cell == 0 else (6, 2, 14, 13), fill=tuple(int(v * 255) for v in skin) + (255,))
                 f = Image.fromarray(S[i * 16:i * 16 + 16, cell * 16:cell * 16 + 16]); b.alpha_composite(f); b = b.resize((16 * z, 16 * z), 0); R.paste(b, (x + k * 16 * z, y), b)
             D.text((x + 4, y + 16 * z + 2), n, fill=(255, 255, 200))
-        D.text((4, 2), 'INTERNAL TEST', fill=(255, 255, 0)); R.save(sys.argv[1]); print(R.size)
+        D.text((4, 2), 'INTERNAL TEST', fill=(255, 255, 0)); R.save(args[0]); print(R.size)
 
 
 if __name__ == '__main__':

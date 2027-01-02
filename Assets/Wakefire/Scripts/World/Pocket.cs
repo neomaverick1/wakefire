@@ -450,7 +450,7 @@ namespace Wakefire
                             ? "The brow, in its two bronze shoes, with the mole at the far end of it.^For the first time in forty nights she is made fast to something.| She is, strictly, in port."
                             : InDream(pr.basePos)
                                 ? "The gangway, as it is every dusk: open, and waiting for the brow.^Three paces off, the top of the mole. A long way down between, something pale is lying on the stones."
-                                : "The gangway: a gap in her rail, and two bronze shoes for the brow to ride in.^The mole is three paces off, across a crack that goes down to the stones.| "
+                                : "The gangway: a gap in her rail, and two bronze shoes for the brow to ride in: the plank a crew walks ashore on.^The mole is three paces off, across a crack that goes down to the stones.| "
                                   + "The mate put the brow out here every night for thirty years. Forty nights ago he put it out on to a quay that was not there."));
                         return true;
                     }

@@ -7,6 +7,9 @@ namespace Wakefire
 {
     public partial class Story
     {
+        /// <summary>One shekel, two shekels.</summary>
+        static string Shekels(int n) => n == 1 ? "1 shekel" : n + " shekels";
+
         public void ReachSeen() =>
             Once("reach_seen", "An arm, from under the bed.^It is long, and grey, and it has more elbows than an arm needs.| "
                                + "There is nobody on the other end of it. You are almost sure there is nobody on the other end of it.");
@@ -60,19 +63,19 @@ namespace Wakefire
             {
                 p.SetState(Player.State.Talk, "idle");
                 yield return Narrate("The first bed of the First Watch has gone through your belt for a blade, found none, and put you out of its room.^It has standards.| "
-                                     + "{g}'TAKE THE BLADE'{/}, it said on the stair, first. You had assumed the order was a suggestion.");
+                                     + "The first rule cut in the stair is {g}'TAKE THE BLADE'{/}. You had taken it for a suggestion.");
             }
             else if (n == 0)
             {
                 p.SetState(Player.State.Talk, "idle");
                 yield return Narrate("Under the bed.^It is the same under as under every other bed. You knew that when you were four.| "
                                      + "It keeps you a moment, decides against you, and puts you out from under a different one."
-                                     + (took > 0 ? $"| It has kept {took} shekels. They will turn up. Things do, under beds." : "| It has kept your left sandal. You had not noticed you still had one."));
+                                     + (took > 0 ? $"| It has kept {Shekels(took)}. {(took == 1 ? "It" : "They")} will turn up. Things do, under beds." : "| It has kept your left sandal. You had not noticed you still had one."));
             }
             else if (took > 0 && n == 1)
             {
                 p.SetState(Player.State.Talk, "idle");
-                yield return Narrate($"{took} more shekels, gone under.^Somewhere down here there is a heap with your name on it. In your own purse's handwriting.");
+                yield return Narrate($"{(took == 1 ? "One more shekel" : took + " more shekels")}, gone under.^Somewhere down here there is a heap with your name on it, and it is doing well.");
             }
         }
 
@@ -112,7 +115,7 @@ namespace Wakefire
                 SetCount("under_hoard", 0);
                 Player.I.coins += had;
                 Sfx.Play("coin_big", 0.9f, 0.02f);
-                yield return Narrate($"Beside four hundred years of left sandals: {{g}}{had} shekels{{/}}, with your thumbprint still on them.^You take them back. Nothing under the beds objects.| Nothing under the beds is in a position to.");
+                yield return Narrate($"Beside four hundred years of left sandals: {{g}}{Shekels(had)}{{/}}, with your thumbprint still on {(had == 1 ? "it" : "them")}.^You take {(had == 1 ? "it" : "them")} back. Nothing under the beds objects.| Nothing under the beds is in a position to.");
             }
             else
                 yield return Narrate("Sandals. Four hundred years of them, and every one of them a left.^The First Watch was buried in its boots. Something under the beds has been correcting this, a night at a time.| "

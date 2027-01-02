@@ -11,7 +11,7 @@ import math
 import sys
 sys.path.insert(0, '/srv/Wakefire/Art/pixel')
 import numpy as np
-from forge import Model, M, Mat, RAMPS, hash2, fbm, vnoise, m_planks, m_mottle, m_stripes, m_ashlar, m_rubble
+from forge import Model, M, Mat, RAMPS, hexes, hash2, fbm, vnoise, m_planks, m_mottle, m_stripes, m_ashlar, m_rubble
 import town
 import harbour as hb
 
@@ -21,6 +21,10 @@ DW, DH = 2.5, 2.1                 # a doorway through a north wall, in tiles (th
 
 def rnd(seed):
     return np.random.default_rng(seed)
+
+
+# barley that has been in the sea and gone hard: the same colours as where it lies on her floor (ground.py, 'straw')
+RAMPS['barley'] = hexes('#2a2630', '#484038', '#6a5c44', '#8e7c50', '#b09c62', '#ccbc7c', '#e2d69c')
 
 
 # ------------------------------------------------------------------ marks
@@ -51,10 +55,12 @@ def m_cedar(w=5, wet=None, tide=None):
             below = z < ln
             t = np.where(below, t - 1.3, t)
             t = np.where(np.abs(z - ln) < 0.05, t + 1.9, t)
-            col = np.floor_divide(u, 2)
-            streak = hash2(col, 0, seed + 11)
-            weed = below & (streak > 0.6) & ((ln - z) < 0.2 + streak * 0.6) & ((u % 2) == 0)
-            t = np.where(weed, 1.4 + streak, t)
+            # (in clumps, as on the quay: strands three wide, light on their left, the longest in the middle of a clump)
+            lock = np.floor_divide(u, 3)
+            clump = hash2(np.floor_divide(u, 15), 1, seed + 12) > 0.42
+            streak = hash2(lock, 0, seed + 11) * (1.0 - 0.28 * np.abs(np.floor_divide(u, 3) % 5 - 2))
+            weed = below & clump & ((ln - z) < 0.10 + np.round(streak * 9) / 9.0 * 0.85)
+            t = np.where(weed, np.where((u % 3) == 0, 3.2, np.where((u % 3) == 1, 2.4, 1.5)), t)
             two = weed
         return t, two
     return f
@@ -592,11 +598,12 @@ def stem_post(seed=0):
 def breach_plug(seed=0):
     """What stopped the hole in her quarter when she settled: barley, sand, and the ends of her own planks."""
     m = Model()
-    gr = M('straw', 4.0, m_mottle(3, 0.5, specks=0.2, speck_t=-1.2))
-    m.part(); m.blob(0, 0.9, 0.0, 1.9, 1.0, 0.8, gr, seed=seed, bump=0.2, n=11, rings=6)
-    m.part(); m.blob(0.9, 0.5, 0.0, 0.9, 0.6, 0.45, M('straw', 3.4, m_mottle(4, 0.6)), seed=seed + 1, bump=0.2, n=9, rings=5)
+    # (one round heap of it, the colour of the other heaps in the hold: the ground's own straw)
+    gr = M('barley', 3.5, m_mottle(3, 0.5, specks=0.12, speck_t=-0.8))
+    m.part(); m.blob(0, 0.95, 0.0, 2.05, 1.12, 0.52, M('barley', 3.0, m_mottle(4, 0.4, specks=0.1, speck_t=-0.8)), seed=seed, bump=0.05, n=22, rings=10)
+    m.part(); m.blob(-0.05, 1.0, 0.0, 1.55, 0.86, 0.95, gr, seed=seed + 1, bump=0.05, n=20, rings=10)
     wd = M('wood', 3.0, m_planks(3, 'h'))
-    for k, (x, y, z, rot, ry) in enumerate(((-1.2, 0.5, 0.3, 30, -40), (0.4, 0.2, 0.2, -20, -30), (1.3, 0.9, 0.5, 60, -55))):
+    for k, (x, y, z, rot, ry) in enumerate(((-1.15, 0.35, 0.34, 30, -40), (0.35, 0.05, 0.3, -20, -30), (1.3, 0.9, 0.42, 60, -55))):
         m.push(at=(x, y, z), rot=rot, ry=ry)
         m.part(); m.box(0, -0.12, 0, 1.2, 0.12, 0.06, wd, top=M('wood', 3.8, m_planks(3, 'h')))
         m.pop()

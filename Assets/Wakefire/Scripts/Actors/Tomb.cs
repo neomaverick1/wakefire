@@ -323,7 +323,7 @@ namespace Wakefire
                     if (d.magnitude < 1.9f && stateClock > 1.1f && CanSee(p, 4f))
                     {
                         s = S.Brace; stateClock = 0;
-                        Sfx.Play("sentinel_alert", 0.6f, 0.02f);
+                        Sfx.Play("warden_brace", 0.9f, 0.02f);
                         anim.Play("guard", facing, true);
                     }
                     break;
@@ -434,6 +434,8 @@ namespace Wakefire
         }
 
         public bool Perched => s == S.Perch || s == S.Mark;
+        /// <summary>The perch it goes back to.</summary>
+        public Vector2 Home => perch;
         public bool Stooping => s == S.Stoop;
         public bool Grounded => s == S.Down;
         /// <summary>Low enough for a blade.</summary>
@@ -657,8 +659,7 @@ namespace Wakefire
                     {
                         s = S.Rev; clock = 0;
                         dir = Thrown.Aim(p.pos - ball.pos, Vector2.down);
-                        Sfx.Play("scarab", 1f, 0.02f);
-                        Sfx.Play("roll", 0.8f, 0f);
+                        Sfx.Play("sun_rev", 1f, 0.02f);
                     }
                     break;
                 case S.Rev:
@@ -674,7 +675,7 @@ namespace Wakefire
                     {
                         s = S.Roll; clock = 0; banks = 0; spent = false;
                         speedNow = Hurt ? 11.5f : 9.6f;
-                        Sfx.Play("piece_slide", 1f, 0f);
+                        Sfx.Play("sun_go", 0.9f, 0f);
                     }
                     break;
                 case S.Roll:
@@ -691,7 +692,7 @@ namespace Wakefire
                         if (hx) dir.x = -dir.x;
                         if (hy) dir.y = -dir.y;
                         banks++;
-                        Sfx.Play("bull_crash", 0.7f, 0.05f);
+                        Sfx.Play("sun_bank", 0.8f, 0.05f);
                         PixelView.I.Shake(2, 0.18f);
                         Fx.Dust(b, 6);
                         Fx.Sparks(b + new Vector2(0, 0.6f), new Color(1f, 0.88f, 0.5f), 6);
@@ -731,14 +732,15 @@ namespace Wakefire
             to = Inside(ball.pos + (dir.sqrMagnitude > 0.01f ? dir.normalized : Vector2.down) * 2.0f, 1.3f);
             if (Vector2.Distance(to, ball.pos) < 1.4f) to = Inside(ball.pos + new Vector2(0, -2.0f), 1.3f);
             anim.Play("back", facing, true);
-            Sfx.Play("bull_daze", 0.9f, 0.03f);
+            Sfx.Play("sun_off", 0.85f, 0.03f);
             PixelView.I.Shake(2, 0.25f);
             if (Story.I) Story.I.RollerTumbled();
         }
 
         protected override void Die()
         {
-            Sfx.Play("boss_die", 1f, 0f);
+            Sfx.Play("sun_down", 1f, 0f);
+            Sfx.Play("boss_die", 0.5f, 0f);
             PixelView.I.Shake(3, 0.5f);
             for (int i = 0; i < 26; i++)
                 Fx.Spawn(pos + new Vector2(0, 0.6f) + Random.insideUnitCircle * 0.7f, Random.insideUnitCircle * 4.2f, 0.5f, Random.Range(2f, 6f), Random.Range(0.4f, 0.9f),

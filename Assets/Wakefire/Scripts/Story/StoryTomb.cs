@@ -70,7 +70,7 @@ namespace Wakefire
                 case "tomb_hi/roost":
                     line = "Where the old birds went. There is one left.^It has outlived a king, a queen, four hundred years of stewards, and its own curiosity."; break;
                 case "tomb_2/suncourt":
-                    line = "A court built to hold the morning. Four hundred mornings a year have not found the way in.^A gong hangs round the corner, where no arm will reach it."; break;
+                    line = "A court built to hold the morning. Four hundred years of mornings have not found the way in.^A gong hangs round the corner, where no arm will reach it."; break;
                 case "tomb_2/wardens":
                     if (!Has(Mech.ClearFlag("tomb_2", "wardens")))
                         line = "Two of the king's clay, behind shields the size of the doors they were made to stand in.^They have waited four hundred years for something to stand in front of.";

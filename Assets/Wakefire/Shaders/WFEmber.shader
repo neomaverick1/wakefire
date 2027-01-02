@@ -18,10 +18,13 @@ Shader "Hidden/Wakefire/Ember"
         // how much a pixel burns: bright and strongly warm-coloured, or not at all
         float3 Ember(float2 uv)
         {
-            float3 c = tex2D(_MainTex, uv).rgb;
+            float4 w = tex2D(_MainTex, uv);
+            float3 c = w.rgb;
             float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
             float sat = hi > 0.001 ? (hi - lo) / hi : 0;
-            return c * smoothstep(0.70, 0.92, hi) * smoothstep(0.74, 0.90, sat) * step(c.b, c.r);
+            // (nothing of a figure is fire but what burns on him, and that says so itself: the picture's note, WF2D.hlsl)
+            float figure = step(0.1005, w.a) * step(w.a, 0.1785);
+            return c * smoothstep(0.70, 0.92, hi) * smoothstep(0.74, 0.90, sat) * step(c.b, c.r) * (1.0 - figure);
         }
         ENDCG
 

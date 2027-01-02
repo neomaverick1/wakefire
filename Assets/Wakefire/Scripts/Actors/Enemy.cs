@@ -130,6 +130,14 @@ namespace Wakefire
             knockClock = 0.24f;
         }
 
+        /// <summary>...and there is a spring behind the bronze: it goes back twice as far.</summary>
+        public void Sprung(Player p)
+        {
+            if (KnockScale <= 0f) return;                 // (what cannot be moved is not moved by this either)
+            knockVel = (pos - p.pos).normalized * 12f * Mathf.Max(0.5f, KnockScale);
+            knockClock = 0.30f;
+        }
+
         protected virtual bool Accepts(HitInfo h) => true;
         /// <summary>For the dead: the blow goes through and meets nothing (whatever that looks like is the creature's to show).</summary>
         protected virtual bool Untouchable(HitInfo h) => false;

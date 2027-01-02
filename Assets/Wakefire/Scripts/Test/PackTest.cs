@@ -23,7 +23,7 @@ namespace Wakefire
             Story.GiveKit();
             // everything there is to carry, all at once
             foreach (var f in new[] { "item_shield", "item_pocket", "item_wheel", "item_horn", "chapter_done", "chapter2_done", "item_oil", "item_lamp", "bigkey", "ghostkey", "item_hillkey",
-                                      "item_figs", "item_drumstick", "item_map_crypt", "item_map_zig", "item_map_barrow", "item_map_tomb", "item_fork_zig", "pocket_goat", "item_anchor", "item_map_prompt" }) Story.Set(f);
+                                      "item_figs", "item_drumstick", "item_map_crypt", "item_map_zig", "item_map_barrow", "item_map_tomb", "item_fork_zig", "rook_rod", "tock_oil", "pocket_goat", "item_anchor", "item_map_prompt", "vell_wick" }) Story.Set(f);
             Story.SetCount("vessels", 3);
             Story.I.ApplyItems();
             Game.I.EnterMap("zig_1", null);          // (inside its own house, so the fork is in the pack too)
@@ -42,6 +42,39 @@ namespace Wakefire
             foreach (var l in longs) t.Note("     too long: " + l);
             Check("everything the page can say fits where the words go", longs.Count == 0);
             yield return t.Shot("k0-the-pack", 0.2f);
+            // what the Vell give him is given on, one for the next: each in its turn in the one tray, with its own picture, name and words
+            var vell = Items.Find("vell"); var seen = new System.Collections.Generic.HashSet<string>();
+            foreach (var f in new[] { "vell_wick", "vell_sand", "vell_promise", "vell_bentkey", "vell_master" })
+            {
+                Story.Set(f);
+                var more = Pause.TooLong();
+                foreach (var l in more) t.Note("     too long: " + l);
+                bool all = Resources.Load<Texture2D>("Menu/turn_" + vell.Art) && Resources.Load<Texture2D>("Menu/kit_" + vell.Art) && Resources.Load<Texture2D>("UI/hold_" + vell.Art) && Resources.Load<Texture2D>("Items/turn_" + vell.Art);
+                Check($"of the Vell: {vell.Name} ({vell.Art}), its words fit, its four pictures are there", more.Count == 0 && all && vell.have() && seen.Add(vell.Art));
+            }
+            var tock = Items.Find("tock");
+            foreach (var f in new[] { "tock_oil", "tock_plan" })
+            {
+                Story.Set(f);
+                var more = Pause.TooLong();
+                foreach (var l in more) t.Note("     too long: " + l);
+                bool all = Resources.Load<Texture2D>("Menu/turn_" + tock.Art) && Resources.Load<Texture2D>("Menu/kit_" + tock.Art) && Resources.Load<Texture2D>("UI/hold_" + tock.Art) && Resources.Load<Texture2D>("Items/turn_" + tock.Art);
+                Check($"of the Tock: {tock.Name} ({tock.Art}), its words fit, its four pictures are there", more.Count == 0 && all && tock.have() && tock.Art == f);
+            }
+            var rook = Items.Find("rook");
+            foreach (var f in new[] { "rook_rod", "rook_clapper", "item_patience" })
+            {
+                Story.Clear("rook_rod"); Story.Clear("rook_clapper"); Story.Set(f);
+                var more = Pause.TooLong();
+                foreach (var l in more) t.Note("     too long: " + l);
+                bool all = Resources.Load<Texture2D>("Menu/turn_" + rook.Art) && Resources.Load<Texture2D>("Menu/kit_" + rook.Art) && Resources.Load<Texture2D>("UI/hold_" + rook.Art) && Resources.Load<Texture2D>("Items/turn_" + rook.Art);
+                Check($"of the Rook: {rook.Name} ({rook.Art}), its words fit, its four pictures are there", more.Count == 0 && all && rook.have());
+            }
+            Story.Set("item_sprung");
+            Check($"the shield with a spring in it: {Items.Find("shield").Name}, and its words fit", Items.Find("shield").Name.StartsWith("Sprung") && Pause.TooLong().Count == 0);
+            Pause.TestDo = "cell " + (Items.Usable.Length + System.Array.FindIndex(Items.Kept, d => d.id == "vell"));
+            yield return AutoTest.Real(0.3f);
+            yield return t.Shot("kv-of-the-vell", 0.2f);
 
             // the cursor on each kind of thing
             int horn = System.Array.FindIndex(Items.Usable, d => d.id == "horn"), fork = System.Array.FindIndex(Items.Usable, d => d.id == "fork");

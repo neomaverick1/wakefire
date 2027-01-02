@@ -58,6 +58,10 @@ namespace Wakefire
     {
         public string model;
         public float scale = 1.45f;          // world units to a metre of model
+        public float sized = 1f, heads = 1f; // how it was made beside 3.1.11's: its body, and its head against its body (ModelDefs.Size, Heads)
+        public bool whole;                   // one of those that are kept as they always were
+        public float stout = 1f;             // how sturdy its body was made (ModelDefs.Stout)
+        public bool robed;                   // wears a robe to the knee or below: its thighs are not seen, and are left as they are under it
         public float forward = 180f;         // which way the model faces as imported (these face backwards)
         public int span = 1;                 // squares of the stage along each side
         public bool manner;                  // he stands his own way, with his own things (Cast.Manner)
@@ -101,6 +105,60 @@ namespace Wakefire
     {
         static Dictionary<string, ModelDef> defs;
         public static bool Off;
+        /// <summary>How big a man stands beside 3.1.11's (1 = that size).</summary>
+        public static float Size = 0.9f;
+        /// <summary>How big a head with a face drawn on it is against its own body, beside 3.1.11's (1 = as it was). A head shrinks with its body now,
+        /// and this is how far down it comes besides. The faces are drawn for it
+        /// (Art/pixel/faces.py, HEADS = Size x Heads).</summary>
+        public static float Heads = 1.1111f;
+        static bool whole;
+        /// <summary>How sturdy a body is under its head, beside 3.1.11's (1 = as it was): arms and legs that much thicker, shoulders wider, the robe broader.
+        /// The head and the face on it are not touched by it.</summary>
+        public static float Stout = 1.3f;
+
+        /// <summary>Makes the limbs of a figure as sturdy as Stout says: a bone is made thicker across, and stays as long as it was.</summary>
+        static void Sturdy(ModelActor m, float k)
+        {
+            if (k <= 1.001f) return;
+            var set = new List<(Transform bone, Vector3 scale)>();
+            void Add(string name, string child, float across, float along)
+            {
+                Transform b = m.Bone(name), c = m.Bone(child);
+                if (!b || !c) return;
+                var ax = c.localPosition.normalized;              // (which way the bone runs, in its own frame: towards the next joint)
+                set.Add((b, new Vector3(Mathf.Lerp(across, along, Mathf.Abs(ax.x)), Mathf.Lerp(across, along, Mathf.Abs(ax.y)), Mathf.Lerp(across, along, Mathf.Abs(ax.z)))));
+            }
+            foreach (var side in new[] { "_l", "_r" })
+            {
+                Add("clavicle" + side, "upperarm" + side, 1f, 1f + (k - 1f) * 0.7f);
+                Add("upperarm" + side, "lowerarm" + side, k, 1f);
+                if (!m.def.robed) Add("thigh" + side, "calf" + side, 1f + (k - 1f) * 0.9f, 1f);
+            }
+            if (set.Count > 0) m.Posed += (a, dt) => { foreach (var (bone, scale) in set) bone.localScale = scale; };
+        }
+
+        /// <summary>Made at the size it always had, head and all: the seven fights are kept as they are, and the god is a hill and not a man.</summary>
+        static ModelDef Whole(Func<ModelDef> make)
+        {
+            float size = Size, heads = Heads; bool was = whole;
+            Size = 1f; Heads = 1f; whole = true;
+            try { return make(); } finally { Size = size; Heads = heads; whole = was; }
+        }
+
+        /// <summary>The same man nearer the lens (the title, the cover): made as he is made now, and not shrunk, because the lens did not move.</summary>
+        static ModelDef Near(Func<ModelDef> make) { float size = Size; Size = 1f; try { return make(); } finally { Size = size; } }
+        static int sized;
+
+        /// <summary>For looking at sizes side by side, which is a test's business: everybody once more at another size, under his own name with something after it.</summary>
+        public static void Also(float size, string after)
+        {
+            For("azar");
+            if (defs == null || defs.ContainsKey("azar" + after)) return;
+            var keep = defs; float was = Size;
+            Size = size; Build();
+            foreach (var kv in defs) keep[kv.Key + after] = kv.Value;
+            defs = keep; Size = was;
+        }
 
         public static ModelDef For(string sheet)
         {
@@ -127,20 +185,26 @@ namespace Wakefire
             defs = new Dictionary<string, ModelDef>();
             Off = Boot.Flag("-sprites");
             if (Off) return;
+            // (-wfSize 0.8: a size to look at, which is a test's business)
+            if (sized == 0 && float.TryParse(Boot.Arg("-wfSize") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float asked)) { Size = asked; sized = 1; }
+            // (-wfStout 1.3: a body to look at, the same way)
+            if (float.TryParse(Boot.Arg("-wfStout") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float stoutAsked)) Stout = stoutAsked;
+            // (-wfHeads 0.76: a head to look at, the same way)
+            if (float.TryParse(Boot.Arg("-wfHeads") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float headsAsked)) Heads = headsAsked;
             Add("azar", Azar(1.33f));            // the same build as the people he guards; the helmet does the rest
-            var portrait = Azar(2.5f);          // the same man, nearer the lens: the title screen and the cover
+            var portrait = Near(() => Azar(2.5f));          // the same man, nearer the lens: the title screen and the cover
             portrait.span = 2;
             Add("azar_title", portrait);
             Add("captain", Human(1.40f, Cast.Dur));
             var sentinel = Human(1.52f, Cast.Sentinel);
-            Run(sentinel, 1.52f, 6.5f).With(Gesture.Level);
+            Run(sentinel, sentinel.scale, 6.5f).With(Gesture.Level);
             Add("sentinel", sentinel);
             // a Medusa: at her hair with her back to the room, then turning, then the look
             var medusa = Human(1.46f, Cast.Medusa);
             medusa.Own("comb", "Idle_TalkingPhone_Loop", fade: 0.25f);
             medusa.Own("stare", "Spell_Simple_Idle_Loop", fade: 0.12f);
             var glide = medusa.Fit("walk", "Walk_Formal_Loop", loop: true, fade: 0.16f);
-            glide.fps = 8f / 1.333f; glide.frames = 8; glide.stride = 0.95f * 1.46f; glide.paceMax = 3f;
+            glide.fps = 8f / 1.333f; glide.frames = 8; glide.stride = 0.95f * medusa.scale; glide.paceMax = 3f;
             Add("medusa", medusa);
             // a thurifer: the arm stays up whatever the rest of him is doing
             var thurifer = Human(1.40f, Cast.Thurifer);
@@ -154,7 +218,7 @@ namespace Wakefire
             Add("censer", Built(1.55f, a => CenserProp.Make(a)));
             Add("glass", Built(1.18f, a => GlassProp.Make(a)));
             // the Herdsman: half as tall again as the men he was cast to outlast
-            var herd = Human(1.95f, Cast.Herdsman);
+            var herd = Whole(() => Human(1.95f, Cast.Herdsman));
             herd.span = 2;
             Walk(herd, "walk", 1.95f);
             herd.Own("raise", "Sword_Regular_C", 0.02f, 0.40f, loop: false, speed: 0.75f, fade: 0.08f);
@@ -166,7 +230,7 @@ namespace Wakefire
                 Add(who, Cast.Manner(Human(1.33f * Cast.Tall(who), Cast.Person(who)), who));
             foreach (var who in Cast.Neighbours) Add(who, Cast.Manner(Human((Cast.Small.Contains(who) ? 0.98f : 1.33f) * Cast.Tall(who), Cast.Person(who)), who));
             Add("captain_child", Cast.Manner(Human(0.98f, Cast.Person("captain_child")), "captain_child"));
-            var god = Human(4.2f, Cast.Person("god"));
+            var god = Whole(() => Human(4.2f, Cast.Person("god")));
             god.span = 2;
             Add("god", god);
             Add("goat", Built(1.30f, a => Beast.Make<Goat>(a, Goat.Body)));
@@ -221,7 +285,11 @@ namespace Wakefire
         /// <summary>What every human in the game can do; each character adds or replaces as needed.</summary>
         static ModelDef Human(float scale, Action<ModelActor> dress)
         {
-            var d = new ModelDef { model = "UAL1", scale = scale, dress = m => { Stance.Put(m); dress(m); } };
+            scale *= Size;
+            var d = new ModelDef { model = "UAL1", scale = scale, sized = Size, heads = Heads, whole = whole };
+            float stout = whole ? 1f : Stout;
+            d.stout = stout;
+            d.dress = m => { Stance.Put(m); dress(m); Sturdy(m, stout); };
             d.Own("idle", "Idle_Loop");
             d.Own("talk", "Idle_Talking_Loop");
             d.Own("sleep", "Idle_Loop", speed: 0.5f).With(Gesture.Asleep());
@@ -268,7 +336,7 @@ namespace Wakefire
         static ModelDef Azar(float scale)
         {
             var d = Human(scale, Cast.Azar);
-            Run(d, scale);
+            Run(d, d.scale);        // (measured on him as he stands)
             // the three cuts, chained the way a swordsman chains them: a rising cut from the left hip,
             // a backhand cut across at the shoulder, and an overhead chop that ends it. Each clip begins
             // where the one before left the blade; the strike of each falls on the frame the game hits on.

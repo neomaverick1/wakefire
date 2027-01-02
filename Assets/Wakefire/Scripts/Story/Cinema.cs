@@ -1,5 +1,5 @@
-// The cut scenes. Each is a handful of whole-screen pictures of the kind a 32-bit machine could show: a few dozen colours to a picture,
-// thirty-odd kilobytes, made by Art/scenes. There is no film anywhere. What moves is moved here, as they did it then: a picture wider
+// The cut scenes. Each is a handful of whole-screen pictures of the kind a 32-bit machine could show: about a hundred colours to a
+// picture, 480 dots across, some forty kilobytes. There is no film anywhere. What moves is moved here, as they did it then: a picture wider
 // than the screen goes slowly by, a near one goes by faster than a far one, five or six pictures follow one another, and the fire,
 // the mist and the sparks are the game's own. What each scene is made of is in Story/CutScenes.cs.
 //   a tap (or any button) goes on to the next picture; a finger held down goes past the whole of it.

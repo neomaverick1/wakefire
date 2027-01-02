@@ -194,7 +194,7 @@ namespace Wakefire
                     }
                     else anim.Play("idle", facing);
                     bool lined = (Mathf.Abs(d.x) < 0.45f || Mathf.Abs(d.y) < 0.45f) && d.magnitude < 6.5f;
-                    if (lined && stateClock > 0.8f && CanSee(p, 7f)) { s = S.Aim; stateClock = 0; facing = FaceOf(d); anim.Play("idle", facing, true); Sfx.Play("sentinel_alert", 0.6f, 0.02f); }
+                    if (lined && stateClock > 0.8f && CanSee(p, 7f)) { s = S.Aim; stateClock = 0; facing = FaceOf(d); anim.Play("idle", facing, true); Sfx.Play("ush_here", 0.9f, 0.04f); }
                     break;
                 }
                 case S.Aim:

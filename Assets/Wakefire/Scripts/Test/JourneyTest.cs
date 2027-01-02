@@ -64,7 +64,7 @@ namespace Wakefire
             Fade.Set(0);
             yield return AutoTest.Real(0.9f);
             var lines = Title.I ? string.Join(" | ", Title.I.Lines) : "";
-            Check("the title offers it: " + lines, lines.Contains(Title.ReadyLine) && lines.Contains("Rub one out") && lines.Contains("2 Begin a new journey"));
+            Check("the title offers it: " + lines, lines.Contains(Title.ReadyLine) && lines.Contains("Erase a journey") && lines.Contains("2 Begin a new journey"));
             yield return t.Shot("j0-title");
             var ready = Save.Ready(Title.ReadyName);
             Check($"the journey that comes with the game can be read ({(ready != null ? ready.flags.Length : 0)} flags, at {(ready != null ? ready.map : "nowhere")})", ready != null && ready.flags.Length > 100 && ready.map == "zig_3");
@@ -160,7 +160,7 @@ namespace Wakefire
                     if (!pr || pr.data == null || string.IsNullOrEmpty(pr.data.id)) continue;
                     string k = pr.Kind;
                     bool door = k == "lockdoor" || k == "bigdoor" || k == "dreamlock" || k == "crack" || k == "bars" || k == "open";
-                    if (!door || pr.data.id == "sea_gate" || pr.data.id == "sea_gate_t") continue;      // (the sea gate is chapter three's own)
+                    if (!door || pr.data.id == "sea_gate" || pr.data.id == "sea_gate_t" || pr.data.id == "tk_front") continue;      // (the sea gate is chapter three's own, and the front door in the cliff is the Tock's)
                     locks++;
                     if (pr.solid != null && !shut.Contains(map + "/" + pr.data.id)) shut.Add(map + "/" + pr.data.id);
                 }

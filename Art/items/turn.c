@@ -266,11 +266,121 @@ static void shekel(V p) {      // a round of silver with a bull stamped in it, c
 }
 static void life(V p) { fire(p, v3(0, -.92f, 0), 1.85f, .62f, GLOW); }
 
+// ---------------------------------------------------------------- what the Vell trade in: a wick, a pinch of sand, a promise, and the key one of them cut
+static void vell_wick(V p) {      // a length of woven lamp wick, never lit: coiled, tied with a thread the colour of their lamps, its loose end standing up and fraying
+  V c = v3(0, -.24f, 0), c2 = v3(.03f, -.22f, .14f);
+  float a = atan2f(p.y - c.y, p.x - c.x), r = h2(p.x - c.x, p.y - c.y), a2 = atan2f(p.y - c2.y, p.x - c2.x), r2 = h2(p.x - c2.x, p.y - c2.y);
+  put(torz(p, c, .45f, .105f), LINEN, .14f * sinf(a * 22 + atan2f(p.z, r - .45f) * 2));
+  put(torz(p, c2, .37f, .095f), LINEN, .14f * sinf(a2 * 19 + atan2f(p.z - c2.z, r2 - .37f) * 2) - .05f);
+  static const float E[][3] = {{-.08f, .16f, .095f}, {-.14f, .40f, .090f}, {-.08f, .62f, .085f}, {.05f, .78f, .078f}};
+  float u, w, d2 = line2(E, N(E), p.x, p.y, &u, &w);
+  put(h2(d2, p.z - .06f) - w, LINEN, .14f * sinf(u * 46 + atan2f(p.z - .06f, d2) * 2));
+  put(cap(p, v3(.05f, .78f, .06f), v3(-.02f, .97f, .04f), .040f, .012f), BONE, .10f); put(cap(p, v3(.05f, .78f, .06f), v3(.11f, .99f, .08f), .040f, .012f), BONE, .05f);
+  put(cap(p, v3(.05f, .78f, .06f), v3(.20f, .92f, .03f), .036f, .012f), BONE, 0);
+  for (int k = -1; k <= 1; k += 2) put(h2(h2(p.y - .215f, p.z - .065f) - .190f, p.x - k * .055f) - .030f, FIG, .10f);
+}
+static void vell_sand(V p) {      // a pinch of hourglass sand, on the square of cloth it was weighed out on; it will not keep still
+  float a = atan2f(p.z, p.x), r = h2(p.x, p.z), wave = .055f * sinf(a * 5 + 1) * ss(.45f, .90f, r);
+  static const float C[][2] = {{-1, -.76f}, {.74f, -.76f}, {.88f, -.68f}, {.92f, -.61f}, {.87f, -.59f}, {.72f, -.69f}, {-1, -.70f}};
+  V q = v3(p.x, p.y - wave, p.z); int hem = r > .70f && r < .78f;
+  put(LATHE(q, C) * .9f, hem ? STRAW : FIG, hem ? .05f : .05f * sinf(p.x * 58) * sinf(p.z * 58) - .04f);
+  static const float S[][2] = {{-1, -.72f}, {.56f, -.72f}, {.50f, -.63f}, {.38f, -.45f}, {.24f, -.24f}, {.12f, -.08f}, {.05f, -.01f}, {-1, .01f}};
+  float turn8 = floorf(t01 * 8), g = hash(floorf((a + 4) * 9) * 3 + floorf(p.y * 24) * 57 + turn8 * 11);
+  put(LATHE(p, S) - .010f * sinf(a * 9 + p.y * 21), STRAW, (g > .88f ? .50f : g < .16f ? -.16f : 0) + .05f * sinf(p.y * 30 + a * 3));
+  for (int k = 0; k < 6; k++) {
+    float ak = k * 1.0472f + .9f, rk = .10f + .06f * (k % 3), yk = .06f + .30f * fabsf(sinf(6.2831853f * (t01 + k / 6.0f)));
+    put(sph(p, v3(rk * cosf(ak), yk - .55f * rk, rk * sinf(ak)), .036f), GOLD, .30f);
+  }
+}
+static void vell_promise(V p) {   // a quiet-hour promise: a slip in a small neat hand, sealed in the colour of their lamps
+  float c = .9781f, s = -.2079f; V q = v3(p.x * c + p.y * s, p.y * c - p.x * s, p.z);
+  float z = q.z - .09f * sinf(q.y * 2.3f + .4f), d = box(v3(q.x, q.y, z), v3(0, 0, 0), v3(.50f, .74f, .030f), .02f);
+  float row = (q.y + .07f) / .15f, n = floorf(row), fr = row - n;
+  int ink = fabsf(fr - .5f) < .17f && n >= -2 && n <= 3 && q.x > -.38f && q.x < .14f + .24f * hash(n * 7 + 3) && sinf(q.x * 70 + n * 5) > -.55f;
+  put(d * .9f, ink ? DARK : LINEN, ink ? .05f : .04f * sinf(q.y * 44) + .03f * sinf(q.x * 9));
+  float sd = h2(q.x - .22f, q.y + .50f);
+  put(slab(sd - .155f - .012f * sinf(atan2f(q.y + .50f, q.x - .22f) * 7), fabsf(z) - .045f, .032f, .02f), FIG, sd < .075f ? -.22f : .10f);
+}
+static float vellBits(V p) {      // its shaft, with bits on both sides of it: a key for every door in the wall
+  float d = cap(p, v3(0, .24f, 0), v3(0, -.84f, 0), .068f, .060f);
+  for (int k = 0; k < 3; k++) {
+    d = mn(d, box(p, v3(.16f, -.78f + k * .20f, 0), v3(k == 1 ? .10f : .16f, .055f, .050f), .02f));
+    d = mn(d, box(p, v3(-.14f, -.78f + k * .20f, 0), v3(k == 1 ? .14f : .09f, .055f, .050f), .02f));
+  }
+  return d;
+}
+static void vellKey(V p, int bent) {      // its bow is one of them: a hood, and two round lights in the dark of it (out, while the key is bent)
+  static const float H[][2] = {{0, .20f}, {.17f, .23f}, {.29f, .36f}, {.31f, .54f}, {.25f, .72f}, {.13f, .87f}, {.05f, .97f}, {-.03f, .90f}, {-.16f, .80f}, {-.27f, .66f}, {-.31f, .50f}, {-.28f, .35f}, {-.17f, .23f}};
+  float hd = poly(H, N(H), p.x, p.y), dull = bent ? -.15f : 0;
+  int in = h2(p.x / .185f, (p.y - .50f) / .215f) < 1 && fabsf(p.z) > .03f;
+  put(slab(hd, p.z, .085f, .05f) + (in ? .018f : 0), in ? NIGHT : GOLD, in ? 0 : dull + (fabsf(hd + .055f) < .016f ? -.16f : 0));
+  V z = v3(fabsf(p.x), p.y, fabsf(p.z));
+  put(sph(z, v3(.078f, .52f, .080f), .046f), bent ? DARK : COLD, bent ? 0 : .78f);
+  float d = vellBits(p);
+  if (bent) {
+    const float y0 = -.16f, c = .8660f, s = .5f; V q = v3(p.x * c - (p.y - y0) * s, p.x * s + (p.y - y0) * c + y0, p.z);
+    d = mn(mx(d, y0 - p.y), mx(vellBits(q), q.y - y0)); d = mn(d, sph(p, v3(0, y0, 0), .066f)) * .85f;
+  }
+  put(d, GOLD, dull);
+  put(tory(p, v3(0, .17f, 0), .100f, .042f), GOLD, dull + .05f); put(tory(p, v3(0, .07f, 0), .088f, .034f), bent ? VERD : FIG, 0);
+}
+static void vell_bentkey(V p) { vellKey(p, 1); } static void vell_masterkey(V p) { vellKey(p, 0); }
+
+// ---------------------------------------------------------------- what the Tock give him to carry: a can of the good oil, and a drawing
+static void tock_oil(V p) {       // a can with a long spout and a ring to hold it by; a slip tied round it; and one drop on its way
+  static const float B[][2] = {{-1, -.88f}, {.44f, -.88f}, {.49f, -.82f}, {.49f, -.34f}, {.43f, -.20f}, {.24f, -.02f}, {.13f, .06f}, {.11f, .16f}, {-1, .17f}};
+  float a = atan2f(p.z, p.x), bandz = p.y > -.68f && p.y < -.42f;
+  int ink = bandz && fabsf(fmodf(a * 5.5f + 20, 1) - .5f) < .30f && fabsf(p.y + .55f) < .05f;
+  put(LATHE(p, B), bandz ? LINEN : CLAY, ink ? -.45f : bandz ? .12f : .10f + .05f * sinf(a * 3));
+  put(tory(p, v3(0, -.82f, 0), .485f, .035f), BRONZE, .15f); put(tory(p, v3(0, -.33f, 0), .485f, .030f), BRONZE, .18f);
+  put(cap(p, v3(.03f, .12f, 0), v3(.52f, .80f, 0), .072f, .030f), BRONZE, .12f);
+  put(tory(p, v3(0, .16f, 0), .115f, .040f), BRONZE, .2f);
+  put(torz(p, v3(-.56f, -.46f, 0), .22f, .048f), IRON, .18f);
+  float fall = t01 - floorf(t01), dy = fall < .55f ? 0 : (fall - .55f) * .9f;
+  put(mn(sph(p, v3(.56f, .72f - dy, 0), .055f), cap(p, v3(.56f, .72f - dy, 0), v3(.56f, .80f - dy, 0), .035f, .008f)), GOLD, .45f);
+}
+static void tock_plan(V p) {      // an old drawing on blue: a shield from the side, and a great coil of a spring behind it
+  float c = .9877f, s = .1564f; V q = v3(p.x * c + p.y * s, p.y * c - p.x * s, p.z);
+  float z = q.z - .10f * sinf(q.y * 2.0f + .3f), d = box(v3(q.x, q.y, z), v3(0, 0, 0), v3(.56f, .70f, .026f), .02f);
+  float x = q.x - .10f, y = q.y - .04f, r = h2(x, y), a = atan2f(y, x) / 6.2831853f, w = r * 5.2f - a; w = w - floorf(w);
+  int coil = r > .07f && r < .40f && fabsf(w - .5f) < .17f, rim = fabsf(h2(q.x - .42f, q.y - .04f) - .84f) < .035f && fabsf(q.y - .04f) < .46f && q.x < 0;
+  int foot = q.y < -.50f && q.y > -.60f && q.x > -.10f && q.x < .44f && sinf(q.x * 60) > -.3f;
+  put(d * .9f, coil || rim || foot ? LINEN : LAPIS, coil || rim ? .22f : foot ? .05f : .05f + .04f * sinf(q.y * 9));
+  for (int k = -1; k <= 1; k += 2) { put(cap(q, v3(-.60f, k * .73f, k * .05f), v3(.60f, k * .73f, k * .05f), .085f, .085f), STRAW, .05f); put(cap(q, v3(-.68f, k * .73f, k * .05f), v3(.68f, k * .73f, k * .05f), .045f, .045f), WOOD, .05f); }
+}
+
+// ---------------------------------------------------------------- what is carried about for the Rook: a rod for lightning, a small bell, and a feather that weighs as much as a doorstep
+static void rook_rod(V p) {       // bronze gone green at the joints, a bar for toes across it, and a tip bent by what has come down it
+  V a = v3(-.50f, -.88f, 0), b = v3(.26f, .40f, 0);
+  put(cap(p, a, b, .070f, .060f), BRONZE, .14f + .05f * sinf(p.y * 7));
+  put(cap(p, b, v3(.50f, .52f, 0), .062f, .056f), BRONZE, .2f); put(cap(p, v3(.50f, .52f, 0), v3(.30f, .66f, 0), .056f, .050f), BRONZE, .12f); put(cap(p, v3(.30f, .66f, 0), v3(.56f, .95f, 0), .050f, .012f), GOLD, .22f);
+  for (int k = 0; k < 3; k++) { float t = .10f + .33f * k; V c = add(a, mul(sub(b, a), t)), d = nrm(sub(b, a)); put(cap(p, add(c, mul(d, -.055f)), add(c, mul(d, .055f)), .108f, .108f), VERD, .18f); }
+  V c = add(a, mul(sub(b, a), .60f)); put(cap(p, add(c, v3(-.30f, .18f, 0)), add(c, v3(.30f, -.18f, 0)), .046f, .046f), BRONZE, .05f);
+}
+static void rook_clapper(V p) {   // one of nine: as big as a fig, with a ring to hang it by and its tongue showing
+  static const float B[][2] = {{-1, .46f}, {.17f, .46f}, {.27f, .36f}, {.33f, .08f}, {.38f, -.22f}, {.52f, -.46f}, {.56f, -.58f}, {.50f, -.62f}, {-1, -.60f}};
+  float sway = .09f * sinf(t01 * 6.2831853f * 2), c = cosf(sway), s = sinf(sway); V q = v3(p.x * c + (p.y - .7f) * s, (p.y - .7f) * c - p.x * s + .7f, p.z);
+  int low = q.y < -.34f, band = fabsf(q.y - .02f) < .035f;
+  put(LATHE(q, B), low ? VERD : BRONZE, band ? -.25f : low ? .10f + .10f * sinf(atan2f(q.z, q.x) * 9) : .14f);
+  put(torz(q, v3(0, .62f, 0), .15f, .050f), BRONZE, .2f); put(sph(q, v3(.05f + sway * 1.4f, -.70f, 0), .115f), IRON, .2f);
+}
+static void rook_feather(V p) {   // stone, every barb of it, with a chip out of one side
+  static const float F[][2] = {{0, -.97f}, {.055f, -.62f}, {.20f, -.44f}, {.29f, -.12f}, {.30f, .22f}, {.23f, .56f}, {.11f, .84f}, {.02f, .97f}, {-.09f, .82f}, {-.20f, .58f}, {-.235f, .42f}, {-.13f, .37f}, {-.27f, .27f}, {-.30f, -.06f}, {-.22f, -.42f}, {-.055f, -.60f}};
+  float c = .927f, s = .375f; V q = v3(p.x * c - p.y * s, p.y * c + p.x * s, p.z); q.x -= .10f * (q.y * q.y - .3f);
+  float z = q.z - .11f * (1 - fabsf(q.x) * 2.2f) * .6f, d = slab(poly(F, 16, q.x, q.y), z, .060f, .03f);
+  float barb = sinf((q.y + fabsf(q.x) * 1.15f) * 34.0f); int moss = q.y < -.30f && hash(floorf(q.x * 14) + 31 * floorf(q.y * 14)) > .74f;
+  put(d * .86f, moss ? OLIVE : STONE, q.x > 0 ? .10f + .16f * barb : -.06f + .16f * barb);
+  put(cap(q, v3(0, -.99f, .05f), v3(.01f, .84f, .05f), .046f, .016f), STONE, .42f);
+}
+
 typedef void (*Thing)(V);
 static void z0(V p) { withPouch(p, 0); } static void z1(V p) { withPouch(p, 1); } static void z2(V p) { withPouch(p, 2); } static void z3(V p) { withPouch(p, 3); }
 static void z4(V p) { withPouch(p, 4); } static void z5(V p) { withPouch(p, 5); } static void z6(V p) { withPouch(p, 6); } static void z7(V p) { withPouch(p, 7); }
 static void fz(V p) { forkOf(p, LAPIS); } static void ft(V p) { forkOf(p, RED); } static void a0(V p) { anchorOf(p, 0); } static void a1(V p) { anchorOf(p, 1); }
-static const struct { const char *n; Thing f; } ALL[] = {{"wakefire", wakefire}, {"fork_zig", fz}, {"fork_tomb", ft}, {"pocket", pocket}, {"pocket_key", z0}, {"pocket_plank", z1}, {"pocket_flame", z2}, {"pocket_snore", z3}, {"pocket_goat", z4}, {"pocket_order", z5}, {"pocket_brow", z6}, {"pocket_word", z7}, {"sun_wheel", sun_wheel}, {"dawn_horn", dawn_horn}, {"sleepers_anchor", a0}, {"anchor_out", a1}, {"khopesh", khopesh}, {"mirror_shield", mirror_shield}, {"night_oil", night_oil}, {"bronze_lamp", bronze_lamp}, {"flame_vessel", flame_vessel}, {"big_key", big_key}, {"ghost_key", ghost_key}, {"hill_key", hill_key}, {"figs", figs}, {"drumstick", drumstick}, {"scroll", scroll}, {"crown", crown}, {"gate_key", gate_key}, {"small_key", small_key}, {"gold_bar", gold_bar}, {"shekel", shekel}, {"life", life}};
+static const struct { const char *n; Thing f; } ALL[] = {{"wakefire", wakefire}, {"fork_zig", fz}, {"fork_tomb", ft}, {"pocket", pocket}, {"pocket_key", z0}, {"pocket_plank", z1}, {"pocket_flame", z2}, {"pocket_snore", z3}, {"pocket_goat", z4}, {"pocket_order", z5}, {"pocket_brow", z6}, {"pocket_word", z7}, {"sun_wheel", sun_wheel}, {"dawn_horn", dawn_horn}, {"sleepers_anchor", a0}, {"anchor_out", a1}, {"khopesh", khopesh}, {"mirror_shield", mirror_shield}, {"night_oil", night_oil}, {"bronze_lamp", bronze_lamp}, {"flame_vessel", flame_vessel}, {"big_key", big_key}, {"ghost_key", ghost_key}, {"hill_key", hill_key}, {"figs", figs}, {"drumstick", drumstick}, {"scroll", scroll}, {"crown", crown}, {"gate_key", gate_key}, {"small_key", small_key}, {"gold_bar", gold_bar}, {"shekel", shekel}, {"life", life},
+  {"vell_wick", vell_wick}, {"vell_sand", vell_sand}, {"vell_promise", vell_promise}, {"vell_bentkey", vell_bentkey}, {"vell_masterkey", vell_masterkey},
+  {"tock_oil", tock_oil}, {"tock_plan", tock_plan},
+  {"rook_rod", rook_rod}, {"rook_clapper", rook_clapper}, {"rook_feather", rook_feather}};
 static Thing now; static float cy, sy, ct = 1, st = 0, cr = 1, sr = 0;
 static inline float map(V p) { V q = v3(p.x * cy - p.z * sy, p.y, p.x * sy + p.z * cy); q = v3(q.x, q.y * ct - q.z * st, q.y * st + q.z * ct); q = v3(q.x * cr - q.y * sr, q.x * sr + q.y * cr, q.z); D = 1e9f; M = 0; T = 0; now(q); return D; }
 

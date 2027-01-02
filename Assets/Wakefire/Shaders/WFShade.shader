@@ -107,6 +107,8 @@ Shader "Wakefire/Shade"
                 if (_Deep > 0.5)
                 {
                     clip(WF_Bayer(i.positionCS.xy) - _Thin - 0.0001);
+                    // (what burns on the figure that throws it shows through it: a Stay-Up's two slits. The stage marks a burning pixel in the last bit of its depth.)
+                    if (_Model > 0.5 && fmod(floor(a * 255.0 + 0.5), 2.0) > 0.5) return half4(1.0, 0.97, 0.78, 1.0);
                     return half4(0.0, 0.0, 0.012, 0.97);
                 }
                 return half4(lerp(float3(0.012, 0.014, 0.05), float3(0.05, 0.01, 0.10), dream), 0.5 + _Dark);

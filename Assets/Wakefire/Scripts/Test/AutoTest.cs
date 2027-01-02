@@ -87,6 +87,7 @@ namespace Wakefire
             Story.GiveKit();                    // the blade and the flame: only the first night is played without them
             Story.HallsQuiet = scene != "halls" && scene != "zoo" && scene != "secrets";      // (the staff of the high halls introduce themselves in their own test)
             Story.SkyQuiet = scene != "sky";    // (the weather has its own test: in the others the rain-dancer sleeps on)
+            if (scene != "sitters") Sitter.Want = 3;          // (the gargoyle of a town takes the place where nobody has to walk round it: where it sits by itself is that scene's business)
             if (Scenes.TryGetValue(scene, out var run)) yield return StartCoroutine(Guarded(run(this)));
             else log.Add("unknown test scene " + scene);
             Note($"(frames: {frames} in {clock:0} s by the clock, {(clock > 0 ? frames / clock : 0):0} a second; {slowFrames} of them longer than a tenth of a second, the longest {longest:0.00} s)");

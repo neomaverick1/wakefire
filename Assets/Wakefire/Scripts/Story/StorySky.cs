@@ -156,7 +156,8 @@ namespace Wakefire
             {
                 yield return Say("Ubar", "Eleven! Eleven! Eleven!| ...Forgive me. I cannot stop on eleven. It is unlucky, and out there it is raining on me.", "man", true);
                 yield return AzarSays("Then stop on twelve.");
-                yield return Say("Ubar", "Twelve wants the drum. One beat, as the cane comes up.^The drum wants its stick. The stick went home with Kessi, and Kessi went home to the Seven Jars.| You see the difficulty. I have had forty nights to see it.", "man", true);
+                yield return Say("Ubar", Has("item_drumstick") ? "Twelve wants the drum. One beat, as the cane comes up.^The drum wants its... you HAVE it. That is Kessi's stick! ...You are holding it like a spoon.| No matter. When the cane comes UP, hit the drum. Not before. Kessi was 'before' for nine years."
+                                       : "Twelve wants the drum. One beat, as the cane comes up.^The drum wants its stick. The stick went home with Kessi, and Kessi went home to the Seven Jars.| You see the difficulty. I have had forty nights to see it.", "man", true);
             }
             else if (!Has("item_drumstick"))
                 yield return Say("Ubar", "Eleven!| I have danced this step four thousand times tonight. It is a good step. I am beginning to take against it.", "man", true);

@@ -58,6 +58,7 @@ namespace Wakefire
         public static bool Wanted(string need)
         {
             if (string.IsNullOrEmpty(need)) return true;
+            if (need[0] == '@') return Story.FirstNight == (need == "@first");          // ("@first": the night the god lay down; "@later": any other)
             return need[0] == '!' ? !Story.Has(need.Substring(1)) : Story.Has(need);
         }
 
@@ -165,7 +166,7 @@ namespace Wakefire
                 if (pj.x < 0 || !Wanted(pj.need)) continue;
                 var p = Prop.Create(pj, transform);
                 props.Add(p);
-                if (pj.kind == "hang") p.gameObject.AddComponent<Hanging>().prop = p;
+                if (pj.kind == "hang" || pj.s == "olive_first") p.gameObject.AddComponent<Hanging>().prop = p;
             }
             foreach (var b in data.boxes)
             {
@@ -188,15 +189,19 @@ namespace Wakefire
                     if (parts.Length > 2) sol.gate = parts[2];
                 }
             }
-            foreach (var l in data.lights)
-            {
-                if (!Wanted(l.need)) continue;
-                var c = l.c != null && l.c.Length >= 3 ? new Color(l.c[0], l.c[1], l.c[2]) : new Color(1, 0.6f, 0.3f);
-                var blob = LightBlob.Create(transform, ToWorld(l.x, l.y), l.r, c, l.i, l.f);
-                if (l.h > 0) blob.height = l.h;
-                blob.world = (WorldLayer)l.layer;
-                if (!l.f && l.h > 0.19f && l.h < 0.21f && c.b > 0.95f && c.r < 0.7f) blob.Window();       // (hin.py, House.moon)
-            }
+            foreach (var l in data.lights) if (Wanted(l.need)) Lit(l);
+        }
+
+        /// <summary>The lights that were waiting for this flag come on, while he stands there.</summary>
+        public void LightUp(string flag) { foreach (var l in data.lights) if (l.need == flag) Lit(l); }
+
+        void Lit(LightJson l)
+        {
+            var c = l.c != null && l.c.Length >= 3 ? new Color(l.c[0], l.c[1], l.c[2]) : new Color(1, 0.6f, 0.3f);
+            var blob = LightBlob.Create(transform, ToWorld(l.x, l.y), l.r, c, l.i, l.f);
+            if (l.h > 0) blob.height = l.h;
+            blob.world = (WorldLayer)l.layer;
+            if (!l.f && l.h > 0.19f && l.h < 0.21f && c.b > 0.95f && c.r < 0.7f) blob.Window();       // (hin.py, House.moon)
         }
 
         static MaterialPropertyBlock normalBlock;
@@ -450,6 +455,9 @@ namespace Wakefire
         /// <summary>A grille that can drop again: there and solid, or lifted out of the way.</summary>
         /// <summary>The ground a grille comes down on, whether it is down or not.</summary>
         public Rect BarGround => barKnown ? barRect : solid != null ? solid.r : default;
+
+        /// <summary>Something that shuts a way: nothing that is thrown goes past it.</summary>
+        public bool Shuts => Kind == "bars" || Kind == "bigdoor" || Kind == "lockdoor" || Kind == "gate" || Kind == "dreamlock";
 
         public void Bar(bool on)
         {

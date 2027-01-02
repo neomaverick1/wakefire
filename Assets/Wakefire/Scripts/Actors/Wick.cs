@@ -348,12 +348,17 @@ namespace Wakefire
             });
             (float r, float y)[] prof =
             {
-                (0.010f, 0.115f), (0.060f, 0.14f), (0.105f, 0.20f), (0.128f, 0.28f), (0.126f, 0.36f), (0.108f, 0.45f),
-                (0.084f, 0.54f), (0.058f, 0.63f), (0.034f, 0.72f), (0.014f, 0.80f), (0.002f, 0.86f),
+                (0.012f, 0.115f), (0.090f, 0.14f), (0.160f, 0.20f), (0.196f, 0.28f), (0.194f, 0.36f), (0.166f, 0.45f),
+                (0.126f, 0.54f), (0.084f, 0.63f), (0.046f, 0.72f), (0.018f, 0.80f), (0.002f, 0.86f),
             };
             Color[] ring = { blue, blue, white, white, yellow, yellow, orange, orange, red, red, red };
             fk.Paint(white, 0, 2.6f).Turned(Vector3.zero, prof, 10, 0.8f, 0, 360, (i, j) => ring[i]);
             c.flame = fk.Wear("Flame");
+            // (two holes in it, where eyes would be: nothing burns there, and it is how you know which way it is going)
+            var ek = new Kit(a, rig, bones);
+            foreach (int side in new[] { -1, 1 })
+                ek.On("f0").Paint(new Color(0.10f, 0.03f, 0.04f)).Egg(new Vector3(side * 0.080f, 0.395f, 0.150f), new Vector3(0.046f, 0.074f, 0.034f), 8, 6);
+            ek.Wear("Eyes");
             // two tongues that come and go at its sides
             foreach (var (bone, x, y0) in new[] { ("lickA", -0.085f, 0.20f), ("lickB", 0.09f, 0.17f) })
             {

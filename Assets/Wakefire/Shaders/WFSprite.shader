@@ -23,6 +23,7 @@ Shader "Wakefire/Sprite"
         _HoleDark ("The light in there (rgb), and how far in he is (a)", Vector) = (0,0,0,0)
         _Peek ("Thins where the walker is behind it (a ship hanging over the bed of the sea)", Float) = 0
         _Stone ("Turned to stone (0 = flesh)", Float) = 0
+        _Person ("A drawn picture that is somebody (the three peoples)", Float) = 0
         _Ghost ("One of the dead: how much of its colour has gone cold (0 = alive)", Float) = 0
         _GhostFade ("A ghost thins to nothing between these heights of its picture", Vector) = (0.285, 0.40, 0, 0)
         _GhostGain ("How brightly a ghost holds what light it had", Float) = 1.1
@@ -83,6 +84,7 @@ Shader "Wakefire/Sprite"
                 float4 _Cut;
                 float _HasNormal;
                 float _Stone;
+                float _Person;
                 float _Peek;
                 float _Ghost;
                 float4 _GhostFade;
@@ -546,8 +548,12 @@ Shader "Wakefire/Sprite"
                     }
                 }
                 if (_Lies > 0.5) note = 1.0;
+                // (somebody who is a drawn picture says it as a figure does, but for what is lit on him: an eye, a furnace, a wick)
+                if (_Person > 0.5 && note < 0.10 && !(c.r > 0.80 && c.r - c.b > c.r * 0.70 && c.g > c.r * 0.55)) note = (floor(min(high * 3.0, 9.0)) * 2.0 + 26.2) / 255.0;
                 // (what stands up says how far up this pixel of it is, in thirds of a tile, and whether it is a top: for the fires, WFShadow.hlsl)
-                if (note < 0.10) note = (floor(min(high * 3.0, 10.0)) * 2.0 + (note > 0.02 ? 1.0 : 0.0) + 0.2) / 255.0;
+                // (somebody drawn from the model stage says it 26 higher, but for what burns on him: WF2D.hlsl)
+                if (note < 0.10) note = _Model > 0.5 && burning < 0.5 ? (floor(min(high * 3.0, 9.0)) * 2.0 + (note > 0.02 ? 1.0 : 0.0) + 26.2) / 255.0
+                                                                      : (floor(min(high * 3.0, 10.0)) * 2.0 + (note > 0.02 ? 1.0 : 0.0) + 0.2) / 255.0;
                 // (the dream repaints the world, and not the living: whoever has a face keeps most of his colours, a grey face is a dead man's)
                 float own = _Model > 0.5 && _Face.z > 0.5 && _Ghost < 0.01 ? max(_DreamKeep, 0.6) : _DreamKeep;
                 float3 dcol = lerp(WF_DreamPalette(col) + col * _DreamGlow, col * 1.08, own);
@@ -556,18 +562,13 @@ Shader "Wakefire/Sprite"
                 col = lerp(col, dcol, dream);
                 col = lerp(col, float3(1.0, 0.55, 0.14), saturate(WF_RingAt(i.world)));
                 col = lerp(col, _FlashColor.rgb, saturate(_Flash));
-                // (cloth is not fire: only what burns on him may be as warm and as bright as the glow pass wants it)
                 // (gold on the ground keeps its colour, and is never as bright as a flame)
                 if (_Model < 0.5 && cloth > 0.5 && _Flash < 0.01 && col.r >= col.b)
                 {
                     float top = max(col.r, col.g), full = (top - min(col.b, col.g)) / max(top, 0.001);
                     col *= lerp(1.0, min(1.0, 0.70 / max(top, 0.001)), smoothstep(0.66, 0.75, full));
                 }
-                if (_Model > 0.5 && burning < 0.5 && _Flash < 0.01 && col.r >= col.b)
-                {
-                    float hi = max(col.r, col.g);
-                    col.gb = max(col.gb, hi * 0.275 * smoothstep(0.58, 0.68, hi));
-                }
+                // (a figure needs no such rule: the glow knows him by his note and takes nothing of him for fire, so his red is his own)
                 return half4(col, _Printed > 0.5 ? 1.0 : note);
             }
             ENDHLSL

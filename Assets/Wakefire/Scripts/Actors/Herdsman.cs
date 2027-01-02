@@ -65,7 +65,7 @@ namespace Wakefire
                         Move(d.normalized * speed * (Hurt ? 1.25f : 1f), dt);
                     }
                     else anim.Play("idle", facing);
-                    if (callClock <= 0 && d.magnitude > 3.2f) { s = S.Call; stateClock = 0; spat = false; anim.Play("call", facing, true); Sfx.Play("sentinel_alert", 1f, 0); break; }
+                    if (callClock <= 0 && d.magnitude > 3.2f) { s = S.Call; stateClock = 0; spat = false; anim.Play("call", facing, true); Sfx.Play("herd_call", 0.8f, 0); break; }
                     if (d.magnitude < 2.35f && stateClock > 0.35f) Wind(d, false);
                     break;
                 }
@@ -75,7 +75,7 @@ namespace Wakefire
                     {
                         s = S.Sweep; stateClock = 0; struck = false;
                         anim.Play("sweep", facing, true);
-                        Sfx.Play("swing3", 1f, 0.03f);
+                        Sfx.Play("herd_sweep", 1f, 0.03f);
                     }
                     break;
                 case S.Sweep:
@@ -101,7 +101,7 @@ namespace Wakefire
                         if (Hurt && !second) { Wind(d, true); break; }
                         s = S.Lean; stateClock = 0; second = false;
                         anim.Play("lean", facing, true);
-                        Sfx.Play("clank", 0.5f, 0);
+                        Sfx.Play("herd_lean", 0.8f, 0);
                     }
                     break;
                 case S.Lean:
@@ -135,7 +135,7 @@ namespace Wakefire
             facing = FaceOf(d);
             aim = Dir(facing);
             anim.Play("raise", facing, true);
-            if (!again) Sfx.Play("sentinel_alert", 0.7f, 0);
+            if (!again) Sfx.Play("herd_raise", 0.9f, 0);
         }
 
         protected override void OnHurt(HitInfo h)
@@ -147,7 +147,7 @@ namespace Wakefire
         protected override void Die()
         {
             PixelView.I.Shake(3, 0.6f);
-            Sfx.Play("statue_break", 1f, 0);
+            Sfx.Play("herd_fall", 0.85f, 0);
             for (int i = 0; i < 10; i++) Pickup.Drop(i % 3 == 0 ? Pickup.Kind.Gold : Pickup.Kind.Shekel, pos + Random.insideUnitCircle * 1.0f);
             Pickup.Drop(Pickup.Kind.Flame, pos + new Vector2(0, 0.4f));
             Pickup.Drop(Pickup.Kind.Flame, pos + new Vector2(0.5f, 0));

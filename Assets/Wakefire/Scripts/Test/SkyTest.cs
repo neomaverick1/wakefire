@@ -80,6 +80,19 @@ namespace Wakefire
                   dancer && dancer.anim.anim == "pour" && Sky.Raining && Sky.I.rain > 0.9f && Global.x > 0.9f && Global.w > 0.5f);
             Check($"the light of the street is the rain's ({PixelView.I.ambient})", PixelView.I.ambient.r < 0.7f);
             yield return t.Shot("k1-it-rains", 0.2f);
+            // what is only so in the dry is not said in the rain
+            {
+                int wet = 0, white = 0;
+                foreach (var m in new[] { "ashkel", "lowtown", "cliffs", "terraces", "temple_yard", "necro_road", "necropolis", "zig_3", "harbour", "roofs" })
+                    foreach (var o in JsonUtility.FromJson<MapJson>(Resources.Load<TextAsset>("Maps/" + m).text).objects)
+                    {
+                        if (o.id != "say" || string.IsNullOrEmpty(o.text)) continue;
+                        string was = o.text.Split(new[] { "~~" }, System.StringSplitOptions.None)[0];
+                        if (Story.ByWeather(was) != was) wet++;
+                        Story.Clear("sky_rain"); Story.Set("sky_cold"); if (Story.ByWeather(was) != was) white++; Story.Clear("sky_cold"); Story.Set("sky_rain");
+                    }
+                Check($"five things under this sky are told as they are in the rain ({wet}), and three as they are in the snow ({white})", wet == 5 && white == 3);
+            }
             // the storm, forced for the camera: puddles full, a gust leaning the rain, a bolt overhead
             Sky.I.rained = 1f; Sky.I.windNow = -0.9f;
             yield return new WaitForSeconds(0.6f);

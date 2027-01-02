@@ -34,6 +34,20 @@ namespace Wakefire
             { "general", new Profile(92, 0.072f, 0.30f, 0.0f, 0.85f) },
             { "king", new Profile(54, 0.130f, 0.36f, 0.01f, 1.0f) },
             { "robber", new Profile(168, 0.050f, 0.07f, 0, 0.85f) },
+            // the Vell: small and soft, every one of them; a runner higher and quicker, an old ringer lower, a warden of the gate lower still and flat
+            { "vell", new Profile(350, 0.047f, 0.04f, 0.02f, 0.6f) },
+            { "vell_kid", new Profile(440, 0.040f, 0.05f, 0.03f, 0.6f) },
+            { "vell_old", new Profile(236, 0.062f, 0.05f, 0.02f, 0.68f) },
+            { "vell_stern", new Profile(184, 0.064f, 0.02f, 0, 0.7f) },
+            // the Tock: brass, and nobody has ever asked them to keep it down
+            { "tock", new Profile(205, 0.046f, 0.08f, 0.02f, 0.95f) },
+            { "tock_kid", new Profile(392, 0.034f, 0.12f, 0.03f, 0.9f) },
+            { "tock_big", new Profile(112, 0.056f, 0.08f, 0, 1f) },
+            { "tock_old", new Profile(88, 0.088f, 0.03f, 0, 0.95f) },
+            // the Rook: granite, and in no hurry at all
+            { "rook", new Profile(78, 0.096f, 0.02f, 0.05f, 1f) },
+            { "rook_small", new Profile(142, 0.070f, 0.03f, 0.05f, 0.9f) },
+            { "rook_old", new Profile(62, 0.120f, 0.02f, 0.06f, 1f) },
         };
 
         // formant pairs for a, e, i, o, u

@@ -80,6 +80,8 @@ namespace Wakefire
 
         // how far over his own feet each limb takes hold, in tiles of the picture, and how much of a cycle it is in the air
         const float HandHigh = 2.22f, FootHigh = 0.54f, Air = 0.42f;
+        // (they were measured on Azar as he was in 3.1.11: somebody made smaller or bigger since takes hold that much lower or higher)
+        static float Sized(ModelActor m) => m.def != null && m.def.sized > 0f ? m.def.sized : 1f;
         // on a stair he takes the treads two at a time, and each foot comes down this many treads ahead of him
         const float Two = 2f, Ahead = 2.1f;
 
@@ -173,7 +175,8 @@ namespace Wakefire
         static void Ladder(ModelActor m, State s, float dt)
         {
             var on = s.on;
-            float k = Ease(s.weight), up = on.Up(s.pos), rung = on.step.y, swing = Mathf.Sin((up + HandHigh / rung) * Mathf.PI);
+            float z = Sized(m);
+            float k = Ease(s.weight), up = on.Up(s.pos), rung = on.step.y, swing = Mathf.Sin((up + HandHigh * z / rung) * Mathf.PI);
             var f = m.Frame;
             // the weight goes over on to the side that is holding, and the shoulders turn after the hand that is reaching
             m.rig.position += f * new Vector3(swing * 0.045f * k, -0.03f * k, 0.03f * k);
@@ -191,22 +194,22 @@ namespace Wakefire
                 string b = right ? "_r" : "_l";
                 float x = right ? 1f : -1f;
                 // ---- the hand: on its rung, or on the end of the pole when there are no more rungs
-                float h = Hold(up, HandHigh / rung, right ? 0 : 1, out float air);
+                float h = Hold(up, HandHigh * z / rung, right ? 0 : 1, out float air);
                 float top = on.count + 1;
                 float past = Mathf.InverseLerp(top + 0.2f, top - 0.8f, h);                 // (0 on the head of the pole, 1 on a rung)
                 h = Mathf.Min(h, top);
                 Vector2 at = on.At(h) - s.pos;
-                float still = Mathf.InverseLerp(0.75f, 1.05f, at.y);                       // he pushes himself up off it, and lets go at his hip
-                at.x += x * Mathf.Lerp(on.wide, 0.135f, past);
+                float still = Mathf.InverseLerp(0.75f * z, 1.05f * z, at.y);                       // he pushes himself up off it, and lets go at his hip
+                at.x += x * Mathf.Lerp(on.wide, 0.135f * z, past);
                 float lean = 0.20f + 0.16f * Mathf.Max(0, at.y);
                 var grip = Stage(m, at, lean - 0.13f * air);
                 Reach(m.Bone("upperarm" + b), m.Bone("lowerarm" + b), m.Bone("hand" + b), grip, f * new Vector3(x * 0.8f, -0.75f, -0.35f), k * still);
                 Look(side, m, s, "hand" + b, grip, h, still < 1f || h >= top ? 1f : air);
                 Grip(m, b, k * still * (1f - 0.6f * air));
                 // ---- the foot: the ball of it on the rung, the knee out past the pole
-                float g = Hold(up, FootHigh / rung, right ? 1 : 0, out air);
+                float g = Hold(up, FootHigh * z / rung, right ? 1 : 0, out air);
                 at = on.At(g) - s.pos;
-                at.x += x * 0.115f;
+                at.x += x * 0.115f * z;
                 float ground = Mathf.InverseLerp(0.4f, -0.4f, g), roof = Mathf.InverseLerp(top - 0.9f, top - 0.1f, g);
                 float flat = Mathf.Max(ground, roof);                                      // (off the ladder it is a step on the ground, no longer than a step is)
                 at.y = Mathf.Lerp(at.y, Mathf.Clamp(at.y, -0.10f, 0.15f), flat);

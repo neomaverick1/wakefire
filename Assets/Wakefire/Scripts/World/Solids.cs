@@ -99,6 +99,22 @@ namespace Wakefire
             return true;
         }
 
+        /// <summary>Is there a wall between these two points, or a thing that shuts a way (bars, a door, a gate), in whichever world is there? Furniture, people and creatures
+        /// are neither: what is thrown goes over them. Nor are water, a drop, and the kerb of a raised floor.</summary>
+        public static bool WallBetween(Vector2 a, Vector2 b)
+        {
+            int n = Mathf.Max(2, Mathf.CeilToInt(Vector2.Distance(a, b) / 0.1f));
+            var h = new Vector2(0.08f, 0.06f);
+            for (int i = 1; i < n; i++)
+            {
+                var q = Vector2.Lerp(a, b, i / (float)n);
+                var r = new Rect(q - h, h * 2);
+                foreach (var s in all)
+                    if (!s.pit && !(s.low && s.fall <= TallEdge) && (!s.owner || (s.owner is Prop p && p.Shuts)) && s.r.Overlaps(r) && Active(s, q)) return true;
+            }
+            return false;
+        }
+
         public static Solid FirstOverlap(Rect r, Vector2 at)
         {
             foreach (var s in all)

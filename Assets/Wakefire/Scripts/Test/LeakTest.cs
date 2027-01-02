@@ -60,7 +60,7 @@ namespace Wakefire
             foreach (var f in new[] { "prequel", "prequel_done", "key", "gate_open", "item_sword", "item_wakefire", "item_oil", "chapter_done", "ch2", "item_hillkey", "hill_gate", "chapter2_done", "item_horn", "ch3", "sea_awake", "sky_fog", "on_sea_gate" })
                 Story.Set(f);
             Story.I.ApplyItems();
-            string[] ring = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "harbour", "harbour_in", "prompt", "terraces", "necropolis", "tomb_1", "zig_hi" };
+            string[] ring = { "ashkel", "ashkel_in", "lowtown", "lowtown_in", "vell_in", "tock_in", "roofs", "harbour", "harbour_in", "prompt", "terraces", "necropolis", "tomb_1", "zig_hi" };
             var rounds = new List<Held>();
             int sweeps0 = Tidy.Sweeps;
             for (int r = 0; r < 5; r++)
@@ -126,6 +126,14 @@ namespace Wakefire
             var after = Count();
             Check($"{jumps} rooms of the tomb gone through without leaving it: it tidied up {Tidy.Sweeps - sweeps1} times on the way, and holds {before.mesh} -> {after.mesh} meshes, {before.mat} -> {after.mat} materials " +
                   $"(the whole program {before.rss >> 20} -> {after.rss >> 20} MB)", after.mesh - before.mesh < 400 && (after.rss - before.rss) < (150L << 20));
+            // ---- what the graphics chip of a cheap phone cannot take, and what nobody would ever see
+            int wide = 0, spare = 0; var models = new HashSet<string>(ModelDefs.All());
+            foreach (var p in Resources.FindObjectsOfTypeAll<Texture>())
+            {
+                if (p.width > 4096 || p.height > 4096) { wide++; t.Note($"     {p.name}: {p.width} x {p.height}"); }
+                if (p is Texture2D && models.Contains(p.name) && p.width >= 80) { spare++; t.Note($"     the old sheet of {p.name}: {p.width} x {p.height}"); }
+            }
+            Check($"no picture is wider or higher than 4096 dots ({wide} are), and no old sheet of anybody who has a model is loaded ({spare} are; {models.Count} have one)", wide == 0 && spare == 0);
             t.Note(bad == 0 ? "leak: all ok" : $"leak: {bad} FAILED");
         }
     }

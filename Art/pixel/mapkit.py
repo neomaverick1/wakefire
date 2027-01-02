@@ -370,3 +370,5 @@ class MapBuilder:
             meta.update({"bed": f"Maps/{self.name}_bed", "bed_need": self.bed_need, "bed_surface": self.bed_surface()})
         json.dump(meta, open(f"{RES}/Maps/{self.name}.json", "w"))
         print(f"map {self.name}: {self.W}x{self.H}px, {len(self.objects)} props, {len(self.sprite_cache)} sprites")
+        import vell_doors                                # (a small door of the Vell's, in the towns that have one)
+        if self.name in vell_doors.TOWNS: vell_doors.into(self.name, RES)
